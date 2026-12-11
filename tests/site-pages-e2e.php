@@ -67,7 +67,7 @@ try {
     $admin = new Client();
     $adminEmail = "cadmin$stamp@example.com";
     $admin->get('register.php');
-    $admin->post('register.php', ['display_name' => 'แอดมินทดสอบ', 'email' => $adminEmail, 'password' => 'password123', 'password_confirm' => 'password123', 'accept' => 1]);
+    test_register($admin, ['display_name' => 'แอดมินทดสอบ', 'email' => $adminEmail, 'password' => 'password123', 'password_confirm' => 'password123', 'accept' => 1]);
     $adminId = (int) $pdo->query('SELECT id FROM users WHERE email = ' . $pdo->quote($adminEmail))->fetchColumn();
     $testUsers[] = $adminId;
     $pdo->exec("UPDATE users SET role = 'admin' WHERE id = $adminId");
@@ -89,7 +89,7 @@ try {
     check('ยังไม่ล็อกอิน → ไปหน้า login', $c->status === 302 && str_contains((string) $c->location, 'login.php'));
     $u = new Client();
     $u->get('register.php');
-    $u->post('register.php', ['display_name' => 'ผู้ใช้ทั่วไป', 'email' => "cuser$stamp@example.com", 'password' => 'password123', 'password_confirm' => 'password123', 'accept' => 1]);
+    test_register($u, ['display_name' => 'ผู้ใช้ทั่วไป', 'email' => "cuser$stamp@example.com", 'password' => 'password123', 'password_confirm' => 'password123', 'accept' => 1]);
     $testUsers[] = (int) $pdo->query('SELECT id FROM users WHERE email = ' . $pdo->quote("cuser$stamp@example.com"))->fetchColumn();
     $u->get('admin/messages.php');
     check('ผู้ใช้ทั่วไปเข้าไม่ได้ (404)', $u->status === 404, (string) $u->status);

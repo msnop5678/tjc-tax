@@ -146,6 +146,30 @@ function test_verify_email(string $email): void
     Database::pdo()->prepare('UPDATE users SET email_verified_at = NOW() WHERE email = ?')->execute([mb_strtolower($email)]);
 }
 
+/** รหัส 6 หลักล่าสุดที่ส่งไปที่อีเมลนี้ (mail driver = log → storage/mail/*.eml; หัวเรื่องมีรหัส) แล้วลบไฟล์ทิ้ง */
+function test_mail_code(string $email): string
+{
+    $files = array_filter(glob(APP_ROOT . '/storage/mail/*-login_code.eml') ?: [], function ($f) use ($email) {
+        $s = (string) file_get_contents($f);
+        return str_contains($s, "To: $email") || str_contains($s, "<$email>");
+    });
+    usort($files, fn($x, $y) => filemtime($y) <=> filemtime($x) ?: strcmp($y, $x));
+    $code = '';
+    if ($files && preg_match('/^Subject: (.+)$/m', (string) file_get_contents($files[0]), $m) && preg_match('/\b(\d{6})\b/', iconv_mime_decode(trim($m[1]), 0, 'UTF-8'), $d)) $code = $d[1];
+    foreach ($files as $f) @unlink($f);
+    return $code;
+}
+
+/** สมัครสมาชิกให้จบ: ส่งฟอร์ม → (ถ้าผ่าน) กรอกรหัสจากอีเมล — ผลลัพธ์ของ $c เหมือนสมัครเสร็จ (302 ไปหน้าถัดไป) */
+function test_register(Client $c, array $data): Client
+{
+    if (!str_contains($c->body, 'name="display_name"')) $c->get('register.php');
+    $c->post('register.php', $data);
+    if ($c->status !== 302 || !str_contains((string) $c->location, 'step=code')) return $c;
+    $c->follow();
+    return $c->post('register.php?step=code', ['code' => test_mail_code(mb_strtolower((string) $data['email']))]);
+}
+
 function finish(): never
 {
     echo "\n{$GLOBALS['passed']} ผ่าน, {$GLOBALS['failed']} ไม่ผ่าน\n";

@@ -5,81 +5,128 @@ require __DIR__ . '/../src/bootstrap.php';
 if (Auth::user()) redirect('account/');
 
 // ทุกคนสมัครเป็นผู้ใช้ทั่วไปก่อน — จะลงประกาศ/ลงขาย ค่อยกรอกข้อมูลยืนยันตัวตนทีหลัง
-// config auth.register_with_email = false → สมัครด้วยชื่อผู้ใช้ ไม่ต้องมีอีเมล
-$withEmail = !empty($GLOBALS['config']['auth']['register_with_email']);
+// ขั้นที่ 1 กรอกข้อมูล → ส่งรหัส 6 หลักไปที่อีเมล → ขั้นที่ 2 กรอกรหัส แล้วจึงสร้างบัญชี (บัญชีที่สร้างได้ยืนยันอีเมลแล้วเสมอ)
+const REG_TTL = 1800;   // ต้องกรอกรหัสให้เสร็จภายใน 30 นาที
+
+if (input('cancel') === '1') {
+    unset($_SESSION['reg_pending'], $_SESSION['otp']['register']);
+    redirect(url('register.php'));
+}
+
+$pending = $_SESSION['reg_pending'] ?? null;
+if (is_array($pending) && time() - (int) $pending['at'] > REG_TTL) {
+    unset($_SESSION['reg_pending'], $_SESSION['otp']['register']);
+    $pending = null;
+    if (input('step') === 'code') flash('info', 'หมดเวลากรอกรหัส กรุณาสมัครใหม่อีกครั้ง');
+}
+$step = is_array($pending) && input('step') === 'code' ? 'code' : 'form';
+if (input('step') === 'code' && !$pending) redirect(url('register.php'));
+
 $errors = [];
-$old = ['display_name' => '', 'email' => '', 'username' => ''];
+$old = ['display_name' => '', 'email' => ''];
 $next = input('next');
+$error = $_SESSION['reg_send_error'] ?? null;
+unset($_SESSION['reg_send_error']);
+$notice = null;
+$ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
 
 if (is_post()) {
     verify_csrf();
-    $old = [
-        'display_name' => input('display_name'),
-        'email'        => mb_strtolower(input('email')),
-        'username'     => mb_strtolower(input('username')),
-    ];
-    // ถ้าส่งอีเมลมา (หรือเปิดโหมดอีเมล) ใช้แบบอีเมล ไม่งั้นใช้ชื่อผู้ใช้
-    $useEmail = $withEmail || $old['email'] !== '';
-    $password = (string) ($_POST['password'] ?? '');
+    $action = input('action');
 
-    if ($useEmail) {
+    if ($step === 'code' && $action === 'resend') {
+        $error = TwoFactor::sendCodeTo(0, $pending['email'], $pending['name'], 'register');
+        if (!$error) $notice = 'ส่งรหัสใหม่แล้ว รหัสเดิมใช้ไม่ได้อีก';
+    } elseif ($step === 'code') {
+        $key = 'reg#' . $pending['email'];
+        if ($mins = Auth::loginLockedMinutes($key, $ip)) {
+            $error = "กรอกรหัสผิดหลายครั้งเกินไป กรุณารอประมาณ {$mins} นาที";
+        } elseif (!TwoFactor::checkCode(0, 'register', input('code'))) {
+            Auth::recordLoginFailure($key, $ip);
+            $error = 'รหัสไม่ถูกต้องหรือหมดอายุแล้ว — ตรวจรหัสในอีเมลล่าสุด หรือกด "ส่งรหัสใหม่"';
+        } else {
+            Auth::clearLoginFailures($key);
+            unset($_SESSION['reg_pending']);
+            if (Auth::emailExists($pending['email'])) {   // มีคนสมัครอีเมลนี้ไปก่อนระหว่างรอรหัส
+                flash('error', 'อีเมลนี้มีผู้ใช้แล้ว — เข้าสู่ระบบ หรือใช้ "ลืมรหัสผ่าน"');
+                redirect(url('login.php'));
+            }
+            $id = Auth::registerHashed($pending['email'], $pending['hash'], $pending['name'], 'buyer', true);
+            Database::pdo()->prepare('UPDATE users SET terms_accepted_at = NOW() WHERE id = ?')->execute([$id]);
+            Auth::login($id);
+            Notify::welcome($id);
+            if ($pending['type'] === 'accountant') {
+                flash('success', 'ยืนยันอีเมลและสมัครสมาชิกเรียบร้อย ขั้นต่อไป: กรอกข้อมูลยืนยันตัวตน แล้วลงโปรไฟล์หรือลงขายไฟล์ได้เลย');
+                redirect('account/provider.php');
+            }
+            flash('success', 'ยืนยันอีเมลและสมัครสมาชิกเรียบร้อย');
+            redirect(safe_next((string) $pending['next'], 'account/'));
+        }
+    } else {
+        $old = ['display_name' => input('display_name'), 'email' => mb_strtolower(input('email'))];
+        $password = (string) ($_POST['password'] ?? '');
         if ($old['display_name'] === '' || mb_strlen($old['display_name']) > 150) $errors['display_name'] = 'กรุณากรอกชื่อ';
         if (!filter_var($old['email'], FILTER_VALIDATE_EMAIL) || strlen($old['email']) > 191 || !Auth::hasEmail($old['email'])) $errors['email'] = 'อีเมลไม่ถูกต้อง';
         elseif (Auth::emailExists($old['email'])) $errors['email'] = 'อีเมลนี้มีผู้ใช้แล้ว';
-        $login = $old['email'];
-        $name = $old['display_name'];
-    } else {
-        if (!preg_match('/^[a-z0-9][a-z0-9._-]{2,29}$/', $old['username'])) $errors['username'] = 'ชื่อผู้ใช้ 3–30 ตัว ใช้ a-z 0-9 . _ - (ขึ้นต้นด้วยตัวอักษรหรือตัวเลข)';
-        elseif (Auth::emailExists(Auth::loginToEmail($old['username']))) $errors['username'] = 'ชื่อผู้ใช้นี้มีคนใช้แล้ว';
-        $login = Auth::loginToEmail($old['username']);
-        $name = $old['display_name'] !== '' ? str_limit($old['display_name'], 150) : $old['username'];
-    }
-    if (strlen($password) < 8) $errors['password'] = 'รหัสผ่านอย่างน้อย 8 ตัวอักษร';
-    elseif ($password !== ($_POST['password_confirm'] ?? '')) $errors['password_confirm'] = 'รหัสผ่านไม่ตรงกัน';
-    if (empty($_POST['accept'])) $errors['accept'] = 'กรุณายอมรับเงื่อนไขการใช้งาน';
+        if (strlen($password) < 8) $errors['password'] = 'รหัสผ่านอย่างน้อย 8 ตัวอักษร';
+        elseif ($password !== ($_POST['password_confirm'] ?? '')) $errors['password_confirm'] = 'รหัสผ่านไม่ตรงกัน';
+        if (empty($_POST['accept'])) $errors['accept'] = 'กรุณายอมรับเงื่อนไขการใช้งาน';
 
-    if (!$errors) {
-        $id = Auth::register($login, $password, $name, 'buyer');
-        Database::pdo()->prepare('UPDATE users SET terms_accepted_at = NOW() WHERE id = ?')->execute([$id]);
-        Auth::login($id);
-        Notify::welcome($id);
-        if ($useEmail) EmailVerification::send($id);
-        if (!$useEmail) {   // สมัครด้วยชื่อผู้ใช้ → ขั้นต่อไปตั้งชื่อที่แสดง แล้วค่อยไปหน้าที่ตั้งใจไว้
-            $target = input('type') === 'accountant' ? url('account/provider.php') : safe_next($next, 'account/');
-            flash('success', 'สมัครสมาชิกเรียบร้อย');
-            redirect(url('account/name.php') . '?welcome=1&next=' . rawurlencode($target));
+        if (!$errors) {
+            session_regenerate_id(true);
+            unset($_SESSION['otp']['register']);   // อีเมลใหม่ = เริ่มนับเวลาขอรหัสใหม่
+            $_SESSION['reg_pending'] = [
+                'email' => $old['email'], 'name' => $old['display_name'], 'hash' => password_hash($password, PASSWORD_DEFAULT),
+                'type'  => input('type') === 'accountant' ? 'accountant' : '', 'next' => $next, 'at' => time(),
+            ];
+            $_SESSION['reg_send_error'] = TwoFactor::sendCodeTo(0, $old['email'], $old['display_name'], 'register');
+            redirect(url('register.php') . '?step=code');
         }
-        if (input('type') === 'accountant') {
-            flash('success', 'สมัครสมาชิกเรียบร้อย ขั้นต่อไป: กรอกข้อมูลยืนยันตัวตน แล้วลงโปรไฟล์หรือลงขายไฟล์ได้เลย');
-            redirect('account/provider.php');
-        }
-        flash('success', 'สมัครสมาชิกเรียบร้อย');
-        redirect(safe_next($next, 'account/'));
     }
 }
 $err = fn(string $k) => isset($errors[$k]) ? '<em class="error">' . e($errors[$k]) . '</em>' : '';
 
-$pageTitle = 'สมัครสมาชิก';
+$pageTitle = $step === 'code' ? 'ยืนยันอีเมล' : 'สมัครสมาชิก';
 require APP_ROOT . '/src/views/layout_top.php';
 ?>
 <div class="container narrow">
   <div class="card auth-card">
+    <ol class="reg-steps" aria-label="ขั้นตอนการสมัคร">
+      <li class="<?= $step === 'form' ? 'is-current' : 'is-done' ?>"><span>1</span>กรอกข้อมูล</li>
+      <li class="<?= $step === 'code' ? 'is-current' : '' ?>"><span>2</span>ยืนยันอีเมล</li>
+    </ol>
+<?php if ($step === 'code'): $wait = TwoFactor::resendWait('register'); ?>
+    <h1>กรอกรหัสจากอีเมล</h1>
+    <p class="muted">เราส่งรหัส 6 หลักไปที่ <strong><?= e($pending['email']) ?></strong> แล้ว รหัสใช้ได้ <?= intdiv(TwoFactor::CODE_TTL, 60) ?> นาที — บัญชีจะถูกสร้างเมื่อกรอกรหัสถูกต้อง</p>
+    <?php if ($error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endif; ?>
+    <?php if ($notice): ?><div class="alert alert-success"><?= e($notice) ?></div><?php endif; ?>
+    <form method="post" action="<?= e(url('register.php')) ?>?step=code" data-no-ajax>
+      <?= csrf_field() ?>
+      <label class="field">
+        <span>รหัส 6 หลัก</span>
+        <input type="text" name="code" required autofocus inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7"
+               autocomplete="one-time-code" class="otp-input" placeholder="123456">
+      </label>
+      <button class="btn btn-primary btn-block">ยืนยันและสร้างบัญชี</button>
+    </form>
+    <form method="post" action="<?= e(url('register.php')) ?>?step=code" class="center otp-resend" data-no-ajax>
+      <?= csrf_field() ?>
+      <span class="muted small">ไม่ได้รับอีเมล? ดูในโฟลเดอร์ Junk / สแปม หรือ</span>
+      <button class="linklike small" name="action" value="resend"<?= $wait ? ' disabled title="รอ ' . $wait . ' วินาที"' : '' ?>>ส่งรหัสใหม่<?= $wait ? " (รอ {$wait} วินาที)" : '' ?></button>
+    </form>
+    <p class="center small"><a href="<?= e(url('register.php')) ?>?cancel=1">อีเมลผิด? แก้ไขข้อมูล / สมัครใหม่</a></p>
+<?php else: ?>
     <h1>สมัครสมาชิก</h1>
     <p class="muted small">สมัครฟรี ใช้หานักบัญชี ซื้อไฟล์ และคำนวณภาษีได้ทันที — ถ้าต้องการลงโปรไฟล์รับงานหรือลงขายไฟล์ ค่อยกรอกข้อมูลยืนยันตัวตนภายหลัง</p>
     <form method="post" novalidate>
       <?= csrf_field() ?>
       <input type="hidden" name="type" value="<?= input('type') === 'accountant' ? 'accountant' : '' ?>">
       <input type="hidden" name="next" value="<?= e($next) ?>">
-      <?php if ($withEmail): ?>
-        <label class="field"><span>ชื่อที่แสดง</span>
-          <input type="text" name="display_name" value="<?= e($old['display_name']) ?>" maxlength="150" required><?= $err('display_name') ?></label>
-        <label class="field"><span>อีเมล</span>
-          <input type="email" name="email" value="<?= e($old['email']) ?>" required autocomplete="email"><?= $err('email') ?></label>
-      <?php else: ?>
-        <label class="field"><span>ชื่อผู้ใช้</span>
-          <input type="text" name="username" value="<?= e($old['username']) ?>" maxlength="30" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="เช่น somchai">
-          <small>ใช้เข้าสู่ระบบ — a-z 0-9 . _ - อย่างน้อย 3 ตัว</small><?= $err('username') ?></label>
-      <?php endif; ?>
+      <label class="field"><span>ชื่อที่แสดง</span>
+        <input type="text" name="display_name" value="<?= e($old['display_name']) ?>" maxlength="150" required autocomplete="name"><?= $err('display_name') ?></label>
+      <label class="field"><span>อีเมล</span>
+        <input type="email" name="email" value="<?= e($old['email']) ?>" required autocomplete="email" placeholder="you@example.com">
+        <small>เราจะส่งรหัส 6 หลักไปที่อีเมลนี้เพื่อยืนยันก่อนเริ่มใช้งาน</small><?= $err('email') ?></label>
       <label class="field"><span>รหัสผ่าน</span>
         <input type="password" name="password" minlength="8" required autocomplete="new-password"><?= $err('password') ?></label>
       <label class="field"><span>ยืนยันรหัสผ่าน</span>
@@ -89,8 +136,9 @@ require APP_ROOT . '/src/views/layout_top.php';
         <span>ยอมรับ<a href="<?= e(url('terms.php')) ?>" target="_blank">เงื่อนไขการใช้งาน</a>และ<a href="<?= e(url('privacy.php')) ?>" target="_blank">นโยบายความเป็นส่วนตัว</a></span>
       </label>
       <?= $err('accept') ?>
-      <button class="btn btn-primary btn-block">สมัครสมาชิก</button>
+      <button class="btn btn-primary btn-block">รับรหัสยืนยันทางอีเมล</button>
     </form>
+<?php endif; ?>
     <p class="muted small center">มีบัญชีแล้ว? <a href="<?= e(url('login.php')) ?>">เข้าสู่ระบบ</a></p>
   </div>
 </div>

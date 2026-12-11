@@ -26,7 +26,7 @@ $register = function (string $who) use ($pdo, $stamp, &$testUsers): array {
     $c = new Client();
     $email = "$who$stamp@example.com";
     $c->get('register.php');
-    $c->post('register.php', ['display_name' => "ทดสอบ $who", 'email' => $email, 'password' => 'password123', 'password_confirm' => 'password123', 'accept' => 1]);
+    test_register($c, ['display_name' => "ทดสอบ $who", 'email' => $email, 'password' => 'password123', 'password_confirm' => 'password123', 'accept' => 1]);
     $id = (int) $pdo->query('SELECT id FROM users WHERE email = ' . $pdo->quote($email))->fetchColumn();
     $testUsers[] = $id;
     return [$c, $id, $email];

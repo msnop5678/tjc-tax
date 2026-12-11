@@ -28,7 +28,7 @@ try {
 
     $a = new Client();
     $a->get('register.php');
-    $a->post('register.php', ['display_name' => 'ทดสอบรหัสผ่าน', 'email' => $email, 'password' => 'oldpass123', 'password_confirm' => 'oldpass123', 'accept' => 1]);
+    test_register($a, ['display_name' => 'ทดสอบรหัสผ่าน', 'email' => $email, 'password' => 'oldpass123', 'password_confirm' => 'oldpass123', 'accept' => 1]);
     $uid = (int) $pdo->query('SELECT id FROM users WHERE email = ' . $pdo->quote($email))->fetchColumn();
     $testUsers[] = $uid;
     $b = new Client();                      // อุปกรณ์ที่สอง

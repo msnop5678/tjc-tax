@@ -19,9 +19,6 @@ $config = [
         'ga_id' => getenv('GA_MEASUREMENT_ID') ?: '',
     ],
     'auth' => [
-        // false = สมัครด้วยชื่อผู้ใช้ + รหัสผ่าน ไม่ต้องกรอกอีเมล (สะดวกตอนทดสอบ)
-        // true  = สมัครด้วยอีเมล (ใช้รับแจ้งเตือนและกู้รหัสผ่าน) — ควรเปิดก่อนขึ้นระบบจริง
-        'register_with_email' => false,
         // แอดมินต้องเปิดยืนยันตัวตน 2 ขั้น (แอป Authenticator) ก่อนเข้าหน้าแอดมิน
         // null = อัตโนมัติ: บังคับเมื่อ debug = false (ระบบจริง) / true, false = กำหนดเอง
         'admin_2fa_required' => getenv('ADMIN_2FA') !== false ? getenv('ADMIN_2FA') === '1' : null,

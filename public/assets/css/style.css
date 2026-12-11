@@ -1937,3 +1937,11 @@ form.is-busy { opacity: .6; }
 .device-main > span { font-size: .8rem; color: #6f6a62; overflow-wrap: anywhere; }
 .device-row .btn { padding: 6px 12px; font-size: .82rem; }
 .device-all { margin: 8px 0 0; text-align: right; }
+/* ---------- สมัครสมาชิก: ขั้นตอน 1-2 ---------- */
+.reg-steps { display: flex; gap: 8px; list-style: none; margin: 0 0 18px; padding: 0; counter-reset: none; }
+.reg-steps li { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); padding-bottom: 8px; border-bottom: 3px solid var(--line); }
+.reg-steps li span { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; font-weight: 700; font-size: 12px; background: var(--line); color: var(--muted); flex: none; }
+.reg-steps li.is-current { color: inherit; font-weight: 600; border-color: var(--primary); }
+.reg-steps li.is-current span { background: var(--primary); color: var(--primary-ink); }
+.reg-steps li.is-done { border-color: var(--primary); }
+.reg-steps li.is-done span { background: var(--primary-soft); color: var(--primary-dark); }

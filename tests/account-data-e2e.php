@@ -13,7 +13,7 @@ $mark = outbox_mark();
 $testUsers = [];
 $register = function (Client $c, string $email, string $name) use ($pdo, &$testUsers): int {
     $c->get('register.php');
-    $c->post('register.php', ['display_name' => $name, 'email' => $email, 'password' => 'password123', 'password_confirm' => 'password123', 'accept' => 1]);
+    test_register($c, ['display_name' => $name, 'email' => $email, 'password' => 'password123', 'password_confirm' => 'password123', 'accept' => 1]);
     $id = (int) $pdo->query('SELECT id FROM users WHERE email = ' . $pdo->quote($email))->fetchColumn();
     $testUsers[] = $id;
     return $id;
@@ -28,8 +28,12 @@ try {
     $u = new Client();
     $email = "verify$stamp@example.com";
     $uid = $register($u, $email, 'ทดสอบยืนยัน');
+    check('สมัครผ่านรหัส OTP → อีเมลยืนยันแล้ว ไม่ต้องส่งลิงก์', $uid > 0 && $pdo->query("SELECT email_verified_at FROM users WHERE id = $uid")->fetchColumn() !== null && $verifyLink($email) === null);
+    $pdo->exec("UPDATE users SET email_verified_at = NULL WHERE id = $uid");   // จำลองบัญชีเก่าที่ยังไม่ยืนยัน
+    $u->get('account/');
+    $u->post('verify-email.php', ['next' => '/acct_market/account/']);
     $token = $verifyLink($email);
-    check('สมัครด้วยอีเมล → ส่งลิงก์ยืนยัน', $uid > 0 && $token !== null);
+    check('กดส่งลิงก์ → ได้อีเมลยืนยัน', $token !== null);
     $u->get('account/');
     check('ยังไม่ยืนยัน → มีแถบแจ้งเตือน + ปุ่มส่งใหม่', str_contains($u->body, 'กรุณายืนยันอีเมล') && str_contains($u->body, 'ส่งลิงก์ใหม่'));
     $u->get('account/provider.php');

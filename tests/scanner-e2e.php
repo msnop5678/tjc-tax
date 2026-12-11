@@ -45,7 +45,7 @@ try {
     $seller = new Client();
     $email = "scan$stamp@example.com";
     $seller->get('register.php');
-    $seller->post('register.php', ['display_name' => 'ผู้ขายสแกน', 'email' => $email, 'password' => 'password123', 'password_confirm' => 'password123', 'accept' => 1]);
+    test_register($seller, ['display_name' => 'ผู้ขายสแกน', 'email' => $email, 'password' => 'password123', 'password_confirm' => 'password123', 'accept' => 1]);
     $sid = (int) $pdo->query('SELECT id FROM users WHERE email = ' . $pdo->quote($email))->fetchColumn();
     $testUsers[] = $sid;
     test_make_provider($sid);
@@ -91,7 +91,7 @@ try {
     $admin = new Client();
     $aEmail = "scanadm$stamp@example.com";
     $admin->get('register.php');
-    $admin->post('register.php', ['display_name' => 'แอดมินสแกน', 'email' => $aEmail, 'password' => 'password123', 'password_confirm' => 'password123', 'accept' => 1]);
+    test_register($admin, ['display_name' => 'แอดมินสแกน', 'email' => $aEmail, 'password' => 'password123', 'password_confirm' => 'password123', 'accept' => 1]);
     $aid = (int) $pdo->query('SELECT id FROM users WHERE email = ' . $pdo->quote($aEmail))->fetchColumn();
     $testUsers[] = $aid;
     $pdo->exec("UPDATE users SET role = 'admin' WHERE id = $aid");

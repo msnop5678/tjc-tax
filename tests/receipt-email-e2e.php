@@ -13,7 +13,7 @@ $testUsers = [];
 $orderIds = [];
 $register = function (Client $c, array $form) use ($pdo, &$testUsers): int {
     $c->get('register.php');
-    $c->post('register.php', $form + ['password' => 'password123', 'password_confirm' => 'password123', 'accept' => 1]);
+    test_register($c, $form + ['password' => 'password123', 'password_confirm' => 'password123', 'accept' => 1]);
     $login = isset($form['email']) ? $form['email'] : Auth::loginToEmail($form['username']);
     $id = (int) $pdo->query('SELECT id FROM users WHERE email = ' . $pdo->quote($login))->fetchColumn();
     $testUsers[] = $id;
@@ -100,7 +100,10 @@ try {
     echo "เพิ่มอีเมล (บัญชีชื่อผู้ใช้)\n";
     $un = new Client();
     $uname = "rcu$stamp";
-    $unId = $register($un, ['username' => $uname]);
+    $unId = Auth::register(Auth::loginToEmail($uname), 'password123', $uname, 'buyer');   // บัญชีชื่อผู้ใช้แบบเก่า (สมัครใหม่ต้องใช้อีเมล)
+    $testUsers[] = $unId;
+    $un->get('login.php');
+    $un->post('login.php', ['email' => $uname, 'password' => 'password123']);
     $un->get('account/email.php');
     check('บัญชีชื่อผู้ใช้เห็นหน้า "เพิ่มอีเมล"', str_contains($un->body, 'เพิ่มอีเมล') && str_contains($un->body, 'กู้รหัสผ่านและรับการแจ้งเตือนไม่ได้'));
     $addEmail = "added$stamp@example.com";

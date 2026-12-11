@@ -19,6 +19,7 @@ final class TwoFactor
         'login'   => 'เข้าสู่ระบบ',
         'enable'  => 'เปิดยืนยันตัวตน 2 ขั้น',
         'disable' => 'ปิดยืนยันตัวตน 2 ขั้น',
+        'register' => 'ยืนยันอีเมลเพื่อสมัครสมาชิก',   // ยังไม่มีบัญชี → uid = 0
     ];
 
     // ---------- สถานะของบัญชี ----------
@@ -170,18 +171,25 @@ final class TwoFactor
     public static function sendCode(int $userId, string $purpose): ?string
     {
         if (!isset(self::PURPOSES[$purpose])) return 'คำขอไม่ถูกต้อง';
-        if ($w = self::resendWait($purpose)) return "ขอรหัสใหม่ได้อีกครั้งใน {$w} วินาที";
         $st = Database::pdo()->prepare('SELECT email, display_name FROM users WHERE id = ? AND deleted_at IS NULL');
         $st->execute([$userId]);
         $u = $st->fetch();
         if (!$u || !Auth::hasEmail($u['email']) || !filter_var($u['email'], FILTER_VALIDATE_EMAIL)) {
             return 'บัญชีนี้ยังไม่มีอีเมล จึงส่งรหัสไม่ได้ — กรุณาเพิ่มอีเมลก่อน หรือติดต่อผู้ดูแลระบบ';
         }
+        return self::sendCodeTo($userId, $u['email'], $u['display_name'], $purpose);
+    }
+
+    /** ส่งรหัสไปที่อีเมลที่ระบุ (ใช้ตอนสมัครสมาชิกที่ยังไม่มีบัญชี: uid = 0) */
+    public static function sendCodeTo(int $userId, string $email, string $name, string $purpose): ?string
+    {
+        if (!isset(self::PURPOSES[$purpose])) return 'คำขอไม่ถูกต้อง';
+        if ($w = self::resendWait($purpose)) return "ขอรหัสใหม่ได้อีกครั้งใน {$w} วินาที";
         $code = str_pad((string) random_int(0, 10 ** self::DIGITS - 1), self::DIGITS, '0', STR_PAD_LEFT);
         try {
-            Mail::sendDirect($u['email'], $u['display_name'], 'login_code', [
+            Mail::sendDirect($email, $name, 'login_code', [
                 'code' => $code, 'purpose' => self::PURPOSES[$purpose], 'minutes' => intdiv(self::CODE_TTL, 60),
-                'ip' => (string) ($_SERVER['REMOTE_ADDR'] ?? ''),
+                'ip' => (string) ($_SERVER['REMOTE_ADDR'] ?? ''), 'signup' => $purpose === 'register',
             ]);
         } catch (Throwable $ex) {
             error_log('[2fa] send failed: ' . $ex->getMessage());

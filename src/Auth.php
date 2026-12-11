@@ -203,8 +203,14 @@ final class Auth
 
     public static function register(string $email, string $password, string $name, string $role): int
     {
-        $st = Database::pdo()->prepare('INSERT INTO users (email, password_hash, display_name, role) VALUES (?, ?, ?, ?)');
-        $st->execute([mb_strtolower($email), password_hash($password, PASSWORD_DEFAULT), $name, $role]);
+        return self::registerHashed($email, password_hash($password, PASSWORD_DEFAULT), $name, $role);
+    }
+
+    /** สร้างบัญชีจาก hash ที่เตรียมไว้ (สมัครผ่าน OTP: เก็บแค่ hash ระหว่างรอรหัส) — $verified = ยืนยันอีเมลแล้ว */
+    public static function registerHashed(string $email, string $hash, string $name, string $role, bool $verified = false): int
+    {
+        $st = Database::pdo()->prepare('INSERT INTO users (email, password_hash, display_name, role, email_verified_at) VALUES (?, ?, ?, ?, ' . ($verified ? 'NOW()' : 'NULL') . ')');
+        $st->execute([mb_strtolower($email), $hash, $name, $role]);
         return (int) Database::pdo()->lastInsertId();
     }
 

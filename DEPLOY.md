@@ -66,7 +66,6 @@ migration ส่วนใหญ่ใช้ `IF NOT EXISTS` จึงรัน�
 | `db.*` (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`) | การเชื่อมต่อฐานข้อมูล |
 | `debug` (`APP_DEBUG`) | **ระบบจริงต้องเป็น `false`** ถ้าเป็น `false` ผู้ใช้จะเห็นหน้า 500 แทนรายละเอียด error ส่วนรายละเอียดจะถูกบันทึกลง error log |
 | `force_https` (`FORCE_HTTPS`) | `true` หลังติดตั้ง SSL แล้ว (บังคับ https และส่ง HSTS) |
-| `auth.register_with_email` | **ระบบจริงต้องเป็น `true`** (สมัครด้วยอีเมลและต้องยืนยันอีเมล) |
 | `payment.*` (`PAYMENT_PROVIDER=omise`, `OMISE_PUBLIC_KEY`, `OMISE_SECRET_KEY`) | Opn Payments เริ่มจากคีย์ `_test_` ก่อน แล้วค่อยเปลี่ยนเป็นคีย์จริง |
 | `mail.*` (`MAIL_DRIVER=smtp`, `SMTP_*`, `MAIL_FROM`) | ส่งอีเมลจริง ถ้าเป็น `log` จะไม่ส่งออก แค่บันทึกไว้ดู |
 | `company.*` (`COMPANY_NAME`, `COMPANY_TAX_ID`, `COMPANY_ADDRESS`, `COMPANY_EMAIL`, `COMPANY_VAT`) | หัวใบเสร็จ หัว 50 ทวิ และหน้านโยบาย `vat_registered=true` เมื่อจด VAT แล้ว (ใบเสร็จจะกลายเป็นใบกำกับภาษี) |
@@ -145,7 +144,7 @@ sudo systemctl enable --now clamav-freshclam clamav-daemon
 
 ## 8. รายการตรวจก่อนเปิดใช้จริง
 
-- [ ] `debug = false`, `force_https = true`, `register_with_email = true`
+- [ ] `debug = false`, `force_https = true`
 - [ ] ใช้คีย์ Opn จริง และตั้ง webhook แล้ว ทดลองซื้อจริง 1 รายการ (พร้อมเพย์ 20 บาท) แล้วคืนเงิน และทดลองจ่ายด้วยบัตรให้หน้าต่างกรอกบัตรเปิดได้ (ตรวจว่า `storage/logs/csp-*.log` ไม่มีรายการใหม่)
 - [ ] ถ้าใช้ Cloudflare: ตั้ง SSL/TLS เป็น **Full (strict)** (ระบบอ่าน `X-Forwarded-Proto` / `CF-Visitor` เพื่อตั้งคุกกี้ Secure ให้เอง)
 - [ ] ส่งอีเมลจริงได้ (`tools/test-mail.php`) และอีเมลไม่ตกไปอยู่ในสแปม
