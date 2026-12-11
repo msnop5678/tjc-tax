@@ -37,7 +37,7 @@ PHP ต้องเขียนโฟลเดอร์ `storage/` และ `pu
 
 ```bash
 mysql -u root -e "CREATE DATABASE acct_market CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
-mysql -u root --default-character-set=utf8mb4 acct_market < database/schema.sql      # โครงสร้างทั้งหมด (รวม migration 002–017 แล้ว)
+mysql -u root --default-character-set=utf8mb4 acct_market < database/schema.sql      # โครงสร้างทั้งหมด (รวม migration 002–018 แล้ว)
 mysql -u root --default-character-set=utf8mb4 acct_market < database/seed.sql        # ข้อมูลตั้งต้น + อัตราภาษีปี 2568
 mysql -u root --default-character-set=utf8mb4 acct_market < database/migrations/010_tax_2569.sql
 mysql -u root --default-character-set=utf8mb4 acct_market < database/migrations/011_tax_2569_more.sql

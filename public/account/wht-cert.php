@@ -6,7 +6,7 @@ require __DIR__ . '/../../src/bootstrap.php';
 $me = Auth::requireLogin();
 $p = Payouts::find((int) input('id'));
 if (!$p || $p['status'] !== 'paid' || !$p['wht_doc_no']
-    || ((int) $p['seller_id'] !== (int) $me['id'] && $me['role'] !== 'admin')) {
+    || ((int) $p['seller_id'] !== (int) $me['id'] && !Team::can($me, 'payouts'))) {
     not_found();
 }
 $co = $GLOBALS['config']['company'];

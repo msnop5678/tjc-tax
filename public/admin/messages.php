@@ -3,7 +3,7 @@ declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';
 
 // แอดมิน: กล่องข้อความจากฟอร์มติดต่อเรา
-$me = Auth::requireAdmin();
+$me = Auth::requireAdmin('messages');
 $pdo = Database::pdo();
 $show = input('show') === 'done' ? 'done' : 'new';
 $back = url('admin/messages.php' . ($show === 'done' ? '?show=done' : ''));

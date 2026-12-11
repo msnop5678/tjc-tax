@@ -3,11 +3,12 @@ declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';
 
 // แอดมิน: รายละเอียดสินค้า 1 รายการ — ไฟล์ทุกเวอร์ชัน, ผู้ซื้อ, ยอดขาย/คืนเงิน, ประวัติสถานะ และคำสั่งจัดการ
-$me = Auth::requireAdmin();
+$me = Auth::requireAdmin('products_review', 'products_manage');
 $pdo = Database::pdo();
 
 if (is_post()) {
     verify_csrf();
+    Auth::requirePerm($me, 'products_manage');
     $id = (int) input('id');
     $act = input('action');
     $back = safe_next(input('back'), 'admin/product.php?id=' . $id);

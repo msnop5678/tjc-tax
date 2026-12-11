@@ -9,7 +9,7 @@ $pid = (int) $p['id'];
 $uid = (int) $me['id'];
 
 $isSeller = $uid === (int) $p['seller_id'];
-$isAdmin = $me['role'] === 'admin';
+$isAdmin = Team::can($me, 'products_review', 'products_manage');   // เจ้าของระบบ หรือทีมงานที่ตรวจ/จัดการสินค้า
 $fileId = (int) input('file');   // แอดมินเลือกดาวน์โหลดเวอร์ชันเก่าได้ (ตรวจสอบย้อนหลัง)
 $file = $isAdmin || $isSeller
     ? (Database::pdo()->query("SELECT * FROM product_files WHERE product_id = $pid" . ($isAdmin && $fileId ? " AND id = $fileId" : '') . ' ORDER BY version DESC LIMIT 1')->fetch() ?: null)

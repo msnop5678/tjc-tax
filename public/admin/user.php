@@ -3,7 +3,7 @@ declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';
 
 // แอดมิน: ข้อมูลทั้งหมดของผู้ใช้ 1 คน (บัญชี, ข้อมูลผู้ให้บริการ, สำนักงาน, บัญชีรับเงิน, สินค้า, การซื้อ, การขาย, คำขอติดต่อ, รีวิว)
-$me = Auth::requireAdmin();
+$me = Auth::requireAdmin('users_view');
 $pdo = Database::pdo();
 $uid = (int) input('id');
 $st = $pdo->prepare('SELECT * FROM users WHERE id = ?');

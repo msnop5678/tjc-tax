@@ -3,7 +3,7 @@
 declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';
 
-$me = Auth::requireAdmin();
+$me = Auth::requireAdmin('emails');
 $st = Database::pdo()->prepare('SELECT html FROM email_outbox WHERE id = ?');
 $st->execute([(int) input('id')]);
 $html = $st->fetchColumn();

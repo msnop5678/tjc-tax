@@ -107,7 +107,7 @@ final class Shop
     {
         if ($p['status'] === 'approved') return true;
         if (!$user) return false;
-        return (int) $user['id'] === (int) $p['seller_id'] || $user['role'] === 'admin' || self::owns((int) $user['id'], (int) $p['id']);
+        return (int) $user['id'] === (int) $p['seller_id'] || Team::can($user, 'products_review', 'products_manage') || self::owns((int) $user['id'], (int) $p['id']);
     }
 
     // ---------------- ผู้ขาย ----------------

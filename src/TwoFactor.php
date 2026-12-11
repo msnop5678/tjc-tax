@@ -27,7 +27,9 @@ final class TwoFactor
     public static function requiredFor(array $user): bool
     {
         $req = $GLOBALS['config']['auth']['admin_2fa_required'] ?? null;
-        return ($user['role'] ?? '') === 'admin' && ($req ?? !$GLOBALS['config']['debug']);
+        // เจ้าของระบบ และทีมงานหลังบ้าน (มีคีย์ team_perms ไม่เป็น null)
+        $staff = ($user['role'] ?? '') === 'admin' || ($user['team_perms'] ?? null) !== null;
+        return $staff && ($req ?? !$GLOBALS['config']['debug']);
     }
 
     /** บัญชีนี้ต้องกรอกรหัสจากอีเมลตอนเข้าสู่ระบบหรือไม่ ($user ต้องมี role และ totp_enabled_at) */
@@ -38,7 +40,7 @@ final class TwoFactor
 
     public static function neededForId(int $userId): bool
     {
-        $st = Database::pdo()->prepare('SELECT role, totp_enabled_at FROM users WHERE id = ?');
+        $st = Database::pdo()->prepare('SELECT role, totp_enabled_at, (SELECT perms FROM admin_team t WHERE t.user_id = users.id) team_perms FROM users WHERE id = ?');
         $st->execute([$userId]);
         $u = $st->fetch();
         return $u ? self::activeFor($u) : false;

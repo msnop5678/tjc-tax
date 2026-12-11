@@ -3,7 +3,7 @@
 // เมนูที่ไฮไลต์: ดูจากโฟลเดอร์/ไฟล์ของหน้า (admin/products.php กับ account/products.php ชื่อซ้ำกัน)
 $admPage = basename(dirname($_SERVER['SCRIPT_NAME'] ?? '')) . '/' . basename($_SERVER['SCRIPT_NAME'] ?? '');
 $admByPage = [
-    'admin/payouts.php' => 'payouts', 'admin/positions.php' => 'positions', 'admin/messages.php' => 'messages', 'admin/audit.php' => 'audit', 'account/security.php' => 'security','admin/users.php' => 'users', 'admin/user.php' => 'users',
+    'admin/payouts.php' => 'payouts', 'admin/positions.php' => 'positions', 'admin/messages.php' => 'messages', 'admin/audit.php' => 'audit', 'admin/team.php' => 'team', 'account/security.php' => 'security','admin/users.php' => 'users', 'admin/user.php' => 'users',
     'admin/products.php' => 'allproducts', 'admin/product.php' => 'allproducts', 'account/products.php' => 'shop', 'account/product-edit.php' => 'shop',
     'account/name.php' => 'name', 'account/email.php' => 'email', 'account/password.php' => 'password', 'account/purchases.php' => 'purchases',
 ];
@@ -33,6 +33,7 @@ $admIcons = [
     'allproducts' => '<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/>',
     'audit'       => '<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
     'security'    => '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4M9.5 10l2 2 3.5-4"/>',
+    'team'        => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M17 11l1.5 1.5L22 9"/>',
     'shop'        => '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>',
 ];
 // [ชื่อ, ลิงก์, จำนวนงานค้าง, สีตัวเลข (แดง = ต้องรีบจัดการ)]
@@ -57,6 +58,7 @@ $admGroups = [
         'messages' => ['ข้อความติดต่อ', 'admin/messages.php', (int) $admCounts['messages'], true],
         'emails' => ['อีเมล', 'admin/?tab=emails', (int) $admCounts['emails'], true],
         'shop'   => ['สินค้าของเว็บ', 'account/products.php', 0, false],
+        'team'   => ['ทีมงานและสิทธิ์', 'admin/team.php', 0, false],
         'audit'  => ['บันทึกการกระทำแอดมิน', 'admin/audit.php', 0, false],
     ],
     'บัญชีของฉัน' => [
@@ -67,6 +69,16 @@ $admGroups = [
         'security'  => ['ยืนยันตัวตน 2 ขั้น', 'account/security.php', TwoFactor::activeFor($me) ? 0 : 1, true],
     ],
 ];
+// ซ่อนเมนูที่ไม่มีสิทธิ์ (เจ้าของระบบเห็นทุกเมนู) — สินค้าของเว็บ = เจ้าของระบบเท่านั้น
+$admPerm = ['users' => 'users_view', 'allproducts' => 'products_manage', 'products' => 'products_review', 'sellers' => 'sellers_verify', 'accountants' => 'offices_verify',
+    'positions' => 'positions', 'orders' => 'orders_view', 'payouts' => 'payouts', 'messages' => 'messages', 'emails' => 'emails', 'audit' => 'audit', 'team' => 'team'];
+$admOwner = Team::isOwner($me);
+foreach ($admGroups as $admG => $admLinks) {
+    foreach ($admLinks as $admKey => $admL) {
+        if ($admKey === 'shop' ? !$admOwner : (isset($admPerm[$admKey]) && !Team::can($me, $admPerm[$admKey]))) unset($admGroups[$admG][$admKey]);
+    }
+    if (!$admGroups[$admG]) unset($admGroups[$admG]);
+}
 // ไอคอนของหน้าปัจจุบัน สำหรับหัวข้อหน้า (.adm-head.is-title)
 $admTitleIcon = fn() => '<span class="adm-title-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' . ($admIcons[$admTab] ?? $admIcons['overview']) . '</svg></span>';
 ?>
@@ -75,7 +87,7 @@ $admTitleIcon = fn() => '<span class="adm-title-ico" aria-hidden="true"><svg vie
     <span class="acc-side-avatar adm-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/></svg></span>
     <div class="acc-side-who">
       <strong>หลังบ้าน</strong>
-      <span class="muted small"><?= e(str_limit($me['display_name'], 22)) ?></span>
+      <span class="muted small"><?= e(str_limit($me['display_name'], 22)) ?> · <?= $admOwner ? 'เจ้าของระบบ' : 'ทีมงาน' ?></span>
     </div>
   </div>
   <?php

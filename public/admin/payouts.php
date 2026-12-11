@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';
 
-$me = Auth::requireAdmin();
+$me = Auth::requireAdmin('payouts');
 $cfg = $GLOBALS['config']['payout'];
 $banks = Shop::banks();
 $m = fn(int $s) => number_format($s / 100, 2);

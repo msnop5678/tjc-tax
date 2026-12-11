@@ -12,7 +12,7 @@ final class Auth
             self::$loaded = true;
             $id = $_SESSION['user_id'] ?? null;
             if ($id) {
-                $st = Database::pdo()->prepare('SELECT id, email, display_name, phone, role, email_verified_at, password_changed_at, totp_enabled_at FROM users WHERE id = ? AND deleted_at IS NULL');
+                $st = Database::pdo()->prepare('SELECT id, email, display_name, phone, role, email_verified_at, password_changed_at, totp_enabled_at, (SELECT perms FROM admin_team t WHERE t.user_id = users.id) team_perms FROM users WHERE id = ? AND deleted_at IS NULL');
                 $st->execute([$id]);
                 $u = $st->fetch() ?: null;
                 // เปลี่ยนรหัสผ่านหลังจาก session นี้เข้าสู่ระบบ → ออกจากระบบ (อุปกรณ์อื่นที่ยังค้างอยู่)
@@ -92,7 +92,7 @@ final class Auth
     public static function logAdminLogin(): void
     {
         $u = self::user();
-        if ($u && $u['role'] === 'admin') {
+        if ($u && Team::isStaff($u)) {
             AdminLog::record((int) $u['id'], 'login.php', 'login', null, empty($_SESSION['mfa']) ? 'รหัสผ่าน' : 'รหัสผ่าน + รหัส 6 หลัก');
         }
     }
@@ -224,17 +224,27 @@ final class Auth
     }
 
     /**
-     * ทุกหน้าแอดมิน: ต้องเป็นแอดมิน และทุกคำสั่ง POST ถูกบันทึกลง admin_audit_log
-     * (แอดมินที่ถูกบังคับ 2 ขั้น: user() ออกจากระบบให้เองถ้า session นี้ไม่ได้กรอกรหัสจากอีเมล)
+     * ทุกหน้าแอดมิน: ต้องเป็นเจ้าของระบบหรือทีมงาน และทุกคำสั่ง POST ถูกบันทึกลง admin_audit_log
+     * $anyOf = สิทธิ์ที่ต้องมีอย่างน้อย 1 อย่าง (ไม่ระบุ = ทีมงานทุกคนเข้าได้)
+     * (ถูกบังคับ 2 ขั้น: user() ออกจากระบบให้เองถ้า session นี้ไม่ได้กรอกรหัสจากอีเมล)
      */
-    public static function requireAdmin(): array
+    public static function requireAdmin(string ...$anyOf): array
     {
         $u = self::requireLogin();
-        if ($u['role'] !== 'admin') not_found();
+        if (!Team::isStaff($u)) not_found();
+        if ($anyOf) self::requirePerm($u, ...$anyOf);
         if (is_post()) {
             verify_csrf();
             AdminLog::fromRequest((int) $u['id']);
         }
         return $u;
+    }
+
+    /** ไม่มีสิทธิ์เมนูนี้ → กลับหน้าภาพรวมหลังบ้านพร้อมแจ้งเตือน (ไม่บันทึกคำสั่ง) */
+    public static function requirePerm(array $u, string ...$anyOf): void
+    {
+        if (Team::can($u, ...$anyOf)) return;
+        flash('error', 'คุณไม่มีสิทธิ์ใช้เมนูนี้ (' . implode(' / ', array_map([Team::class, 'label'], $anyOf)) . ') — ติดต่อเจ้าของระบบเพื่อขอสิทธิ์');
+        redirect(url('admin/'));
     }
 }

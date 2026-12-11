@@ -1,0 +1,117 @@
+<?php
+// ทดสอบทีมงานหลังบ้าน + สิทธิ์ทีละเมนู
+// รัน: php tests/team-e2e.php  (ต้องเปิด Apache + MySQL)
+declare(strict_types=1);
+require __DIR__ . '/../src/bootstrap.php';
+require __DIR__ . '/lib-http.php';
+require __DIR__ . '/../tools/lib-cleanup.php';
+
+$pdo = Database::pdo();
+$stamp = time() . mt_rand(100, 999);
+$mark = outbox_mark();
+$testUsers = [];
+$register = function (Client $c, string $email, string $name) use ($pdo, &$testUsers): int {
+    $c->get('register.php');
+    $c->post('register.php', ['display_name' => $name, 'email' => $email, 'password' => 'password123', 'password_confirm' => 'password123', 'accept' => 1]);
+    $id = (int) $pdo->query('SELECT id FROM users WHERE email = ' . $pdo->quote($email))->fetchColumn();
+    $testUsers[] = $id;
+    test_verify_email($email);
+    return $id;
+};
+$relogin = function (Client $c, string $email) {
+    $c->get('login.php');
+    $c->post('login.php', ['email' => $email, 'password' => 'password123']);
+};
+$permsOf = fn(int $id) => ($p = $pdo->query("SELECT perms FROM admin_team WHERE user_id = $id")->fetchColumn()) === false ? null : $p;
+$mails = fn(int $id) => (int) $pdo->query("SELECT COUNT(*) FROM email_outbox WHERE id > $mark AND template = 'team_changed' AND to_email = (SELECT email FROM users WHERE id = $id)")->fetchColumn();
+
+try {
+    $owner = new Client();
+    $oid = $register($owner, "teamo$stamp@example.com", 'เจ้าของทดสอบ');
+    $pdo->exec("UPDATE users SET role = 'admin' WHERE id = $oid");
+    $staff = new Client();
+    $sid = $register($staff, "teams$stamp@example.com", 'ทีมงานทดสอบ');
+    $other = new Client();
+    $xid = $register($other, "teamx$stamp@example.com", 'ผู้ใช้ทดสอบ');
+
+    echo "ก่อนเป็นทีมงาน\n";
+    $staff->get('admin/');
+    check('ผู้ใช้ทั่วไปเข้าหลังบ้านไม่ได้ (404)', $staff->status === 404, (string) $staff->status);
+    $owner->get('admin/team.php');
+    check('เจ้าของระบบเปิดหน้าทีมงานได้', $owner->status === 200 && noPhpErrors($owner) && str_contains($owner->body, 'ทีมงานและสิทธิ์'));
+    check('เจ้าของระบบอยู่ในรายการ ล็อกไว้', str_contains($owner->body, 'เจ้าของทดสอบ') && str_contains($owner->body, 'role-chip role-admin'));
+    $owner->get('admin/team.php?q=' . rawurlencode("teams$stamp"));
+    check('ค้นหาผู้ใช้เพื่อเพิ่มได้', str_contains($owner->body, '?add=' . $sid));
+
+    echo "เพิ่มทีมงาน\n";
+    $owner->get("admin/team.php?add=$sid")->post('admin/team.php', ['op' => 'add', 'user_id' => $sid, 'perms' => []]);
+    check('ไม่เลือกสิทธิ์ → เพิ่มไม่ได้', $permsOf($sid) === null);
+    $owner->get("admin/team.php?add=$sid")->post('admin/team.php', ['op' => 'add', 'user_id' => $sid, 'perms' => ['products_review', 'orders_refund', 'bogus']]);
+    check('เพิ่มได้ + คืนเงินพ่วงดูคำสั่งซื้อ + ตัดสิทธิ์ปลอม', $permsOf($sid) === 'products_review,orders_view,orders_refund', (string) $permsOf($sid));
+    check('ส่งอีเมลแจ้งเจ้าตัว', $mails($sid) === 1);
+    check('บันทึกการกระทำ team_add (ครั้งเดียว)', (int) $pdo->query("SELECT COUNT(*) FROM admin_audit_log WHERE admin_id = $oid AND page = 'admin/team.php'")->fetchColumn() === 1);
+    $owner->get("admin/team.php?add=$sid")->post('admin/team.php', ['op' => 'add', 'user_id' => $sid, 'perms' => ['users_view']]);
+    check('เพิ่มซ้ำไม่ได้', $permsOf($sid) === 'products_review,orders_view,orders_refund');
+    $owner->get("admin/team.php?add=$oid")->post('admin/team.php', ['op' => 'add', 'user_id' => $oid, 'perms' => ['users_view']]);
+    check('เพิ่มเจ้าของระบบเป็นทีมงานไม่ได้', $permsOf($oid) === null);
+
+    echo "ทีมงานใช้งานตามสิทธิ์\n";
+    $relogin($staff, "teams$stamp@example.com");
+    $staff->get('admin/');
+    check('ทีมงานเข้าภาพรวมหลังบ้านได้', $staff->status === 200 && noPhpErrors($staff) && str_contains($staff->body, 'adm-side'));
+    check('เมนูมีเฉพาะที่ได้สิทธิ์', str_contains($staff->body, '?tab=products') && str_contains($staff->body, '?tab=orders')
+        && !str_contains($staff->body, 'admin/payouts.php') && !str_contains($staff->body, 'admin/users.php') && !str_contains($staff->body, 'admin/team.php'));
+    check('แดชบอร์ดแสดงยอดขาย (มีสิทธิ์ดูคำสั่งซื้อ)', str_contains($staff->body, 'kpi-row') && str_contains($staff->body, 'sales-chart'));
+    $staff->get('admin/?tab=products');
+    check('เปิดแท็บสินค้ารอตรวจได้', $staff->status === 200 && noPhpErrors($staff));
+    $staff->get('admin/payouts.php');
+    check('เมนูที่ไม่มีสิทธิ์ → กลับหน้าภาพรวม', $staff->status === 302 && str_ends_with((string) $staff->location, 'admin/'));
+    $staff->follow();
+    check('แจ้งว่าไม่มีสิทธิ์', str_contains($staff->body, 'คุณไม่มีสิทธิ์ใช้เมนูนี้'));
+    foreach (['admin/users.php', 'admin/audit.php', 'admin/team.php', 'admin/messages.php', 'admin/?tab=emails', 'admin/?tab=sellers'] as $pg) {
+        $staff->get($pg);
+        check("ไม่มีสิทธิ์: $pg", $staff->status === 302, (string) $staff->status);
+    }
+    $staff->get('admin/')->post('admin/', ['action' => 'verify_seller', 'id' => $xid, 'tab' => 'sellers']);
+    check('POST คำสั่งที่ไม่มีสิทธิ์ถูกปฏิเสธ', $staff->status === 302 && str_ends_with((string) $staff->location, 'admin/'));
+    $staff->get('account/name.php');
+    check('หน้าบัญชีของทีมงานยังใช้เมนูบัญชีเดิม + ลิงก์หลังบ้าน', $staff->status === 200 && !str_contains($staff->body, 'adm-side') && str_contains($staff->body, 'href="' . url('admin/') . '"'));
+    check('ฝั่งของผู้ใช้ไม่เปลี่ยน', $pdo->query("SELECT role FROM users WHERE id = $sid")->fetchColumn() !== 'admin');
+    check('ทีมงานถูกบังคับ 2 ขั้นในระบบจริง', TwoFactor::requiredFor(['role' => 'buyer', 'team_perms' => 'x']) === !$GLOBALS['config']['debug'] || isset($GLOBALS['config']['auth']['admin_2fa_required']));
+
+    echo "ให้สิทธิ์ได้ไม่เกินของตัวเอง\n";
+    $owner->get("admin/team.php?id=$sid")->post('admin/team.php', ['op' => 'save', 'user_id' => $sid, 'perms' => ['products_review', 'team']]);
+    check('เจ้าของแก้สิทธิ์ได้ (ถอนคืนเงิน เพิ่มจัดการทีม)', $permsOf($sid) === 'products_review,team', (string) $permsOf($sid));
+    check('อีเมลแจ้งเปลี่ยนสิทธิ์', $mails($sid) === 2);
+    $staff->get('admin/team.php');
+    check('ทีมงานที่มีสิทธิ์จัดการทีมเปิดหน้าทีมได้', $staff->status === 200 && noPhpErrors($staff));
+    $staff->get("admin/team.php?add=$xid")->post('admin/team.php', ['op' => 'add', 'user_id' => $xid, 'perms' => ['payouts']]);
+    check('ให้สิทธิ์ที่ตัวเองไม่มีไม่ได้', $permsOf($xid) === null && str_contains($staff->follow()->body, 'ที่ตัวเองไม่มี'));
+    $staff->get("admin/team.php?add=$xid")->post('admin/team.php', ['op' => 'add', 'user_id' => $xid, 'perms' => ['products_review']]);
+    check('ให้สิทธิ์ที่ตัวเองมีได้', $permsOf($xid) === 'products_review');
+    $staff->get("admin/team.php?id=$sid")->post('admin/team.php', ['op' => 'save', 'user_id' => $sid, 'perms' => ['products_review', 'team', 'payouts']]);
+    check('แก้สิทธิ์ตัวเองไม่ได้', $permsOf($sid) === 'products_review,team');
+    $staff->get("admin/team.php?id=$oid")->post('admin/team.php', ['op' => 'remove', 'user_id' => $oid]);
+    check('นำเจ้าของระบบออกไม่ได้', $pdo->query("SELECT role FROM users WHERE id = $oid")->fetchColumn() === 'admin');
+    $pdo->exec("UPDATE admin_team SET perms = 'products_review,payouts' WHERE user_id = $xid");
+    $staff->get("admin/team.php?id=$xid")->post('admin/team.php', ['op' => 'remove', 'user_id' => $xid]);
+    check('นำคนที่มีสิทธิ์เกินตัวเองออกไม่ได้', $permsOf($xid) !== null);
+    $staff->get("admin/team.php?id=$xid")->post('admin/team.php', ['op' => 'save', 'user_id' => $xid, 'perms' => ['products_review', 'team']]);
+    check('แก้แล้วสิทธิ์ที่ตัวเองไม่มี (โอนเงิน) ของเขาคงเดิม', $permsOf($xid) === 'products_review,payouts,team', (string) $permsOf($xid));
+
+    echo "นำออก\n";
+    $owner->get("admin/team.php?id=$sid")->post('admin/team.php', ['op' => 'remove', 'user_id' => $sid]);
+    check('เจ้าของนำทีมงานออกได้', $permsOf($sid) === null && $mails($sid) === 3);
+    $staff->get('admin/');
+    check('ถูกนำออกแล้วเข้าหลังบ้านไม่ได้ทันที', $staff->status === 404);
+    $owner->get('admin/audit.php');
+    check('บันทึกการกระทำแสดงชื่อคำสั่งทีมงาน', str_contains($owner->body, 'นำทีมงานออก') && str_contains($owner->body, 'เพิ่มทีมงาน'));
+    $owner->get('admin/');
+    check('แดชบอร์ดเจ้าของ: ยอดขาย + ความเคลื่อนไหวทีมงาน', noPhpErrors($owner) && str_contains($owner->body, 'sales-chart') && str_contains($owner->body, 'ความเคลื่อนไหวของทีมงาน'));
+    foreach (['7', 'year'] as $p) { $owner->get("admin/?p=$p"); check("ช่วงเวลา $p", $owner->status === 200 && noPhpErrors($owner) && str_contains($owner->body, 'sales-bar')); }
+} finally {
+    $pdo->exec('DELETE FROM admin_team WHERE user_id IN (' . implode(',', $testUsers ?: [0]) . ')');
+    dev_delete_users($testUsers);
+    outbox_cleanup($mark);
+}
+finish();

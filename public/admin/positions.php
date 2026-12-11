@@ -3,7 +3,7 @@ declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';
 
 // แอดมิน: แก้ไขรายการ "ตำแหน่ง / งานบัญชีที่ทำได้" ที่ผู้ให้บริการเลือกในฟอร์ม และใช้กรองในทำเนียบ
-$me = Auth::requireAdmin();
+$me = Auth::requireAdmin('positions');
 $back = url('admin/positions.php');
 $error = null;
 $newName = '';

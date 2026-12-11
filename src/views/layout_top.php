@@ -66,6 +66,7 @@ $icon = [
         <?php if ($me['role'] === 'admin'): ?>
           <a href="<?= e(url('admin/')) ?>" class="icon-link <?= in_array($activeNav, ['admin', 'account'], true) ? 'active' : '' ?>" title="หลังบ้าน (ผู้ดูแลระบบ)"><?= $icon['shield'] ?><span class="icon-text"><?= e(str_limit($me['display_name'], 18)) ?></span></a>
         <?php else: ?>
+          <?php if (Team::isStaff($me)): ?><a href="<?= e(url('admin/')) ?>" class="icon-link <?= $activeNav === 'admin' ? 'active' : '' ?>" title="หลังบ้าน (ทีมงาน)"><?= $icon['shield'] ?></a><?php endif; ?>
           <a href="<?= e(url('account/')) ?>" class="icon-link <?= $activeNav === 'account' ? 'active' : '' ?>" title="บัญชีของฉัน · <?= e(Auth::SIDES[Auth::side($me)]['desc']) ?>"><?= $icon['user'] ?><span class="icon-text"><?= e(str_limit($me['display_name'], 18)) ?></span></a>
         <?php endif; ?>
       <?php else: ?>
@@ -84,7 +85,7 @@ $icon = [
 // หน้าบัญชีของฉัน / หน้าแอดมิน: เมนูด้านซ้าย + เนื้อหาด้านขวา (ปิด div ใน layout_bottom)
 // แอดมินใช้เมนูหลังบ้านทั้งในหน้า /admin และ /account (ตั้งค่าบัญชี, สินค้าของเว็บ)
 $sideNav = !$me || !in_array($activeNav, ['account', 'admin'], true) ? null
-    : ($me['role'] === 'admin' ? 'admin_nav.php' : ($activeNav === 'account' ? 'account_nav.php' : null));
+    : ($me['role'] === 'admin' || ($activeNav === 'admin' && Team::isStaff($me)) ? 'admin_nav.php' : ($activeNav === 'account' ? 'account_nav.php' : null));
 $accountLayout = $sideNav !== null;
 ?>
 

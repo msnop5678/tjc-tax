@@ -7,7 +7,7 @@ require __DIR__ . '/../../src/bootstrap.php';
 $me = Auth::requireLogin();
 $o = Shop::orderByNo(input('order'));
 if (!$o || !in_array($o['status'], ['paid', 'refunded'], true) || !$o['paid_at']
-    || ((int) $o['buyer_id'] !== (int) $me['id'] && $me['role'] !== 'admin')) {
+    || ((int) $o['buyer_id'] !== (int) $me['id'] && !Team::can($me, 'orders_view'))) {
     not_found();
 }
 $items = Shop::orderItems((int) $o['id']);

@@ -63,6 +63,12 @@ $accGroups['ตั้งค่าบัญชี'] = ['name.php' => 'ชื่�
         <?php endforeach; ?>
       </div>
     <?php endforeach; ?>
+    <?php if (Team::isStaff($me)): ?>
+      <div class="acc-nav-group">
+        <span class="acc-nav-title">ทีมงาน</span>
+        <a href="<?= e(url('admin/')) ?>"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>หลังบ้าน</a>
+      </div>
+    <?php endif; ?>
   </nav>
 </aside>
 <?php require __DIR__ . '/side_nav_scroll.php'; ?>

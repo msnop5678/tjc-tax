@@ -14,6 +14,7 @@ require_once APP_ROOT . '/src/helpers.php';
 require_once APP_ROOT . '/src/Auth.php';
 require_once APP_ROOT . '/src/TwoFactor.php';
 require_once APP_ROOT . '/src/AdminLog.php';
+require_once APP_ROOT . '/src/Team.php';
 require_once APP_ROOT . '/src/ErrorAlert.php';
 require_once APP_ROOT . '/src/Accountants.php';
 require_once APP_ROOT . '/src/Providers.php';

@@ -3,7 +3,7 @@ declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';
 
 // แอดมิน: บันทึกการกระทำของแอดมิน (อ่านอย่างเดียว)
-$me = Auth::requireAdmin();
+$me = Auth::requireAdmin('audit');
 $pdo = Database::pdo();
 $adminId = (int) input('admin') ?: null;
 $action = preg_match('/^[\w-]{1,60}$/', input('action_f')) ? input('action_f') : '';
