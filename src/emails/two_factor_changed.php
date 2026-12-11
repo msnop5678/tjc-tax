@@ -5,7 +5,7 @@ $preheader = 'ถ้าไม่ใช่คุณ กรุณาตั้ง�
 ?>
 <p>สวัสดีคุณ <?= e($toName) ?></p>
 <?php if ($enabled): ?>
-<p>บัญชี <?= e($GLOBALS['config']['app_name']) ?> ของคุณ<strong>เปิดยืนยันตัวตน 2 ขั้น</strong>เมื่อ <?= e($changedAt) ?> ต่อไปการเข้าสู่ระบบจะต้องกรอกรหัส 6 หลักจากแอป Authenticator ด้วย</p>
+<p>บัญชี <?= e($GLOBALS['config']['app_name']) ?> ของคุณ<strong>เปิดยืนยันตัวตน 2 ขั้น</strong>เมื่อ <?= e($changedAt) ?> ต่อไปการเข้าสู่ระบบจะต้องกรอกรหัส 6 หลักที่ส่งมาทางอีเมลนี้ด้วย</p>
 <?php else: ?>
 <p>บัญชี <?= e($GLOBALS['config']['app_name']) ?> ของคุณ<strong>ปิดยืนยันตัวตน 2 ขั้น</strong>เมื่อ <?= e($changedAt) ?> ต่อไปเข้าสู่ระบบด้วยรหัสผ่านอย่างเดียว</p>
 <?php endif; ?>

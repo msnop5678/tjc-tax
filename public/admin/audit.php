@@ -11,6 +11,7 @@ $rows = AdminLog::recent($adminId, $action, 300);
 $admins = $pdo->query("SELECT DISTINCT u.id, u.display_name FROM admin_audit_log l JOIN users u ON u.id = l.admin_id ORDER BY u.display_name")->fetchAll();
 $actions = $pdo->query('SELECT action, COUNT(*) n FROM admin_audit_log GROUP BY action ORDER BY n DESC')->fetchAll(PDO::FETCH_KEY_PAIR);
 $noTwoFactor = $pdo->query("SELECT id, display_name FROM users WHERE role = 'admin' AND deleted_at IS NULL AND totp_enabled_at IS NULL")->fetchAll();
+if (TwoFactor::requiredFor(['role' => 'admin'])) $noTwoFactor = [];   // ระบบจริง: แอดมินทุกคนถูกบังคับใช้รหัสทางอีเมลอยู่แล้ว
 
 $pageTitle = 'บันทึกการกระทำของแอดมิน';
 $activeNav = 'admin';

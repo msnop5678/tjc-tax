@@ -15,8 +15,8 @@ if (is_post() && $valid) {
         $uid = PasswordReset::complete($token, $pw);
         if ($uid) {
             flash('success', 'ตั้งรหัสผ่านใหม่เรียบร้อย');
-            // เปิด 2FA ไว้: รหัสผ่านใหม่อย่างเดียวยังไม่พอ ต้องกรอกรหัส 6 หลักจากแอปด้วย
-            if (TwoFactor::enabled($uid)) TwoFactor::begin($uid, 'account/');
+            // ใช้ 2 ขั้นอยู่: ต้องกรอกรหัส 6 หลักจากอีเมลด้วย
+            if (TwoFactor::neededForId($uid)) TwoFactor::begin($uid, 'account/');
             Auth::login($uid, false);
             redirect('account/');
         }

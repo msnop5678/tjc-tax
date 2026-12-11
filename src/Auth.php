@@ -19,8 +19,8 @@ final class Auth
                 if ($u && $u['password_changed_at'] && strtotime($u['password_changed_at']) > (int) ($_SESSION['auth_at'] ?? 0)) {
                     $u = null;
                 }
-                // เปิด 2FA แล้ว แต่ session นี้ไม่ได้ผ่านการกรอกรหัส 6 หลัก (เช่น อุปกรณ์ที่ค้างไว้ก่อนเปิด) → ออกจากระบบ
-                if ($u && $u['totp_enabled_at'] && empty($_SESSION['mfa'])) {
+                // ต้องใช้ 2 ขั้น (เปิดเอง หรือแอดมินที่ถูกบังคับ) แต่ session นี้ไม่ได้กรอกรหัสจากอีเมล → ออกจากระบบ
+                if ($u && TwoFactor::activeFor($u) && empty($_SESSION['mfa'])) {
                     $u = null;
                 }
                 if ($u) {
@@ -224,16 +224,13 @@ final class Auth
     }
 
     /**
-     * ทุกหน้าแอดมิน: ต้องเป็นแอดมิน, เปิด 2FA แล้ว (ถ้าบังคับ) และทุกคำสั่ง POST ถูกบันทึกลง admin_audit_log
+     * ทุกหน้าแอดมิน: ต้องเป็นแอดมิน และทุกคำสั่ง POST ถูกบันทึกลง admin_audit_log
+     * (แอดมินที่ถูกบังคับ 2 ขั้น: user() ออกจากระบบให้เองถ้า session นี้ไม่ได้กรอกรหัสจากอีเมล)
      */
     public static function requireAdmin(): array
     {
         $u = self::requireLogin();
         if ($u['role'] !== 'admin') not_found();
-        if (!$u['totp_enabled_at'] && TwoFactor::requiredFor($u)) {
-            flash('info', 'บัญชีแอดมินต้องเปิด "ยืนยันตัวตน 2 ขั้น" ก่อนใช้งานหน้าแอดมิน');
-            redirect(url('account/security.php'));
-        }
         if (is_post()) {
             verify_csrf();
             AdminLog::fromRequest((int) $u['id']);

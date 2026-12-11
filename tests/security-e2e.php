@@ -1,5 +1,5 @@
 <?php
-// ทดสอบ: ยืนยันตัวตน 2 ขั้น (TOTP), บันทึกการกระทำแอดมิน, แจ้งเตือน error และ health.php
+// ทดสอบ: ยืนยันตัวตน 2 ขั้น (รหัสทางอีเมล), บันทึกการกระทำแอดมิน, แจ้งเตือน error และ health.php
 // เปิดเว็บด้วย php -S (พอร์ต 8090) แบบระบบจริง: APP_DEBUG=0 (บังคับแอดมิน 2FA อัตโนมัติ) โดยไม่กระทบ Apache
 // รัน: php tests/security-e2e.php
 declare(strict_types=1);
@@ -37,45 +37,58 @@ $login = function (string $email): Client {
     $c->post('login.php', ['email' => $email, 'password' => 'password123']);
     return $c;
 };
-$secretOf = fn(int $id) => (string) $pdo->query("SELECT totp_secret FROM users WHERE id = $id")->fetchColumn();
-$now = fn() => intdiv(time(), TwoFactor::PERIOD);
-// ให้ใช้รหัสช่วงเวลาปัจจุบันได้อีก (ทดสอบหลายขั้นภายใน 30 วินาทีโดยไม่ต้องรอ)
-$freshStep = fn(int $id) => $pdo->exec("UPDATE users SET totp_last_step = NULL WHERE id = $id");
+// รหัส 6 หลักล่าสุดที่ส่งไปที่อีเมลนี้ (เซิร์ฟเวอร์ทดสอบใช้ mail driver = log → storage/mail/*.eml; หัวเรื่องมีรหัส) แล้วลบไฟล์ทิ้ง
+$codeFor = function (string $email): string {
+    $files = array_filter(glob(APP_ROOT . '/storage/mail/*-login_code.eml') ?: [], fn($f) => str_contains((string) file_get_contents($f), "To: $email") || str_contains((string) file_get_contents($f), "<$email>"));
+    usort($files, fn($x, $y) => filemtime($y) <=> filemtime($x) ?: strcmp($y, $x));
+    $code = '';
+    if ($files && preg_match('/^Subject: (.+)$/m', (string) file_get_contents($files[0]), $m) && preg_match('/\b(\d{6})\b/', iconv_mime_decode(trim($m[1]), 0, 'UTF-8'), $d)) $code = $d[1];
+    foreach ($files as $f) @unlink($f);
+    return $code;
+};
+$is2fa = fn(int $id) => (bool) $pdo->query("SELECT totp_enabled_at FROM users WHERE id = $id")->fetchColumn();
 $audit = fn(string $where) => $pdo->query("SELECT * FROM admin_audit_log WHERE id > $auditMark AND $where ORDER BY id DESC LIMIT 1")->fetch();
+$clearLocks = fn() => $pdo->exec("DELETE FROM login_attempts WHERE login LIKE '2fa#%'");
 
 try {
-    echo "TOTP (RFC 6238)\n";
-    $rfc = TwoFactor::b32encode('12345678901234567890');
-    check('ค่าทดสอบ RFC: T=59 → 287082, T=1111111109 → 081804', TwoFactor::code($rfc, 1) === '287082' && TwoFactor::code($rfc, 37037036) === '081804');
-    $s = TwoFactor::newSecret();
-    check('กุญแจใหม่ 32 ตัว base32 + แปลงกลับได้ 20 ไบต์', strlen($s) === 32 && strlen(TwoFactor::b32decode($s)) === 20 && TwoFactor::b32encode(TwoFactor::b32decode($s)) === $s);
-    $t = 1_700_000_000; $st = intdiv($t, 30);
-    check('รับรหัสช่วงก่อน/หลัง 1 ช่วง (นาฬิกาคลาด)', TwoFactor::match($s, TwoFactor::code($s, $st - 1), null, $t) === $st - 1 && TwoFactor::match($s, TwoFactor::code($s, $st + 1), null, $t) === $st + 1);
-    check('ไม่รับรหัสที่ห่างเกิน 1 ช่วง', TwoFactor::match($s, TwoFactor::code($s, $st - 2), null, $t) === null);
-    check('ไม่รับรหัสที่ใช้ไปแล้ว (step <= ล่าสุด)', TwoFactor::match($s, TwoFactor::code($s, $st), $st, $t) === null);
-    check('รับรหัสมีช่องว่าง "123 456"', TwoFactor::match($s, chunk_split(TwoFactor::code($s, $st), 3, ' '), null, $t) === $st);
-
-    echo "บังคับแอดมินเปิด 2FA (ระบบจริง)\n";
+    echo "แอดมินถูกบังคับใช้รหัสทางอีเมล (ระบบจริง)\n";
     [$admin, $aid, $aEmail] = $register('sec_adm');
     $pdo->exec("UPDATE users SET role = 'admin' WHERE id = $aid");
     $admin->get('admin/');
-    check('แอดมินยังไม่เปิด 2FA → ถูกส่งไปหน้าตั้งค่า', $admin->status === 302 && str_contains((string) $admin->location, 'account/security.php'), $admin->status . ' ' . $admin->location);
-    $admin->post('admin/messages.php', ['action' => 'done', 'id' => '0']);
-    check('คำสั่ง POST ของแอดมินก็ถูกกันด้วย', $admin->status === 302 && str_contains((string) $admin->location, 'security.php'));
-    $admin->get('account/security.php');
-    check('หน้าตั้งค่าแสดงกุญแจ + ลิงก์ otpauth', preg_match('/id="totp-secret">([A-Z2-7 ]+)</', $admin->body, $m) === 1 && str_contains($admin->body, 'otpauth://totp/'));
-    $secret = str_replace(' ', '', $m[1] ?? '');
-    $admin->post('account/security.php', ['action' => 'enable', 'code' => '000000']);
-    check('รหัสผิด → ไม่เปิด', $admin->status === 200 && str_contains($admin->body, 'รหัสไม่ถูกต้อง') && !$pdo->query("SELECT totp_enabled_at FROM users WHERE id = $aid")->fetchColumn());
-    $pdo->exec("DELETE FROM login_attempts WHERE login LIKE '2fa#%'");
-    $admin->post('account/security.php', ['action' => 'enable', 'code' => TwoFactor::code($secret, $now())]);
-    check('รหัสถูก → เปิดแล้ว', $admin->status === 302 && $secretOf($aid) === $secret);
-    check('อีเมลแจ้งเปิด 2FA', (bool) $pdo->query("SELECT 1 FROM email_outbox WHERE id > $mark AND template = 'two_factor_changed' AND to_email = " . $pdo->quote($aEmail))->fetchColumn());
-    check('บันทึกการกระทำ: เปิด 2FA', (bool) $audit("admin_id = $aid AND action = '2fa_enabled'"));
-    $admin->get('admin/');
-    check('เปิดแล้ว → เข้าหน้าแอดมินได้ (session เดิมยังอยู่)', $admin->status === 200, (string) $admin->status);
+    check('session ที่ไม่ได้กรอกรหัสจากอีเมล → ออกจากระบบ', $admin->status === 302 && str_contains((string) $admin->location, 'login.php'), $admin->status . ' ' . $admin->location);
+    $c = $login($aEmail);
+    check('รหัสผ่านถูก → ไปหน้ากรอกรหัส 6 หลัก', $c->status === 302 && str_contains((string) $c->location, 'login-2fa.php'));
+    $code = $codeFor($aEmail);
+    check('ส่งรหัส 6 หลักไปที่อีเมลที่ใช้ล็อกอิน', strlen($code) === 6, $code);
+    $c->get('login-2fa.php');
+    check('หน้ากรอกรหัสแสดงอีเมลแบบซ่อนบางส่วน', $c->status === 200 && str_contains($c->body, TwoFactor::maskEmail($aEmail)) && !str_contains($c->body, $aEmail) && noPhpErrors($c));
+    $c->get('account/');
+    check('ยังไม่ได้เข้าสู่ระบบจนกว่าจะกรอกรหัส', $c->status === 302 && str_contains((string) $c->location, 'login.php'));
+    $c->get('login-2fa.php');
+    $c->post('login-2fa.php', ['code' => $code === '000000' ? '111111' : '000000']);
+    check('รหัสผิด → แจ้งเตือน', $c->status === 200 && str_contains($c->body, 'รหัสไม่ถูกต้อง'));
+    $c->post('login-2fa.php', ['action' => 'resend']);
+    check('ขอรหัสใหม่ถี่เกินไป → ให้รอ', str_contains($c->body, 'ขอรหัสใหม่ได้อีกครั้งใน'));
+    $c->post('login-2fa.php', ['code' => chunk_split($code, 3, ' ')]);
+    check('รหัสถูก (มีช่องว่างก็ได้) → เข้าสู่ระบบ', $c->status === 302 && $c->get('admin/')->status === 200);
+    check('บันทึกการเข้าสู่ระบบของแอดมิน (2 ขั้น)', (bool) $audit("admin_id = $aid AND action = 'login' AND detail LIKE '%6 หลัก%'"));
+    $c2 = $login($aEmail);
+    $code2 = $codeFor($aEmail);
+    $c2->get('login-2fa.php');
+    $c2->post('login-2fa.php', ['code' => $code]);
+    check('ใช้รหัสที่ใช้ไปแล้วซ้ำไม่ได้', $code !== $code2 ? ($c2->status === 200 && str_contains($c2->body, 'รหัสไม่ถูกต้อง')) : true);
+    for ($i = 0; $i < 5; $i++) $c2->post('login-2fa.php', ['code' => '000000']);
+    check('กรอกผิดหลายครั้ง → ล็อก', str_contains($c2->body, 'กรอกรหัสผิดหลายครั้งเกินไป'));
+    $clearLocks();
+    $c2->post('login-2fa.php', ['code' => $code2]);
+    check('ผิดครบ 5 ครั้ง → รหัสนั้นใช้ไม่ได้อีก ต้องขอใหม่', $c2->status === 200 && str_contains($c2->body, 'รหัสไม่ถูกต้อง'));
+    $c2->get('login-2fa.php?cancel=1');
+    check('ยกเลิก → กลับหน้าเข้าสู่ระบบ', $c2->status === 302 && str_contains((string) $c2->location, 'login.php'));
+    $c->get('account/security.php');
+    check('หน้าตั้งค่าของแอดมิน: เปิดอยู่เสมอ ปิดไม่ได้', str_contains($c->body, 'เปิดอยู่เสมอ') && !str_contains($c->body, 'value="disable"'));
 
     echo "บันทึกการกระทำของแอดมิน\n";
+    $admin = $c;
     $admin->get('admin/messages.php');
     $admin->post('admin/messages.php', ['action' => 'done', 'id' => '999999999', 'note' => "หมายเหตุ $stamp", 'password' => 'secret-should-not-log']);
     $row = $audit("admin_id = $aid AND page = 'admin/messages.php'");
@@ -84,43 +97,26 @@ try {
     $admin->get('admin/payouts.php?export=pnd3&month=2026-01');
     check('ดาวน์โหลด ภ.ง.ด.3 ถูกบันทึก', (bool) $audit("admin_id = $aid AND action = 'export_pnd3' AND target_id = '2026-01'"));
     $admin->get('admin/audit.php');
-    check('หน้าบันทึกแสดงรายการ (ชื่อคำสั่งภาษาไทย)', $admin->status === 200 && str_contains($admin->body, 'เปิดยืนยันตัวตน 2 ขั้น') && str_contains($admin->body, 'ดาวน์โหลด ภ.ง.ด.3') && noPhpErrors($admin));
+    check('หน้าบันทึกแสดงรายการ (ชื่อคำสั่งภาษาไทย)', $admin->status === 200 && str_contains($admin->body, 'ดาวน์โหลด ภ.ง.ด.3') && noPhpErrors($admin));
     $admin->get('admin/user.php?id=' . $aid);
-    check('หน้าผู้ใช้แสดงสถานะ 2FA', str_contains($admin->body, 'ยืนยันตัวตน 2 ขั้น') && str_contains($admin->body, '>เปิด<'));
+    check('หน้าผู้ใช้แสดงสถานะ 2FA', str_contains($admin->body, 'ยืนยันตัวตน 2 ขั้น') && str_contains($admin->body, 'บังคับ (แอดมิน)'));
 
-    echo "เข้าสู่ระบบ 2 ขั้น\n";
-    $c = $login($aEmail);
-    check('รหัสผ่านถูก → ไปหน้ากรอกรหัส 6 หลัก', $c->status === 302 && str_contains((string) $c->location, 'login-2fa.php'));
-    $c->get('account/');
-    check('ยังไม่ได้เข้าสู่ระบบจนกว่าจะกรอกรหัส', $c->status === 302 && str_contains((string) $c->location, 'login.php'));
-    $c->get('login-2fa.php');
-    $c->post('login-2fa.php', ['code' => '000000']);
-    check('รหัสผิด → แจ้งเตือน', $c->status === 200 && str_contains($c->body, 'รหัสไม่ถูกต้อง'));
-    $freshStep($aid);
-    $code = TwoFactor::code($secret, $now());
-    $c->post('login-2fa.php', ['code' => $code]);
-    check('รหัสถูก → เข้าสู่ระบบ', $c->status === 302 && $c->get('admin/')->status === 200);
-    check('บันทึกการเข้าสู่ระบบของแอดมิน (2 ขั้น)', (bool) $audit("admin_id = $aid AND action = 'login' AND detail LIKE '%6 หลัก%'"));
-    $c2 = $login($aEmail);
-    $c2->get('login-2fa.php');
-    $c2->post('login-2fa.php', ['code' => $code]);
-    check('ใช้รหัสเดิมซ้ำไม่ได้', $c2->status === 200 && str_contains($c2->body, 'รหัสไม่ถูกต้อง'));
-    for ($i = 0; $i < 5; $i++) $c2->post('login-2fa.php', ['code' => '000000']);
-    check('กรอกผิดหลายครั้ง → ล็อก', str_contains($c2->body, 'กรอกรหัสผิดหลายครั้งเกินไป'));
-    $pdo->exec("DELETE FROM login_attempts WHERE login LIKE '2fa#%'");
-    $c2->get('login-2fa.php?cancel=1');
-    check('ยกเลิก → กลับหน้าเข้าสู่ระบบ', $c2->status === 302 && str_contains((string) $c2->location, 'login.php'));
-
-    echo "อุปกรณ์อื่น / ลืมรหัสผ่าน / ปิด 2FA\n";
+    echo "ผู้ใช้ทั่วไป: เปิด / อุปกรณ์อื่น / ลืมรหัสผ่าน / ปิด\n";
     [$u, $uid, $uEmail] = $register('sec_user');
     $other = $login($uEmail);
-    check('ลูกค้าไม่ถูกบังคับเปิด 2FA', $other->status === 302 && !str_contains((string) $other->location, 'login-2fa'));
+    check('ลูกค้าไม่ถูกบังคับใช้ 2 ขั้น', $other->status === 302 && !str_contains((string) $other->location, 'login-2fa'));
     $u->get('account/security.php');
-    preg_match('/id="totp-secret">([A-Z2-7 ]+)</', $u->body, $m);
-    $us = str_replace(' ', '', $m[1] ?? '');
-    $u->post('account/security.php', ['action' => 'enable', 'code' => TwoFactor::code($us, $now())]);
+    check('หน้าตั้งค่า: ปุ่มส่งรหัสไปที่อีเมล', $u->status === 200 && str_contains($u->body, 'value="send"') && noPhpErrors($u));
+    $u->post('account/security.php', ['action' => 'send']);
+    $code = $codeFor($uEmail);
+    check('กดส่งรหัส → ได้อีเมลรหัส 6 หลัก', strlen($code) === 6 && str_contains($u->body, 'ส่งรหัสไปที่'));
+    $u->post('account/security.php', ['action' => 'enable', 'code' => $code === '000000' ? '111111' : '000000']);
+    check('รหัสผิด → ไม่เปิด', str_contains($u->body, 'รหัสไม่ถูกต้อง') && !$is2fa($uid));
+    $u->post('account/security.php', ['action' => 'enable', 'code' => $code]);
+    check('รหัสถูก → เปิดแล้ว', $u->status === 302 && $is2fa($uid));
+    check('อีเมลแจ้งเปิด 2FA', (bool) $pdo->query("SELECT 1 FROM email_outbox WHERE id > $mark AND template = 'two_factor_changed' AND to_email = " . $pdo->quote($uEmail))->fetchColumn());
     $other->get('account/');
-    check('เปิด 2FA → อุปกรณ์อื่นที่ค้างอยู่ถูกออกจากระบบ', $other->status === 302 && str_contains((string) $other->location, 'login.php'));
+    check('เปิดแล้ว → อุปกรณ์อื่นที่ค้างอยู่ถูกออกจากระบบ', $other->status === 302 && str_contains((string) $other->location, 'login.php'));
     check('อุปกรณ์ที่เปิดยังอยู่', $u->get('account/')->status === 200);
     check('ลูกค้าไม่มีบันทึกในบันทึกแอดมิน', !$audit("admin_id = $uid"));
     $token = bin2hex(random_bytes(32));
@@ -128,21 +124,21 @@ try {
     $r = new Client();
     $r->get("reset-password.php?token=$token");
     $r->post("reset-password.php?token=$token", ['token' => $token, 'password' => 'password123', 'password_confirm' => 'password123']);
-    check('ตั้งรหัสผ่านใหม่ → ยังต้องกรอกรหัส 6 หลัก (ไม่ข้าม 2FA)', $r->status === 302 && str_contains((string) $r->location, 'login-2fa.php'), (string) $r->location);
+    check('ตั้งรหัสผ่านใหม่ → ยังต้องกรอกรหัสจากอีเมล (ไม่ข้าม 2 ขั้น)', $r->status === 302 && str_contains((string) $r->location, 'login-2fa.php'), (string) $r->location);
+    $codeFor($uEmail);
     $u = $login($uEmail);
-    $freshStep($uid);
     $u->get('login-2fa.php');
-    $u->post('login-2fa.php', ['code' => TwoFactor::code($us, $now())]);
-    $u->get('account/security.php');
-    $freshStep($uid);
-    $u->post('account/security.php', ['action' => 'disable', 'password' => 'wrong-password', 'code' => TwoFactor::code($us, $now())]);
-    check('ปิด 2FA ต้องใช้รหัสผ่านถูก', str_contains($u->body, 'รหัสผ่านไม่ถูกต้อง') && $secretOf($uid) !== '');
-    $freshStep($uid);
-    $u->post('account/security.php', ['action' => 'disable', 'password' => 'password123', 'code' => TwoFactor::code($us, $now())]);
-    check('รหัสผ่าน + รหัส 6 หลัก → ปิดแล้ว', $u->status === 302 && $secretOf($uid) === '');
-    exec('"' . PHP_BINARY . '" "' . APP_ROOT . '/tools/reset-2fa.php" ' . escapeshellarg($aEmail), $out);
-    check('tools/reset-2fa.php ปิดให้แอดมินที่ทำโทรศัพท์หาย', str_contains(implode("\n", $out), 'ปิดยืนยันตัวตน 2 ขั้น') && $secretOf($aid) === '' && (bool) $audit("action = '2fa_reset_cli' AND target_id = '$aid'"));
-
+    $u->post('login-2fa.php', ['code' => $codeFor($uEmail)]);
+    check('เข้าสู่ระบบด้วยรหัสจากอีเมล', $u->status === 302 && $u->get('account/security.php')->status === 200);
+    $u->post('account/security.php', ['action' => 'send']);
+    $code = $codeFor($uEmail);
+    $u->post('account/security.php', ['action' => 'disable', 'password' => 'wrong-password', 'code' => $code]);
+    check('ปิด 2 ขั้นต้องใช้รหัสผ่านถูก', str_contains($u->body, 'รหัสผ่านไม่ถูกต้อง') && $is2fa($uid));
+    $u->post('account/security.php', ['action' => 'disable', 'password' => 'password123', 'code' => $code]);
+    check('รหัสผ่าน + รหัสจากอีเมล → ปิดแล้ว (พิมพ์รหัสผ่านผิดไม่ทำให้รหัสเสีย)', $u->status === 302 && !$is2fa($uid));
+    $pdo->exec("UPDATE users SET totp_enabled_at = NOW() WHERE id = $uid");
+    exec('"' . PHP_BINARY . '" "' . APP_ROOT . '/tools/reset-2fa.php" ' . escapeshellarg($uEmail), $out);
+    check('tools/reset-2fa.php ปิดให้ผู้ใช้ที่เข้าอีเมลไม่ได้', str_contains(implode("\n", $out), 'ปิดยืนยันตัวตน 2 ขั้น') && !$is2fa($uid) && (bool) $audit("action = '2fa_reset_cli' AND target_id = '$uid'"));
     echo "แจ้งเตือน error + health\n";
     $e = (new Client())->get('__test_throw.php?n=1');
     check('error → หน้า 500 พร้อมรหัสอ้างอิง (ไม่โชว์รายละเอียด)', $e->status === 500 && preg_match('/รหัสอ้างอิง: <code>([a-f0-9]{8})</', $e->body, $rm) === 1 && !str_contains($e->body, 'RuntimeException'));

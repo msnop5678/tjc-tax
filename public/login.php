@@ -20,7 +20,7 @@ if (is_post()) {
         $id = Auth::attempt($email, (string) ($_POST['password'] ?? ''));
         if ($id) {
             Auth::clearLoginFailures($email);
-            if (TwoFactor::enabled($id)) TwoFactor::begin($id, $next);   // ขั้นที่ 2: รหัส 6 หลัก
+            if (TwoFactor::neededForId($id)) TwoFactor::begin($id, $next);   // ขั้นที่ 2: รหัส 6 หลักทางอีเมล
             Auth::login($id, false);
             Auth::logAdminLogin();
             if ($u = Auth::user()) flash('info', 'เข้าสู่ระบบในฐานะ' . Auth::sideLabel($u) . ' — ' . $u['display_name']);

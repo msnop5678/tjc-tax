@@ -2,83 +2,47 @@
 declare(strict_types=1);
 
 /**
- * ยืนยันตัวตน 2 ขั้นด้วยรหัส 6 หลักจากแอป Authenticator (TOTP ตาม RFC 6238: SHA1, 30 วินาที)
- * ใช้ได้กับ Google Authenticator, Microsoft Authenticator, 1Password, Authy ฯลฯ
+ * ยืนยันตัวตน 2 ขั้นด้วยรหัส 6 หลักที่ส่งไปทางอีเมลที่ใช้เข้าสู่ระบบ
+ *  - ผู้ใช้ทั่วไปเลือกเปิดเองที่ account/security.php (users.totp_enabled_at = เวลาที่เปิด; ชื่อคอลัมน์คงไว้จากเวอร์ชันแอป)
+ *  - แอดมินถูกบังคับใช้เสมอเมื่อ requiredFor() เป็นจริง (ระบบจริง) ไม่ต้องตั้งค่าก่อน
+ * รหัสเก็บใน session เป็นค่า hash: อายุ 10 นาที ใช้ได้ครั้งเดียว กรอกผิดเกิน 5 ครั้งต้องขอรหัสใหม่
  */
 final class TwoFactor
 {
-    public const PERIOD = 30;
     public const DIGITS = 6;
-    public const WINDOW = 1;            // ยอมรับรหัสช่วงก่อน/หลัง 1 ช่วง (นาฬิกาโทรศัพท์คลาดเล็กน้อย)
-    public const PENDING_TTL = 300;     // ต้องกรอกรหัสภายใน 5 นาทีหลังใส่รหัสผ่านถูก
-    private const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    public const CODE_TTL = 600;        // รหัสมีอายุ 10 นาที
+    public const PENDING_TTL = 900;     // ต้องยืนยันให้เสร็จภายใน 15 นาทีหลังใส่รหัสผ่านถูก
+    public const RESEND_AFTER = 60;     // ขอรหัสใหม่ได้ทุก 60 วินาที
+    public const MAX_TRIES = 5;
 
-    // ---------- TOTP ----------
+    public const PURPOSES = [
+        'login'   => 'เข้าสู่ระบบ',
+        'enable'  => 'เปิดยืนยันตัวตน 2 ขั้น',
+        'disable' => 'ปิดยืนยันตัวตน 2 ขั้น',
+    ];
 
-    public static function newSecret(): string
+    // ---------- สถานะของบัญชี ----------
+
+    /** แอดมินต้องใช้ 2 ขั้นเสมอ (ค่าเริ่มต้น: บังคับเมื่อ debug ปิด = ระบบจริง, ตั้ง ADMIN_2FA=1/0 เพื่อบังคับ/ปิด) */
+    public static function requiredFor(array $user): bool
     {
-        return self::b32encode(random_bytes(20));
+        $req = $GLOBALS['config']['auth']['admin_2fa_required'] ?? null;
+        return ($user['role'] ?? '') === 'admin' && ($req ?? !$GLOBALS['config']['debug']);
     }
 
-    public static function b32encode(string $bin): string
+    /** บัญชีนี้ต้องกรอกรหัสจากอีเมลตอนเข้าสู่ระบบหรือไม่ ($user ต้องมี role และ totp_enabled_at) */
+    public static function activeFor(array $user): bool
     {
-        $bits = '';
-        foreach (str_split($bin) as $c) $bits .= str_pad(decbin(ord($c)), 8, '0', STR_PAD_LEFT);
-        $out = '';
-        foreach (str_split($bits, 5) as $chunk) $out .= self::B32[bindec(str_pad($chunk, 5, '0'))];
-        return $out;
+        return !empty($user['totp_enabled_at']) || self::requiredFor($user);
     }
 
-    public static function b32decode(string $s): string
+    public static function neededForId(int $userId): bool
     {
-        $s = strtoupper(preg_replace('/[\s=-]/', '', $s));
-        $bits = '';
-        foreach (str_split($s) as $c) {
-            $i = strpos(self::B32, $c);
-            if ($i === false) return '';
-            $bits .= str_pad(decbin($i), 5, '0', STR_PAD_LEFT);
-        }
-        $out = '';
-        foreach (str_split($bits, 8) as $byte) if (strlen($byte) === 8) $out .= chr(bindec($byte));
-        return $out;
+        $st = Database::pdo()->prepare('SELECT role, totp_enabled_at FROM users WHERE id = ?');
+        $st->execute([$userId]);
+        $u = $st->fetch();
+        return $u ? self::activeFor($u) : false;
     }
-
-    public static function code(string $secret, int $step): string
-    {
-        $h = hash_hmac('sha1', pack('J', $step), self::b32decode($secret), true);
-        $o = ord($h[19]) & 0x0f;
-        $n = ((ord($h[$o]) & 0x7f) << 24) | (ord($h[$o + 1]) << 16) | (ord($h[$o + 2]) << 8) | ord($h[$o + 3]);
-        return str_pad((string) ($n % 10 ** self::DIGITS), self::DIGITS, '0', STR_PAD_LEFT);
-    }
-
-    /** คืนช่วงเวลา (step) ที่รหัสตรง หรือ null; ไม่รับ step ที่ <= $lastStep (กันใช้รหัสซ้ำ) */
-    public static function match(string $secret, string $code, ?int $lastStep = null, ?int $now = null): ?int
-    {
-        $code = preg_replace('/\D/', '', $code);
-        if (strlen($code) !== self::DIGITS || $secret === '') return null;
-        $cur = intdiv($now ?? time(), self::PERIOD);
-        for ($s = $cur - self::WINDOW; $s <= $cur + self::WINDOW; $s++) {
-            if ($lastStep !== null && $s <= $lastStep) continue;
-            if (hash_equals(self::code($secret, $s), $code)) return $s;
-        }
-        return null;
-    }
-
-    /** ลิงก์ otpauth:// สำหรับแอป (ใช้แทนการสแกน QR ได้บนมือถือ) */
-    public static function uri(string $secret, string $account): string
-    {
-        $issuer = (string) ($GLOBALS['config']['app_name'] ?? 'TJC Tax');
-        return 'otpauth://totp/' . rawurlencode($issuer . ':' . $account)
-            . '?secret=' . $secret . '&issuer=' . rawurlencode($issuer) . '&digits=' . self::DIGITS . '&period=' . self::PERIOD;
-    }
-
-    /** แบ่งกุญแจเป็นกลุ่มละ 4 ตัวให้พิมพ์ตามง่าย */
-    public static function pretty(string $secret): string
-    {
-        return trim(chunk_split($secret, 4, ' '));
-    }
-
-    // ---------- ผูกกับบัญชีผู้ใช้ ----------
 
     public static function enabled(int $userId): bool
     {
@@ -87,61 +51,98 @@ final class TwoFactor
         return (bool) $st->fetchColumn();
     }
 
-    /** แอดมินต้องเปิด 2FA ก่อนใช้หน้าแอดมิน (ค่าเริ่มต้น: บังคับเมื่อ debug ปิด = ระบบจริง) */
-    public static function requiredFor(array $user): bool
+    public static function enable(int $userId): void
     {
-        $req = $GLOBALS['config']['auth']['admin_2fa_required'] ?? null;
-        return $user['role'] === 'admin' && ($req ?? !$GLOBALS['config']['debug']);
-    }
-
-    /** เปิดใช้: ต้องกรอกรหัสจากแอปที่ตั้งค่ากุญแจนี้แล้ว 1 ครั้งให้ถูก */
-    public static function enable(int $userId, string $secret, string $code): bool
-    {
-        $step = self::match($secret, $code);
-        if ($step === null) return false;
-        Database::pdo()->prepare('UPDATE users SET totp_secret = ?, totp_enabled_at = NOW(), totp_last_step = ? WHERE id = ?')
-            ->execute([$secret, $step, $userId]);
-        return true;
+        Database::pdo()->prepare('UPDATE users SET totp_enabled_at = NOW(), totp_secret = NULL, totp_last_step = NULL WHERE id = ?')->execute([$userId]);
     }
 
     public static function disable(int $userId): void
     {
-        Database::pdo()->prepare('UPDATE users SET totp_secret = NULL, totp_enabled_at = NULL, totp_last_step = NULL WHERE id = ?')
-            ->execute([$userId]);
+        Database::pdo()->prepare('UPDATE users SET totp_enabled_at = NULL, totp_secret = NULL, totp_last_step = NULL WHERE id = ?')->execute([$userId]);
     }
 
-    /** ตรวจรหัสของผู้ใช้ และบันทึกช่วงเวลาที่ใช้แล้ว (อัปเดตแบบมีเงื่อนไข → 2 คำขอพร้อมกันใช้รหัสเดียวกันไม่ได้) */
-    public static function verifyUser(int $userId, string $code): bool
+    // ---------- รหัสทางอีเมล ----------
+
+    private static function hash(int $userId, string $purpose, string $code): string
     {
-        $pdo = Database::pdo();
-        $st = $pdo->prepare('SELECT totp_secret, totp_last_step FROM users WHERE id = ? AND totp_enabled_at IS NOT NULL');
+        // รหัสเก็บใน session ฝั่งเซิร์ฟเวอร์อยู่แล้ว เก็บเป็น hash ไว้กันรหัสหลุดจากไฟล์ session
+        return hash_hmac('sha256', "$userId|$purpose|$code", session_id());
+    }
+
+    /** วินาทีที่ต้องรอก่อนขอรหัสใหม่ได้ (0 = ขอได้เลย) */
+    public static function resendWait(string $purpose): int
+    {
+        $o = $_SESSION['otp'][$purpose] ?? null;
+        return $o ? max(0, (int) $o['sent'] + self::RESEND_AFTER - time()) : 0;
+    }
+
+    /**
+     * สร้างรหัสใหม่แล้วส่งไปที่อีเมลของบัญชี — คืน null ถ้าสำเร็จ หรือข้อความ error
+     * ส่งทันที (ไม่ผ่านคิว) เพราะผู้ใช้รออยู่หน้าจอ
+     */
+    public static function sendCode(int $userId, string $purpose): ?string
+    {
+        if (!isset(self::PURPOSES[$purpose])) return 'คำขอไม่ถูกต้อง';
+        if ($w = self::resendWait($purpose)) return "ขอรหัสใหม่ได้อีกครั้งใน {$w} วินาที";
+        $st = Database::pdo()->prepare('SELECT email, display_name FROM users WHERE id = ? AND deleted_at IS NULL');
         $st->execute([$userId]);
-        $row = $st->fetch();
-        if (!$row) return false;
-        $last = $row['totp_last_step'] === null ? null : (int) $row['totp_last_step'];
-        $step = self::match((string) $row['totp_secret'], $code, $last);
-        if ($step === null) return false;
-        $up = $pdo->prepare('UPDATE users SET totp_last_step = ? WHERE id = ? AND (totp_last_step IS NULL OR totp_last_step < ?)');
-        $up->execute([$step, $userId, $step]);
-        return $up->rowCount() === 1;
+        $u = $st->fetch();
+        if (!$u || !Auth::hasEmail($u['email']) || !filter_var($u['email'], FILTER_VALIDATE_EMAIL)) {
+            return 'บัญชีนี้ยังไม่มีอีเมล จึงส่งรหัสไม่ได้ — กรุณาเพิ่มอีเมลก่อน หรือติดต่อผู้ดูแลระบบ';
+        }
+        $code = str_pad((string) random_int(0, 10 ** self::DIGITS - 1), self::DIGITS, '0', STR_PAD_LEFT);
+        try {
+            Mail::sendDirect($u['email'], $u['display_name'], 'login_code', [
+                'code' => $code, 'purpose' => self::PURPOSES[$purpose], 'minutes' => intdiv(self::CODE_TTL, 60),
+                'ip' => (string) ($_SERVER['REMOTE_ADDR'] ?? ''),
+            ]);
+        } catch (Throwable $ex) {
+            error_log('[2fa] send failed: ' . $ex->getMessage());
+            return 'ส่งอีเมลไม่สำเร็จ กรุณาลองใหม่อีกครั้ง';
+        }
+        $_SESSION['otp'][$purpose] = ['uid' => $userId, 'hash' => self::hash($userId, $purpose, $code), 'exp' => time() + self::CODE_TTL, 'sent' => time(), 'tries' => 0];
+        return null;
+    }
+
+    /** ตรวจรหัส — ถูกแล้วใช้ซ้ำไม่ได้; ผิดเกิน MAX_TRIES ครั้ง รหัสนั้นใช้ไม่ได้อีก */
+    public static function checkCode(int $userId, string $purpose, string $code): bool
+    {
+        $o = $_SESSION['otp'][$purpose] ?? null;
+        $code = preg_replace('/\D/', '', $code);
+        if (!$o || (int) $o['uid'] !== $userId || time() > (int) $o['exp'] || (int) $o['tries'] >= self::MAX_TRIES) return false;
+        if (strlen($code) === self::DIGITS && hash_equals((string) $o['hash'], self::hash($userId, $purpose, $code))) {
+            unset($_SESSION['otp'][$purpose]);
+            return true;
+        }
+        $_SESSION['otp'][$purpose]['tries'] = (int) $o['tries'] + 1;
+        return false;
+    }
+
+    /** อีเมลแบบซ่อนบางส่วน เช่น so***@gmail.com */
+    public static function maskEmail(string $email): string
+    {
+        [$name, $domain] = array_pad(explode('@', $email, 2), 2, '');
+        return mb_substr($name, 0, 2) . str_repeat('•', max(2, min(6, mb_strlen($name) - 2))) . '@' . $domain;
     }
 
     // ---------- ขั้นที่ 2 ของการเข้าสู่ระบบ ----------
 
-    /** รหัสผ่านถูกแล้ว แต่ยังไม่ login จนกว่าจะกรอกรหัส 6 หลัก */
+    /** รหัสผ่านถูกแล้ว แต่ยังไม่ login จนกว่าจะกรอกรหัส 6 หลักจากอีเมล */
     public static function begin(int $userId, string $next): never
     {
         session_regenerate_id(true);
+        unset($_SESSION['otp']['login']);
         $_SESSION['2fa_pending'] = ['uid' => $userId, 'at' => time(), 'next' => $next];
+        $_SESSION['2fa_send_error'] = self::sendCode($userId, 'login');
         redirect(url('login-2fa.php'));
     }
 
-    /** user id ที่รอกรอกรหัสอยู่ (null = ไม่มี / หมดเวลา) */
+    /** ข้อมูลการเข้าสู่ระบบที่รอกรอกรหัสอยู่ (null = ไม่มี / หมดเวลา) */
     public static function pending(): ?array
     {
         $p = $_SESSION['2fa_pending'] ?? null;
         if (!is_array($p) || time() - (int) $p['at'] > self::PENDING_TTL) {
-            unset($_SESSION['2fa_pending']);
+            unset($_SESSION['2fa_pending'], $_SESSION['otp']['login']);
             return null;
         }
         return $p;

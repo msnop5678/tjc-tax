@@ -64,7 +64,7 @@ $admGroups = [
         'name'      => ['ชื่อที่แสดง', 'account/name.php', 0, false],
         'email'     => ['เปลี่ยนอีเมล', 'account/email.php', 0, false],
         'password'  => ['เปลี่ยนรหัสผ่าน', 'account/password.php', 0, false],
-        'security'  => ['ยืนยันตัวตน 2 ขั้น', 'account/security.php', $me['totp_enabled_at'] ? 0 : 1, true],
+        'security'  => ['ยืนยันตัวตน 2 ขั้น', 'account/security.php', TwoFactor::activeFor($me) ? 0 : 1, true],
     ],
 ];
 // ไอคอนของหน้าปัจจุบัน สำหรับหัวข้อหน้า (.adm-head.is-title)
