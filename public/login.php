@@ -6,7 +6,8 @@ $next = safe_next(input('next'), 'account/');
 if (Auth::user()) redirect($next);
 
 $error = null;
-$email = '';
+$email = (string) ($_SESSION['login_prefill'] ?? '');   // มาจากหน้าสมัครที่เพิ่งยืนยันเสร็จ
+unset($_SESSION['login_prefill']);
 
 if (is_post()) {
     verify_csrf();

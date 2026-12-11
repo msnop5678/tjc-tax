@@ -1959,6 +1959,9 @@ form.is-busy { opacity: .6; }
 .cred-box p { margin: 6px 0 0; }
 .uv-pw-form { display: flex; gap: 8px; margin-top: 10px; }
 .uv-pw-form input { flex: 1; min-width: 0; }
+.uv-pw-show summary { cursor: pointer; color: var(--btn); font-weight: 600; font-size: .9rem; }
+.uv-pw-show[open] summary { margin-bottom: 4px; }
+.uv-pw-show code { display: inline-block; padding: 3px 10px; border: 1px dashed var(--line); border-radius: 6px; background: #fffdf7; font-size: .95rem; user-select: all; }
 @media (max-width: 900px) { .adm-add-form { grid-template-columns: minmax(0, 1fr); } }
 /* ---------- ตั้งค่าบัญชี (โปรไฟล์ / อีเมล / รหัสผ่าน / ยืนยัน 2 ขั้น / ข้อมูลส่วนตัว) ---------- */
 .set-head { margin: 0 0 20px; }

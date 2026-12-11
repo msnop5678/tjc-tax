@@ -6,6 +6,11 @@ if (!defined('BASE')) define('BASE', 'http://localhost/acct_market/');
 $GLOBALS['passed'] = 0;
 $GLOBALS['failed'] = 0;
 
+// ระหว่างทดสอบ บังคับเว็บให้เก็บอีเมลเป็นไฟล์ (config.php อ่านไฟล์นี้) แม้ local.php ตั้งส่งจริงไว้
+$testFlag = __DIR__ . '/../storage/testing.flag';
+touch($testFlag);
+register_shutdown_function(static fn () => @unlink($testFlag));
+
 final class Client
 {
     private string $jar;
@@ -167,7 +172,12 @@ function test_register(Client $c, array $data): Client
     $c->post('register.php', $data);
     if ($c->status !== 302 || !str_contains((string) $c->location, 'step=code')) return $c;
     $c->follow();
-    return $c->post('register.php?step=code', ['code' => test_mail_code(mb_strtolower((string) $data['email']))]);
+    $c->post('register.php?step=code', ['code' => test_mail_code(mb_strtolower((string) $data['email']))]);
+    // สมัครเสร็จระบบพาไปหน้าเข้าสู่ระบบ → ล็อกอินต่อให้เลยเพื่อให้ชุดทดสอบเดิมทำงานเหมือนเดิม
+    if ($c->status !== 302 || !str_contains((string) $c->location, 'login.php')) return $c;
+    parse_str((string) parse_url((string) $c->location, PHP_URL_QUERY), $q);
+    $c->follow();
+    return $c->post('login.php', ['email' => $data['email'], 'password' => $data['password'], 'next' => $q['next'] ?? '']);
 }
 
 function finish(): never

@@ -80,7 +80,14 @@ check('ส่งรหัส 6 หลักไปที่อีเมล', strl
 $ot->post('register.php?step=code', ['code' => $oCode === '000000' ? '111111' : '000000']);
 check('รหัสผิด → ไม่รับ ยังไม่มีบัญชี', $ot->status === 200 && str_contains($ot->body, 'รหัสไม่ถูกต้อง') && $oCount() === 0);
 $ot->post('register.php?step=code', ['code' => substr($oCode, 0, 3) . ' ' . substr($oCode, 3)]);
-check('รหัสถูก → สร้างบัญชีและเข้าสู่ระบบ', $ot->status === 302 && str_ends_with((string) $ot->location, 'account/') && $oCount() === 1, (string) $ot->location);
+check('รหัสถูก → สร้างบัญชีแล้วพาไปหน้าเข้าสู่ระบบ', $ot->status === 302 && str_contains((string) $ot->location, 'login.php?next=') && $oCount() === 1, (string) $ot->location);
+$ot->follow();
+check('หน้าเข้าสู่ระบบแจ้งสมัครสำเร็จ + กรอกอีเมลไว้ให้', str_contains($ot->body, 'สมัครสมาชิกเรียบร้อย') && str_contains($ot->body, 'value="' . $oEmail . '"'));
+$ot->get('account/');
+check('ยังไม่ล็อกอินอัตโนมัติหลังสมัคร', $ot->status === 302 && str_contains((string) $ot->location, 'login.php'));
+$ot->get('login.php');
+$ot->post('login.php', ['email' => $oEmail, 'password' => 'password123']);
+check('ล็อกอินด้วยรหัสที่ตั้งตอนสมัครได้', $ot->status === 302 && str_ends_with((string) $ot->location, 'account/'), (string) $ot->location);
 $oRow = Database::pdo()->query('SELECT * FROM users WHERE email = ' . Database::pdo()->quote($oEmail))->fetch();
 check('บัญชีใหม่ยืนยันอีเมลแล้ว + ยอมรับเงื่อนไข', $oRow && $oRow['email_verified_at'] && $oRow['terms_accepted_at'] && $oRow['role'] === 'buyer');
 check('ใส่เบอร์ตอนสมัคร → ใช้เข้าสู่ระบบได้ (เก็บแบบมาตรฐาน)', $oRow && $oRow['phone_login'] === $oTel);

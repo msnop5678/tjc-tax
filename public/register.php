@@ -56,14 +56,12 @@ if (is_post()) {
             if (!empty($pending['phone_login']) && !Auth::phoneTaken($pending['phone_login'])) {   // เบอร์ไว้ใช้เข้าสู่ระบบแทนอีเมล
                 Database::pdo()->prepare('UPDATE users SET phone = ?, phone_login = ? WHERE id = ?')->execute([$pending['phone'], $pending['phone_login'], $id]);
             }
-            Auth::login($id);
             Notify::welcome($id);
-            if ($pending['type'] === 'accountant') {
-                flash('success', 'ยืนยันอีเมลและสมัครสมาชิกเรียบร้อย ขั้นต่อไป: กรอกข้อมูลยืนยันตัวตน แล้วลงโปรไฟล์หรือลงขายไฟล์ได้เลย');
-                redirect('account/provider.php');
-            }
-            flash('success', 'ยืนยันอีเมลและสมัครสมาชิกเรียบร้อย');
-            redirect(safe_next((string) $pending['next'], 'account/'));
+            // สมัครเสร็จ → ไปหน้าเข้าสู่ระบบ (กรอกอีเมลไว้ให้) แล้วค่อยพาไปหน้าที่ตั้งใจไว้
+            $_SESSION['login_prefill'] = $pending['email'];
+            $after = $pending['type'] === 'accountant' ? url('account/provider.php') : safe_next((string) $pending['next'], 'account/');
+            flash('success', 'ยืนยันอีเมลและสมัครสมาชิกเรียบร้อย กรุณาเข้าสู่ระบบด้วยอีเมลและรหัสผ่านที่ตั้งไว้');
+            redirect(url('login.php') . '?next=' . rawurlencode($after));
         }
     } else {
         $old = ['display_name' => input('display_name'), 'email' => mb_strtolower(input('email')), 'phone' => trim(input('phone'))];

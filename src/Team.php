@@ -275,11 +275,26 @@ final class Team
         $name = trim($name) !== '' ? str_limit(trim($name), 150) : Auth::loginName($email);
         // แอดมินสร้างเอง = ถือว่ายืนยันอีเมลแล้ว (ใช้ทดสอบได้ทันที ไม่ต้องรอลิงก์)
         $id = Auth::registerHashed($email, password_hash($password, PASSWORD_DEFAULT), $name, self::SIDE_ROLES[$side], Auth::hasEmail($email));
+        self::keepAdminPassword($id, $password);
         AdminLog::record((int) $actor['id'], 'admin/users.php', 'user_create', (string) $id, $name . ' (' . Auth::loginName($email) . ') ฝั่ง' . Auth::SIDES[$side]['label']);
         return [null, $id];
     }
 
-    /** แอดมินตั้งรหัสผ่านใหม่ให้ผู้ใช้ (รหัสเดิมดูไม่ได้เพราะเก็บแบบเข้ารหัสทางเดียว) — รหัสว่าง = สุ่มให้ */
+    /** เก็บรหัสที่แอดมินตั้งให้แบบเข้ารหัสถอดกลับได้ (เปิดดูได้ที่หน้าผู้ใช้ จนกว่าผู้ใช้จะเปลี่ยนรหัสเอง) */
+    private static function keepAdminPassword(int $userId, string $password): void
+    {
+        Database::pdo()->prepare('UPDATE users SET admin_pw = ? WHERE id = ?')->execute([Secret::encrypt($password), $userId]);
+    }
+
+    /** รหัสที่แอดมินตั้งให้ล่าสุด (null = ผู้ใช้ตั้งเอง/เปลี่ยนเองแล้ว ดูไม่ได้) — ต้องมีสิทธิ์จัดการผู้ใช้ */
+    public static function viewAdminPassword(array $actor, array $u): ?string
+    {
+        if (!self::can($actor, 'users_manage')) return null;
+        if ((self::isOwner($u) || self::isStaff($u)) && !self::isOwner($actor)) return null;
+        return Secret::decrypt($u['admin_pw'] ?? null);
+    }
+
+    /** แอดมินตั้งรหัสผ่านใหม่ให้ผู้ใช้ (รหัสที่ผู้ใช้ตั้งเองดูไม่ได้เพราะเก็บแบบเข้ารหัสทางเดียว) — รหัสว่าง = สุ่มให้ */
     public static function resetPassword(array $actor, int $userId, string &$password): ?string
     {
         if (!self::can($actor, 'users_manage')) return 'คุณไม่มีสิทธิ์ตั้งรหัสผ่านให้ผู้ใช้';
@@ -292,6 +307,7 @@ final class Team
         $password = trim($password) === '' ? self::randomPassword() : $password;
         if (strlen($password) < 8) return 'รหัสผ่านอย่างน้อย 8 ตัวอักษร (เว้นว่างเพื่อสุ่มให้)';
         Auth::setPassword($userId, $password);
+        self::keepAdminPassword($userId, $password);
         AdminLog::record((int) $actor['id'], 'admin/user.php', 'user_password', (string) $userId, $u['display_name'] . ' (' . Auth::loginName($u['email']) . ')');
         return null;
     }

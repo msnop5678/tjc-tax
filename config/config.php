@@ -25,14 +25,14 @@ $config = [
     ],
     'mail' => [
         // log  = ไม่ส่งจริง บันทึกไว้ดูในหน้าแอดมิน > อีเมล และไฟล์ storage/mail/*.eml (ใช้ตอนพัฒนา)
-        // smtp = ส่งจริงผ่าน SMTP — แนะนำ Brevo (smtp-relay.brevo.com:587) หรือ Amazon SES; Gmail ใช้ทดสอบเท่านั้น (ดู DEPLOY.md)
+        // smtp = ส่งจริงผ่าน Brevo (smtp-relay.brevo.com:587) — ใส่แค่ SMTP_USER/SMTP_PASS (ดู DEPLOY.md)
         'driver'           => getenv('MAIL_DRIVER') ?: 'log',
         'from_email'       => getenv('MAIL_FROM') ?: 'no-reply@acctmarket.local',
         'from_name'        => getenv('MAIL_FROM_NAME') ?: 'TJC Tax',
         'send_immediately' => true,   // ส่งทันทีตอนเกิดเหตุการณ์ ถ้าไม่สำเร็จ tools/send-mail.php จะลองใหม่
         'max_attempts'     => 5,
         'smtp' => [
-            'host'       => getenv('SMTP_HOST') ?: '',
+            'host'       => getenv('SMTP_HOST') ?: 'smtp-relay.brevo.com',
             'port'       => (int) (getenv('SMTP_PORT') ?: 587),
             'encryption' => getenv('SMTP_ENCRYPTION') ?: 'tls',   // tls (587) | ssl (465) | none
             'username'   => getenv('SMTP_USER') ?: '',
@@ -123,5 +123,10 @@ $config = [
 // ค่าเฉพาะเครื่อง (ไม่ต้องแชร์/ไม่ commit) ทับค่าด้านบน
 if (is_file(__DIR__ . '/local.php')) {
     $config = array_replace_recursive($config, require __DIR__ . '/local.php');
+}
+// ชุดทดสอบอัตโนมัติกำลังรัน (tests/lib-http.php สร้างไฟล์นี้) → เก็บอีเมลเป็นไฟล์ ไม่ส่งจริงไปที่อีเมลปลอม
+$testFlag = __DIR__ . '/../storage/testing.flag';
+if (is_file($testFlag) && time() - (int) filemtime($testFlag) < 1800) {
+    $config['mail']['driver'] = 'log';
 }
 return $config;

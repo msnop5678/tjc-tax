@@ -11,6 +11,7 @@ $st->execute([$uid]);
 $u = $st->fetch();
 if (!$u) not_found();
 $canManage = Team::can($me, 'users_manage');
+$adminPw = $u['deleted_at'] ? null : Team::viewAdminPassword($me, $u);   // รหัสที่แอดมินตั้งให้ (ถ้าผู้ใช้ยังไม่เปลี่ยนเอง)
 
 // ตั้งรหัสผ่านใหม่ให้ผู้ใช้ (รหัสเดิมดูไม่ได้ เก็บแบบเข้ารหัสทางเดียว) — แสดงรหัสใหม่ให้แอดมินเห็นครั้งเดียว
 if (is_post() && input('op') === 'password') {
@@ -68,7 +69,13 @@ require APP_ROOT . '/src/views/layout_top.php';
       <dt>ยืนยันตัวตน 2 ขั้น</dt><dd><?= TwoFactor::requiredFor($u) ? '<span class="badge live">บังคับ (แอดมิน)</span>' : ($u['totp_enabled_at'] ? '<span class="badge live">เปิด</span> ตั้งแต่ ' . e(thai_date($u['totp_enabled_at'])) : '<span class="badge">ปิด</span>') ?> <span class="muted small">รหัสทางอีเมล</span></dd>
       <dt>ยืนยันอีเมล</dt><dd><?= !Auth::hasEmail($u['email']) ? $dash : ($u['email_verified_at'] ? e(thai_date($u['email_verified_at'])) : '<span class="badge">ยังไม่ยืนยัน</span>') ?></dd>
       <dt>เปลี่ยนรหัสผ่านล่าสุด</dt><dd><?= $u['password_changed_at'] ? e(thai_date($u['password_changed_at'])) : $dash ?></dd>
-      <dt>รหัสผ่าน</dt><dd class="muted small">เก็บแบบเข้ารหัสทางเดียว ดูรหัสเดิมไม่ได้<?= $canManage && !$u['deleted_at'] ? ' — ตั้งใหม่ได้ด้านล่าง' : '' ?></dd>
+      <dt>รหัสผ่าน</dt>
+      <?php if ($adminPw !== null): ?>
+      <dd><details class="uv-pw-show"><summary>แสดงรหัสผ่าน</summary><code class="mono"><?= e($adminPw) ?></code></details>
+        <span class="muted small">แอดมินตั้งให้ ผู้ใช้ยังไม่ได้เปลี่ยนเอง</span></dd>
+      <?php else: ?>
+      <dd class="muted small">ผู้ใช้ตั้งเอง — เก็บแบบเข้ารหัสทางเดียว ดูไม่ได้<?= $canManage && !$u['deleted_at'] ? ' (ตั้งใหม่ได้ด้านล่าง แล้วจะดูได้)' : '' ?></dd>
+      <?php endif; ?>
     </dl>
     <?php if ($canManage && !$u['deleted_at'] && $uid !== (int) $me['id']): ?>
     <form method="post" class="uv-pw-form" autocomplete="off">

@@ -30,6 +30,7 @@ require_once APP_ROOT . '/src/AccountData.php';
 require_once APP_ROOT . '/src/OmiseClient.php';
 require_once APP_ROOT . '/src/Payments.php';
 require_once APP_ROOT . '/src/Payouts.php';
+require_once APP_ROOT . '/src/Secret.php';
 
 if (PHP_SAPI !== 'cli') {
     $cfg = $GLOBALS['config'];

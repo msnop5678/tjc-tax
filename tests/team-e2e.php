@@ -207,7 +207,10 @@ try {
     $owner->follow();
     check('สร้างแอดมินไม่มีอีเมล → ไม่รับ', str_contains($owner->body, 'แอดมินต้องมีอีเมลจริง') && !Auth::emailExists(Auth::loginToEmail("tsta$stamp")));
     $owner->get('admin/user.php?id=' . (int) ($tRow['id'] ?? 0));
-    check('หน้าผู้ใช้มีปุ่มตั้งรหัสผ่านใหม่', str_contains($owner->body, 'name="op" value="password"') && str_contains($owner->body, 'ดูรหัสเดิมไม่ได้'));
+    check('หน้าผู้ใช้มีปุ่มตั้งรหัสผ่านใหม่', str_contains($owner->body, 'name="op" value="password"'));
+    check('ดูรหัสที่แอดมินสุ่มให้ได้ (ปุ่มแสดงรหัสผ่าน)', str_contains($owner->body, 'แสดงรหัสผ่าน') && str_contains($owner->body, '>' . ($pm[1] ?? 'x') . '</code>'));
+    $apw = (string) $pdo->query('SELECT admin_pw FROM users WHERE id = ' . (int) ($tRow['id'] ?? 0))->fetchColumn();
+    check('เก็บรหัสในฐานข้อมูลแบบเข้ารหัส ไม่ใช่ข้อความตรง ๆ', str_starts_with($apw, 'v1:') && !str_contains($apw, $pm[1] ?? 'x'));
     $owner->post('admin/user.php?id=' . (int) ($tRow['id'] ?? 0), ['op' => 'password', 'password' => 'newpass999']);
     $owner->follow();
     check('ตั้งรหัสผ่านใหม่ → แสดงรหัสใหม่', str_contains($owner->body, 'newpass999') && str_contains($owner->body, 'ตั้งรหัสผ่านใหม่แล้ว'));
@@ -215,6 +218,12 @@ try {
     $tc2->get('login.php');
     $tc2->post('login.php', ['email' => $tLogin, 'password' => 'newpass999']);
     check('เข้าสู่ระบบด้วยรหัสใหม่ได้', $tc2->status === 302);
+    $owner->get('admin/user.php?id=' . (int) ($tRow['id'] ?? 0));
+    check('หลังตั้งใหม่ หน้าผู้ใช้แสดงรหัสล่าสุด', str_contains($owner->body, '>newpass999</code>'));
+    $tc2->get('account/password.php');
+    $tc2->post('account/password.php', ['current_password' => 'newpass999', 'new_password' => 'mySecret#777', 'new_password_confirm' => 'mySecret#777']);
+    $owner->get('admin/user.php?id=' . (int) ($tRow['id'] ?? 0));
+    check('ผู้ใช้เปลี่ยนรหัสเอง → แอดมินดูไม่ได้อีก', !str_contains($owner->body, 'mySecret#777') && !str_contains($owner->body, 'newpass999') && str_contains($owner->body, 'ผู้ใช้ตั้งเอง'));
     check('บันทึกประวัติการทำงานของแอดมิน', (int) $pdo->query("SELECT COUNT(*) FROM admin_audit_log WHERE action IN ('user_create', 'user_password') AND target_id = '" . (int) ($tRow['id'] ?? 0) . "'")->fetchColumn() === 2);
     $res = $other->postJson('admin/users.php', ['op' => 'create', 'login' => "tstx$stamp", 'side_to' => 'customer']);
     check('ผู้ใช้ทั่วไปเพิ่มผู้ใช้ไม่ได้', !Auth::emailExists(Auth::loginToEmail("tstx$stamp")));

@@ -235,7 +235,8 @@ final class Auth
     {
         $pdo = Database::pdo();
         // เวลาจากฝั่ง PHP (ใช้เทียบกับ $_SESSION['auth_at'] ซึ่งเป็นเวลา PHP เหมือนกัน)
-        $pdo->prepare('UPDATE users SET password_hash = ?, password_changed_at = ? WHERE id = ?')
+        // admin_pw = NULL: รหัสที่ผู้ใช้ตั้งเองแอดมินดูไม่ได้ (Team::resetPassword จะเก็บใหม่หลังเรียกเมธอดนี้)
+        $pdo->prepare('UPDATE users SET password_hash = ?, admin_pw = NULL, password_changed_at = ? WHERE id = ?')
             ->execute([password_hash($newPassword, PASSWORD_DEFAULT), date('Y-m-d H:i:s'), $userId]);
         $pdo->prepare('UPDATE password_resets SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL')->execute([$userId]);
         TwoFactor::forgetAll($userId);   // เครื่องที่จดจำไว้ต้องกรอกรหัส 2 ขั้นใหม่ทุกเครื่อง

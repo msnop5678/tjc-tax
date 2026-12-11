@@ -37,12 +37,14 @@ PHP ต้องเขียนโฟลเดอร์ `storage/` และ `pu
 
 ```bash
 mysql -u root -e "CREATE DATABASE acct_market CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
-mysql -u root --default-character-set=utf8mb4 acct_market < database/schema.sql      # โครงสร้างทั้งหมด (รวม migration 002–020 แล้ว)
+mysql -u root --default-character-set=utf8mb4 acct_market < database/schema.sql      # โครงสร้างทั้งหมด (รวม migration 002–021 แล้ว)
 mysql -u root --default-character-set=utf8mb4 acct_market < database/seed.sql        # ข้อมูลตั้งต้น + อัตราภาษีปี 2568
 mysql -u root --default-character-set=utf8mb4 acct_market < database/migrations/010_tax_2569.sql
 mysql -u root --default-character-set=utf8mb4 acct_market < database/migrations/011_tax_2569_more.sql
 php tools/import-th-address.php                       # ตำบล/อำเภอ/จังหวัด/รหัสไปรษณีย์ 7,455 แถว
 php tools/make-admin.php you@yourdomain.com           # สร้างบัญชีแอดมิน (ไม่ใส่รหัสผ่าน = สุ่มให้ และแสดงครั้งเดียว)
+# storage/secret.key ถูกสร้างอัตโนมัติ (คีย์เข้ารหัสรหัสผ่านที่แอดมินตั้งให้) — สำรองไฟล์นี้ไว้ ถ้าหาย รหัสที่เก็บไว้จะเปิดดูไม่ได้
+#   หรือกำหนดเองด้วย APP_KEY=<base64 32 ไบต์>  สร้างได้ด้วย: php -r "echo base64_encode(random_bytes(32));"
 ```
 
 ควรสร้าง user ฐานข้อมูลแยกให้เว็บ ไม่ควรใช้ `root`:
@@ -81,16 +83,13 @@ migration ส่วนใหญ่ใช้ `IF NOT EXISTS` จึงรัน�
 ### ส่งอีเมลจริง (รหัส OTP สมัครสมาชิก / ยืนยัน 2 ขั้น / เปลี่ยนอีเมล)
 ระบบส่งรหัส OTP **ทางอีเมลเท่านั้น** (ไม่มี SMS — ไม่มีค่าใช้จ่ายต่อข้อความ) ถ้าส่งอีเมลไม่ได้ จะสมัครสมาชิกและเข้าหลังบ้านไม่ได้
 
-| ช่วง | บริการที่แนะนำ | ค่าตั้ง |
-|---|---|---|
-| เริ่มเปิดใช้ (≤ 300 ฉบับ/วัน) | **Brevo** แผนฟรี | `SMTP_HOST=smtp-relay.brevo.com` `SMTP_PORT=587` `SMTP_ENCRYPTION=tls` `SMTP_USER`/`SMTP_PASS` = SMTP login/key จากหน้า Brevo › SMTP & API |
-| ผู้ใช้มาก | Amazon SES | `SMTP_HOST=email-smtp.<region>.amazonaws.com` `SMTP_PORT=587` + SMTP credentials ของ SES (ต้องขอออกจาก sandbox ก่อน) |
-| ทดสอบเท่านั้น | Gmail | `smtp.gmail.com:587` + App Password — จำกัดราว 500 ฉบับ/วัน ไม่ควรใช้กับระบบจริง |
+ใช้ **Brevo** เป็นผู้ส่งอีเมลเพียงเจ้าเดียว (แผนฟรีราว 300 ฉบับ/วัน)
 
-1. ใช้อีเมลผู้ส่งจากโดเมนของเราเอง เช่น `MAIL_FROM=no-reply@โดเมน` (ไม่ใช้ @gmail.com)
-2. เพิ่มระเบียน DNS ที่บริการให้มา: **SPF**, **DKIM** และ **DMARC** (เช่น `v=DMARC1; p=none; rua=mailto:dmarc@โดเมน`) — ไม่ตั้ง อีเมล OTP มักตกสแปม
-3. ย้ายจาก Brevo ไป SES ภายหลัง = เปลี่ยนแค่ค่า `SMTP_*` ไม่ต้องแก้โค้ด
-4. ตั้ง `MAIL_DRIVER=smtp` แล้วทดสอบด้วยคำสั่งด้านบน — โหมด `log` (เครื่องพัฒนา) จะแสดงรหัส OTP บนหน้าจอแทนการส่งจริง
+1. app.brevo.com › **SMTP & API › SMTP** → จดค่า **Login** (`xxxx@smtp-brevo.com`) แล้วกด **Generate SMTP key** (ขึ้นต้น `xsmtpsib-` แสดงครั้งเดียว)
+2. ตั้งค่าบนเซิร์ฟเวอร์: `MAIL_DRIVER=smtp` `SMTP_USER=<Login>` `SMTP_PASS=<SMTP key>` `MAIL_FROM=no-reply@โดเมน` (host/port ตั้งเป็น Brevo ไว้แล้ว)
+3. Brevo › **Senders, domains, IPs** → เพิ่มโดเมน แล้วใส่ระเบียน DNS ที่ Brevo ให้มา: **SPF**, **DKIM** และ **DMARC** (เช่น `v=DMARC1; p=none; rua=mailto:dmarc@โดเมน`) — ไม่ตั้ง อีเมล OTP มักตกสแปม
+4. ทดสอบด้วยคำสั่งด้านบน — โหมด `log` (เครื่องพัฒนา) จะแสดงรหัส OTP บนหน้าจอแทนการส่งจริง
+5. ผู้ใช้เพิ่มขึ้นจนใกล้ 300 ฉบับ/วัน → อัปเกรดแผนใน Brevo (Usage and plan) ได้เลย ไม่ต้องแก้โค้ดหรือค่าตั้ง
 
 **Opn Webhook:** ไปที่ Opn Dashboard → Webhooks → ตั้ง URL เป็น `https://โดเมน/webhooks/omise.php` (ถ้า `base_url` ไม่ว่าง ให้ใส่ path นั้นนำหน้า `webhooks/`)
 

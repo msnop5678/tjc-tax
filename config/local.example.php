@@ -31,12 +31,13 @@ return [
 
     // 'payout' => ['wht_rate' => 3.0, 'wht_min_baht' => 1000, 'hold_days' => 14],
 
+    // ส่งอีเมลจริงผ่าน Brevo: Login/SMTP key จาก app.brevo.com › SMTP & API › SMTP
     // 'mail' => [
     //     'driver'     => 'smtp',
-    //     'from_email' => 'no-reply@yourdomain.com',
+    //     'from_email' => 'no-reply@yourdomain.com',   // ต้องยืนยันใน Brevo › Senders
     //     'smtp' => [
-    //         'host' => 'smtp.gmail.com', 'port' => 587, 'encryption' => 'tls',
-    //         'username' => 'you@gmail.com', 'password' => 'app-password-16-ตัว',
+    //         'host' => 'smtp-relay.brevo.com', 'port' => 587, 'encryption' => 'tls',
+    //         'username' => 'xxxx@smtp-brevo.com', 'password' => 'xsmtpsib-...',
     //     ],
     // ],
 ];

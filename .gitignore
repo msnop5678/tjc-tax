@@ -15,3 +15,5 @@ node_modules/
 .vscode/
 .idea/
 Thumbs.db
+storage/secret.key
+storage/testing.flag
