@@ -38,11 +38,16 @@ if ($accSide === 'customer') {
         $accGroups['ร้านไฟล์'] += ['sales.php' => 'รายการขาย', 'payouts.php' => 'การโอนรายได้', 'seller.php' => 'บัญชีรับเงิน'];
     }
 }
-$accGroups['ตั้งค่าบัญชี'] = ['name.php' => 'ชื่อที่แสดง', 'email.php' => Auth::hasEmail($me['email']) ? 'เปลี่ยนอีเมล' : 'เพิ่มอีเมล', 'password.php' => 'เปลี่ยนรหัสผ่าน', 'security.php' => 'ยืนยันตัวตน 2 ขั้น', 'data.php' => 'ข้อมูลส่วนตัว / ลบบัญชี'];
+$accGroups['ตั้งค่าบัญชี'] = ['name.php' => 'โปรไฟล์', 'email.php' => Auth::hasEmail($me['email']) ? 'อีเมล' : 'เพิ่มอีเมล', 'password.php' => 'รหัสผ่าน', 'security.php' => 'ยืนยันตัวตน 2 ขั้น', 'data.php' => 'ข้อมูลส่วนตัว'];
+// สถานะสั้น ๆ ท้ายเมนูตั้งค่า (เห็นปัญหาได้โดยไม่ต้องเปิดหน้า)
+$accHints = [
+    'email.php'    => !Auth::hasEmail($me['email']) ? ['ยังไม่มี', 'warn'] : ($me['email_verified_at'] ? ['ยืนยันแล้ว', 'ok'] : ['ยังไม่ยืนยัน', 'warn']),
+    'security.php' => TwoFactor::activeFor($me) ? ['เปิด', 'ok'] : ['ปิดอยู่', 'warn'],
+];
 ?>
 <aside class="acc-side">
   <div class="acc-side-user">
-    <span class="acc-side-avatar" aria-hidden="true"><?= e(mb_substr($me['display_name'], 0, 1)) ?></span>
+    <?= avatar_html($me, 'acc-side-avatar') ?>
     <div class="acc-side-who">
       <strong><?= e($me['display_name']) ?></strong>
     </div>
@@ -59,7 +64,7 @@ $accGroups['ตั้งค่าบัญชี'] = ['name.php' => 'ชื่�
         <span class="acc-nav-title"><?= e($accGroup) ?></span>
         <?php foreach ($accLinks as $accFile => $accLabel): ?>
           <a href="<?= e(url('account/' . ($accFile === 'index.php' ? '' : $accFile))) ?>" class="<?= $accPage === $accFile ? 'active' : '' ?>"<?= $accPage === $accFile ? ' aria-current="page"' : '' ?>>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><?= $accIcons[$accFile] ?></svg><?= e($accLabel) ?></a>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><?= $accIcons[$accFile] ?></svg><?= e($accLabel) ?><?php if (isset($accHints[$accFile])): ?><span class="acc-nav-hint is-<?= $accHints[$accFile][1] ?>"><?= e($accHints[$accFile][0]) ?></span><?php endif; ?></a>
         <?php endforeach; ?>
       </div>
     <?php endforeach; ?>

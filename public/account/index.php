@@ -46,7 +46,7 @@ $activeNav = 'account';
 require APP_ROOT . '/src/views/layout_top.php';
 ?>
 <section class="adm-welcome acc-welcome">
-  <span class="acc-welcome-av" aria-hidden="true"><?= e(mb_substr($me['display_name'], 0, 1)) ?></span>
+  <?= avatar_html($me, 'acc-welcome-av') ?>
   <div class="adm-welcome-text">
     <span class="adm-welcome-eyebrow">บัญชีของฉัน · <?= e(thai_date(date('Y-m-d'))) ?></span>
     <h1>สวัสดี <?= e($me['display_name']) ?></h1>

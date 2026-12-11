@@ -9,6 +9,20 @@ $canManage = Team::can($me, 'users_manage');
 $isOwner = Team::isOwner($me);
 
 // เปลี่ยนฝั่งผู้ใช้ (ลูกค้า / นักบัญชี / แอดมิน) — Team::setSide ตรวจสิทธิ์ + บันทึก + ส่งอีเมลแจ้ง
+if (is_post() && input('op') === 'create') {
+    // เพิ่มผู้ใช้ (เช่นบัญชีทดสอบ) — ไม่บังคับอีเมล; รหัสผ่านแสดงให้แอดมินเห็นครั้งเดียวหลังสร้าง
+    Auth::requirePerm($me, 'users_manage');
+    $pw = (string) ($_POST['password'] ?? '');
+    [$err, $newId] = Team::createUser($me, input('display_name'), input('login'), $pw, input('side_to', 'customer'));
+    if ($err) {
+        flash('error', $err);
+        redirect(url('admin/users.php') . '?add=1');
+    }
+    $nu = $pdo->query('SELECT display_name, email FROM users WHERE id = ' . (int) $newId)->fetch();
+    $_SESSION['adm_cred'] = ['id' => $newId, 'name' => $nu['display_name'], 'login' => Auth::loginName($nu['email']), 'password' => $pw, 'title' => 'เพิ่มผู้ใช้แล้ว'];
+    flash('success', 'เพิ่มผู้ใช้ ' . $nu['display_name'] . ' แล้ว');
+    redirect(url('admin/users.php'));
+}
 if (is_post()) {
     Auth::requirePerm($me, 'users_manage');
     $uid = (int) input('id');
@@ -69,6 +83,27 @@ require APP_ROOT . '/src/views/layout_top.php';
   <h2>ผู้ใช้ทั้งหมด</h2>
   <p>ค้นหาด้วยชื่อ ชื่อผู้ใช้/อีเมล ชื่อจริง เลขบัตรประชาชน หรือชื่อสำนักงาน — กดที่ชื่อเพื่อดูข้อมูลทั้งหมดของผู้ใช้คนนั้น<?= $canManage ? ' · เปลี่ยนฝั่งได้ที่คอลัมน์ "ฝั่ง"' . ($isOwner ? ' (แอดมิน = ใช้หลังบ้านได้ทุกเมนู ถ้าต้องการให้บางเมนู ใช้หน้า <a href="' . e(url('admin/team.php')) . '">ทีมงานและสิทธิ์</a>)' : '') : '' ?></p>
 </div></div>
+
+<?php require APP_ROOT . '/src/views/admin_cred.php'; ?>
+<?php if ($canManage): ?>
+<details class="card adm-add-user"<?= input('add') === '1' ? ' open' : '' ?>>
+  <summary>+ เพิ่มผู้ใช้ <span class="muted small">(เช่นบัญชีทดสอบระบบ — ไม่ต้องมีอีเมล)</span></summary>
+  <form method="post" action="<?= e(url('admin/users.php')) ?>" class="adm-add-form" autocomplete="off">
+    <?= csrf_field() ?>
+    <input type="hidden" name="op" value="create">
+    <label class="field"><span>ชื่อที่แสดง</span><input type="text" name="display_name" maxlength="150" placeholder="เว้นว่าง = ใช้ชื่อผู้ใช้"></label>
+    <label class="field"><span>ชื่อผู้ใช้ หรืออีเมล</span><input type="text" name="login" required maxlength="191" autocapitalize="none" spellcheck="false" placeholder="เช่น test01"></label>
+    <label class="field"><span>รหัสผ่าน</span><input type="text" name="password" maxlength="100" placeholder="เว้นว่าง = สุ่มให้"></label>
+    <label class="field"><span>ฝั่ง</span><select name="side_to">
+      <?php foreach (Team::SIDE_ROLES as $sk => $_r): if ($sk === 'admin' && !$isOwner) continue; ?>
+        <option value="<?= e($sk) ?>"><?= e(Auth::SIDES[$sk]['label']) ?></option>
+      <?php endforeach; ?>
+    </select></label>
+    <button class="btn btn-primary">เพิ่มผู้ใช้</button>
+  </form>
+  <p class="muted small">ชื่อผู้ใช้ใช้ a-z 0-9 . _ - ถ้ากรอกอีเมล ระบบจะถือว่ายืนยันอีเมลแล้ว · แอดมินต้องมีอีเมลจริง</p>
+</details>
+<?php endif; ?>
 
 <form method="get" class="adm-search">
   <?php if ($side): ?><input type="hidden" name="side" value="<?= e($side) ?>"><?php endif; ?>

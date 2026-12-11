@@ -56,8 +56,11 @@ final class AccountData
             $st->execute([$userId]);
             $pdo->prepare('DELETE FROM login_attempts WHERE login = ?')->execute([$st->fetchColumn()]);
 
+            $av = $pdo->prepare('SELECT avatar_url FROM users WHERE id = ?');   // ลบไฟล์รูปโปรไฟล์ด้วย
+            $av->execute([$userId]);
+            if ($avUrl = $av->fetchColumn()) Uploads::deleteImage((string) $avUrl);
             // ล้างข้อมูลส่วนตัวในแถว users (อีเมลเดิมนำไปสมัครใหม่ได้)
-            $pdo->prepare("UPDATE users SET email = ?, display_name = ?, phone = NULL, avatar_url = NULL, role = 'buyer',
+            $pdo->prepare("UPDATE users SET email = ?, display_name = ?, phone = NULL, phone_login = NULL, avatar_url = NULL, role = 'buyer',
                     password_hash = ?, password_changed_at = ?, email_verified_at = NULL, totp_secret = NULL, totp_enabled_at = NULL, totp_last_step = NULL, deleted_at = NOW() WHERE id = ?")
                 ->execute(["deleted-$userId@" . Auth::NO_EMAIL_DOMAIN, self::DELETED_NAME,
                            password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT), date('Y-m-d H:i:s'), $userId]);

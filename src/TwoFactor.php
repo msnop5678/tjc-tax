@@ -20,6 +20,7 @@ final class TwoFactor
         'enable'  => 'เปิดยืนยันตัวตน 2 ขั้น',
         'disable' => 'ปิดยืนยันตัวตน 2 ขั้น',
         'register' => 'ยืนยันอีเมลเพื่อสมัครสมาชิก',   // ยังไม่มีบัญชี → uid = 0
+        'email_change' => 'ยืนยันอีเมลใหม่ของบัญชี',     // ส่งไปที่อีเมลใหม่
     ];
 
     // ---------- สถานะของบัญชี ----------
@@ -189,12 +190,14 @@ final class TwoFactor
         try {
             Mail::sendDirect($email, $name, 'login_code', [
                 'code' => $code, 'purpose' => self::PURPOSES[$purpose], 'minutes' => intdiv(self::CODE_TTL, 60),
-                'ip' => (string) ($_SERVER['REMOTE_ADDR'] ?? ''), 'signup' => $purpose === 'register',
+                'ip' => (string) ($_SERVER['REMOTE_ADDR'] ?? ''), 'signup' => $purpose === 'register', 'emailChange' => $purpose === 'email_change',
             ]);
         } catch (Throwable $ex) {
             error_log('[2fa] send failed: ' . $ex->getMessage());
             return 'ส่งอีเมลไม่สำเร็จ กรุณาลองใหม่อีกครั้ง';
         }
+        // เครื่องพัฒนา (debug + mail driver = log) อีเมลไม่ได้ส่งจริง → แสดงรหัสบนหน้าจอแทน
+        if (self::devShowsCode()) $_SESSION['otp_dev'][$purpose] = $code;
         $_SESSION['otp'][$purpose] = ['uid' => $userId, 'hash' => self::hash($userId, $purpose, $code), 'exp' => time() + self::CODE_TTL, 'sent' => time(), 'tries' => 0];
         return null;
     }
@@ -206,11 +209,25 @@ final class TwoFactor
         $code = preg_replace('/\D/', '', $code);
         if (!$o || (int) $o['uid'] !== $userId || time() > (int) $o['exp'] || (int) $o['tries'] >= self::MAX_TRIES) return false;
         if (strlen($code) === self::DIGITS && hash_equals((string) $o['hash'], self::hash($userId, $purpose, $code))) {
-            unset($_SESSION['otp'][$purpose]);
+            unset($_SESSION['otp'][$purpose], $_SESSION['otp_dev'][$purpose]);
             return true;
         }
         $_SESSION['otp'][$purpose]['tries'] = (int) $o['tries'] + 1;
         return false;
+    }
+
+    public static function devShowsCode(): bool
+    {
+        return !empty($GLOBALS['config']['debug']) && ($GLOBALS['config']['mail']['driver'] ?? '') === 'log';
+    }
+
+    /** กล่องแจ้งรหัสบนหน้าจอ (เฉพาะเครื่องพัฒนาที่ไม่ได้ส่งอีเมลจริง) */
+    public static function devNotice(string $purpose): string
+    {
+        $code = self::devShowsCode() ? ($_SESSION['otp_dev'][$purpose] ?? null) : null;
+        if (!$code) return '';
+        return '<div class="alert alert-info otp-dev">โหมดทดสอบ: ระบบยังไม่ได้ตั้งค่า SMTP จึงไม่ได้ส่งอีเมลจริง — รหัสของคุณคือ <strong class="mono">'
+            . e($code) . '</strong><br><small>ระบบจริงต้องตั้ง MAIL_DRIVER=smtp (ดู DEPLOY.md) กล่องนี้จะไม่แสดง</small></div>';
     }
 
     /** อีเมลแบบซ่อนบางส่วน เช่น so***@gmail.com */

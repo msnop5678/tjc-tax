@@ -10,6 +10,20 @@ $st = $pdo->prepare('SELECT * FROM users WHERE id = ?');
 $st->execute([$uid]);
 $u = $st->fetch();
 if (!$u) not_found();
+$canManage = Team::can($me, 'users_manage');
+
+// ตั้งรหัสผ่านใหม่ให้ผู้ใช้ (รหัสเดิมดูไม่ได้ เก็บแบบเข้ารหัสทางเดียว) — แสดงรหัสใหม่ให้แอดมินเห็นครั้งเดียว
+if (is_post() && input('op') === 'password') {
+    Auth::requirePerm($me, 'users_manage');
+    $pw = (string) ($_POST['password'] ?? '');
+    $err = Team::resetPassword($me, $uid, $pw);
+    if ($err) flash('error', $err);
+    else {
+        $_SESSION['adm_cred'] = ['id' => $uid, 'name' => $u['display_name'], 'login' => Auth::loginName($u['email']), 'password' => $pw, 'title' => 'ตั้งรหัสผ่านใหม่แล้ว'];
+        flash('success', 'ตั้งรหัสผ่านใหม่ให้ ' . $u['display_name'] . ' แล้ว — เครื่องที่จดจำไว้ต้องยืนยันใหม่');
+    }
+    redirect(url('admin/user.php') . '?id=' . $uid);
+}
 
 $side = Auth::side($u);
 $pv = Providers::find($uid);
@@ -42,6 +56,7 @@ require APP_ROOT . '/src/views/layout_top.php';
   <p>รหัสผู้ใช้ #<?= $uid ?> · <?= e(Auth::hasEmail($u['email']) ? 'อีเมล ' . $u['email'] : 'ชื่อผู้ใช้ ' . Auth::loginName($u['email']) . ' (ไม่มีอีเมล)') ?> · สมัครเมื่อ <?= e(thai_date($u['created_at'])) ?></p>
 </div></div>
 
+<?php require APP_ROOT . '/src/views/admin_cred.php'; ?>
 <div class="uv-grid">
   <section class="card uv-card">
     <h3>บัญชี</h3>
@@ -53,7 +68,16 @@ require APP_ROOT . '/src/views/layout_top.php';
       <dt>ยืนยันตัวตน 2 ขั้น</dt><dd><?= TwoFactor::requiredFor($u) ? '<span class="badge live">บังคับ (แอดมิน)</span>' : ($u['totp_enabled_at'] ? '<span class="badge live">เปิด</span> ตั้งแต่ ' . e(thai_date($u['totp_enabled_at'])) : '<span class="badge">ปิด</span>') ?> <span class="muted small">รหัสทางอีเมล</span></dd>
       <dt>ยืนยันอีเมล</dt><dd><?= !Auth::hasEmail($u['email']) ? $dash : ($u['email_verified_at'] ? e(thai_date($u['email_verified_at'])) : '<span class="badge">ยังไม่ยืนยัน</span>') ?></dd>
       <dt>เปลี่ยนรหัสผ่านล่าสุด</dt><dd><?= $u['password_changed_at'] ? e(thai_date($u['password_changed_at'])) : $dash ?></dd>
+      <dt>รหัสผ่าน</dt><dd class="muted small">เก็บแบบเข้ารหัสทางเดียว ดูรหัสเดิมไม่ได้<?= $canManage && !$u['deleted_at'] ? ' — ตั้งใหม่ได้ด้านล่าง' : '' ?></dd>
     </dl>
+    <?php if ($canManage && !$u['deleted_at'] && $uid !== (int) $me['id']): ?>
+    <form method="post" class="uv-pw-form" autocomplete="off">
+      <?= csrf_field() ?>
+      <input type="hidden" name="op" value="password">
+      <input type="text" name="password" maxlength="100" placeholder="รหัสใหม่ (เว้นว่าง = สุ่มให้)" aria-label="รหัสผ่านใหม่">
+      <button class="btn btn-ghost btn-sm" data-confirm="ตั้งรหัสผ่านใหม่ให้ <?= e($u['display_name']) ?>? รหัสเดิมจะใช้ไม่ได้ทันที" data-confirm-title="ตั้งรหัสผ่านใหม่" data-confirm-ok="ตั้งรหัสผ่าน">ตั้งรหัสผ่านใหม่</button>
+    </form>
+    <?php endif; ?>
   </section>
 
   <section class="card uv-card">

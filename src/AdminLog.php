@@ -39,6 +39,8 @@ final class AdminLog
         'team_add'          => 'เพิ่มทีมงาน',
         'team_save'         => 'แก้สิทธิ์ทีมงาน',
         'team_remove'       => 'นำทีมงานออก',
+        'user_create'       => 'เพิ่มผู้ใช้',
+        'user_password'     => 'ตั้งรหัสผ่านให้ผู้ใช้',
         'set_side'          => 'เปลี่ยนฝั่งผู้ใช้',
     ];
 
@@ -64,7 +66,7 @@ final class AdminLog
     public static function fromRequest(int $adminId): void
     {
         // Team::save/remove/setSide บันทึกเองพร้อมรายละเอียด (เฉพาะที่สำเร็จ)
-        if (in_array(self::page(), ['admin/team.php', 'admin/users.php'], true)) return;
+        if (in_array(self::page(), ['admin/team.php', 'admin/users.php', 'admin/user.php'], true)) return;
         $detail = [];
         foreach ($_POST as $k => $v) {
             if (in_array($k, self::SKIP, true) || stripos((string) $k, 'pass') !== false || !is_string($v)) continue;

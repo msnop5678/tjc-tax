@@ -243,6 +243,59 @@ final class Team
         return null;
     }
 
+    /** รหัสผ่านสุ่มที่อ่านง่าย (ไม่มี 0/O/1/l) สำหรับบัญชีที่แอดมินสร้าง/ตั้งให้ */
+    public static function randomPassword(int $len = 10): string
+    {
+        $chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        $s = '';
+        for ($i = 0; $i < $len; $i++) $s .= $chars[random_int(0, strlen($chars) - 1)];
+        return $s;
+    }
+
+    /**
+     * แอดมินสร้างผู้ใช้ (เช่นบัญชีทดสอบ) — $login เป็นอีเมลหรือชื่อผู้ใช้ก็ได้ ไม่บังคับอีเมล
+     * คืน [error|null, id]; รหัสผ่านว่าง = สุ่มให้ (ค่าที่ใช้จริงคืนกลับทาง $password)
+     */
+    public static function createUser(array $actor, string $name, string $login, string &$password, string $side): array
+    {
+        if (!self::can($actor, 'users_manage')) return ['คุณไม่มีสิทธิ์เพิ่มผู้ใช้', 0];
+        if (!isset(self::SIDE_ROLES[$side])) return ['ฝั่งไม่ถูกต้อง', 0];
+        $login = mb_strtolower(trim($login));
+        if (str_contains($login, '@')) {
+            if (!filter_var($login, FILTER_VALIDATE_EMAIL) || strlen($login) > 191 || !Auth::hasEmail($login)) return ['อีเมลไม่ถูกต้อง', 0];
+        } elseif (!preg_match('/^[a-z0-9][a-z0-9._-]{2,29}$/', $login)) {
+            return ['ชื่อผู้ใช้ 3–30 ตัว ใช้ a-z 0-9 . _ - (ขึ้นต้นด้วยตัวอักษรหรือตัวเลข) หรือกรอกเป็นอีเมล', 0];
+        }
+        $email = Auth::loginToEmail($login);
+        if (Auth::emailExists($email)) return ['ชื่อผู้ใช้/อีเมลนี้มีคนใช้แล้ว', 0];
+        if ($side === 'admin' && !self::isOwner($actor)) return ['สร้างแอดมินได้เฉพาะเจ้าของระบบ', 0];
+        if ($side === 'admin' && !Auth::hasEmail($email)) return ['แอดมินต้องมีอีเมลจริง (ใช้รับรหัสยืนยันตอนเข้าสู่ระบบ)', 0];
+        $password = trim($password) === '' ? self::randomPassword() : $password;
+        if (strlen($password) < 8) return ['รหัสผ่านอย่างน้อย 8 ตัวอักษร (เว้นว่างเพื่อสุ่มให้)', 0];
+        $name = trim($name) !== '' ? str_limit(trim($name), 150) : Auth::loginName($email);
+        // แอดมินสร้างเอง = ถือว่ายืนยันอีเมลแล้ว (ใช้ทดสอบได้ทันที ไม่ต้องรอลิงก์)
+        $id = Auth::registerHashed($email, password_hash($password, PASSWORD_DEFAULT), $name, self::SIDE_ROLES[$side], Auth::hasEmail($email));
+        AdminLog::record((int) $actor['id'], 'admin/users.php', 'user_create', (string) $id, $name . ' (' . Auth::loginName($email) . ') ฝั่ง' . Auth::SIDES[$side]['label']);
+        return [null, $id];
+    }
+
+    /** แอดมินตั้งรหัสผ่านใหม่ให้ผู้ใช้ (รหัสเดิมดูไม่ได้เพราะเก็บแบบเข้ารหัสทางเดียว) — รหัสว่าง = สุ่มให้ */
+    public static function resetPassword(array $actor, int $userId, string &$password): ?string
+    {
+        if (!self::can($actor, 'users_manage')) return 'คุณไม่มีสิทธิ์ตั้งรหัสผ่านให้ผู้ใช้';
+        $st = Database::pdo()->prepare('SELECT id, email, display_name, role FROM users WHERE id = ? AND deleted_at IS NULL');
+        $st->execute([$userId]);
+        $u = $st->fetch();
+        if (!$u) return 'ไม่พบผู้ใช้นี้';
+        if ($userId === (int) $actor['id']) return 'เปลี่ยนรหัสผ่านของตัวเองที่หน้า "ความปลอดภัย"';
+        if ((self::isOwner($u) || self::isStaff($u)) && !self::isOwner($actor)) return 'ตั้งรหัสผ่านให้แอดมิน/ทีมงานได้เฉพาะเจ้าของระบบ';
+        $password = trim($password) === '' ? self::randomPassword() : $password;
+        if (strlen($password) < 8) return 'รหัสผ่านอย่างน้อย 8 ตัวอักษร (เว้นว่างเพื่อสุ่มให้)';
+        Auth::setPassword($userId, $password);
+        AdminLog::record((int) $actor['id'], 'admin/user.php', 'user_password', (string) $userId, $u['display_name'] . ' (' . Auth::loginName($u['email']) . ')');
+        return null;
+    }
+
     private static function notify(array $u, array $actor, string $kind, array $perms): void
     {
         Mail::queue($u['email'], $u['display_name'], 'team_changed', [

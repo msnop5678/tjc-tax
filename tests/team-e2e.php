@@ -182,6 +182,42 @@ try {
     $pdo->exec('DELETE FROM positions WHERE name = ' . $pdo->quote("$posName 2"));
 
     foreach (['7', 'year'] as $p) { $owner->get("admin/?p=$p"); check("ช่วงเวลา $p", $owner->status === 200 && noPhpErrors($owner) && str_contains($owner->body, 'sales-bar')); }
+
+    echo "แอดมินเพิ่มผู้ใช้ทดสอบ / ตั้งรหัสผ่าน\n";
+    $owner->get('admin/users.php');
+    check('หน้าผู้ใช้มีฟอร์มเพิ่มผู้ใช้', str_contains($owner->body, 'name="op" value="create"') && str_contains($owner->body, "teamx$stamp@example.com"));
+    $tLogin = "tst$stamp";
+    $owner->post('admin/users.php', ['op' => 'create', 'display_name' => '', 'login' => strtoupper($tLogin), 'password' => '', 'side_to' => 'accountant']);
+    $tRow = $pdo->query('SELECT * FROM users WHERE email = ' . $pdo->quote(Auth::loginToEmail($tLogin)))->fetch();
+    if ($tRow) $testUsers[] = (int) $tRow['id'];
+    check('เพิ่มผู้ใช้ด้วยชื่อผู้ใช้ (ไม่มีอีเมล) ได้ เป็นนักบัญชี', $tRow && $tRow['role'] === 'accountant' && $tRow['display_name'] === $tLogin);
+    $owner->follow();
+    preg_match('#<dt>รหัสผ่าน</dt><dd class="mono">([^<]+)</dd>#', $owner->body, $pm);
+    check('แสดงรหัสผ่านที่สุ่มให้ครั้งเดียว', isset($pm[1]) && strlen($pm[1]) === 10 && str_contains($owner->body, $tLogin));
+    $owner->get('admin/users.php');
+    check('รีเฟรชแล้วรหัสผ่านไม่แสดงซ้ำ', !str_contains($owner->body, 'cred-box'));
+    $tc = new Client();
+    $tc->get('login.php');
+    $tc->post('login.php', ['email' => $tLogin, 'password' => $pm[1] ?? '']);
+    check('ผู้ใช้ทดสอบเข้าสู่ระบบด้วยรหัสที่ได้', $tc->status === 302);
+    $owner->get('admin/users.php')->post('admin/users.php', ['op' => 'create', 'login' => $tLogin, 'password' => 'password123', 'side_to' => 'customer']);
+    $owner->follow();
+    check('ชื่อผู้ใช้ซ้ำ → ไม่รับ', str_contains($owner->body, 'มีคนใช้แล้ว'));
+    $owner->post('admin/users.php', ['op' => 'create', 'login' => "tsta$stamp", 'password' => 'password123', 'side_to' => 'admin']);
+    $owner->follow();
+    check('สร้างแอดมินไม่มีอีเมล → ไม่รับ', str_contains($owner->body, 'แอดมินต้องมีอีเมลจริง') && !Auth::emailExists(Auth::loginToEmail("tsta$stamp")));
+    $owner->get('admin/user.php?id=' . (int) ($tRow['id'] ?? 0));
+    check('หน้าผู้ใช้มีปุ่มตั้งรหัสผ่านใหม่', str_contains($owner->body, 'name="op" value="password"') && str_contains($owner->body, 'ดูรหัสเดิมไม่ได้'));
+    $owner->post('admin/user.php?id=' . (int) ($tRow['id'] ?? 0), ['op' => 'password', 'password' => 'newpass999']);
+    $owner->follow();
+    check('ตั้งรหัสผ่านใหม่ → แสดงรหัสใหม่', str_contains($owner->body, 'newpass999') && str_contains($owner->body, 'ตั้งรหัสผ่านใหม่แล้ว'));
+    $tc2 = new Client();
+    $tc2->get('login.php');
+    $tc2->post('login.php', ['email' => $tLogin, 'password' => 'newpass999']);
+    check('เข้าสู่ระบบด้วยรหัสใหม่ได้', $tc2->status === 302);
+    check('บันทึกประวัติการทำงานของแอดมิน', (int) $pdo->query("SELECT COUNT(*) FROM admin_audit_log WHERE action IN ('user_create', 'user_password') AND target_id = '" . (int) ($tRow['id'] ?? 0) . "'")->fetchColumn() === 2);
+    $res = $other->postJson('admin/users.php', ['op' => 'create', 'login' => "tstx$stamp", 'side_to' => 'customer']);
+    check('ผู้ใช้ทั่วไปเพิ่มผู้ใช้ไม่ได้', !Auth::emailExists(Auth::loginToEmail("tstx$stamp")));
 } finally {
     $pdo->exec('DELETE FROM admin_team WHERE user_id IN (' . implode(',', $testUsers ?: [0]) . ')');
     dev_delete_users($testUsers);

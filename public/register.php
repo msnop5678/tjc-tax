@@ -23,7 +23,7 @@ $step = is_array($pending) && input('step') === 'code' ? 'code' : 'form';
 if (input('step') === 'code' && !$pending) redirect(url('register.php'));
 
 $errors = [];
-$old = ['display_name' => '', 'email' => ''];
+$old = ['display_name' => '', 'email' => '', 'phone' => ''];
 $next = input('next');
 $error = $_SESSION['reg_send_error'] ?? null;
 unset($_SESSION['reg_send_error']);
@@ -53,6 +53,9 @@ if (is_post()) {
             }
             $id = Auth::registerHashed($pending['email'], $pending['hash'], $pending['name'], 'buyer', true);
             Database::pdo()->prepare('UPDATE users SET terms_accepted_at = NOW() WHERE id = ?')->execute([$id]);
+            if (!empty($pending['phone_login']) && !Auth::phoneTaken($pending['phone_login'])) {   // เบอร์ไว้ใช้เข้าสู่ระบบแทนอีเมล
+                Database::pdo()->prepare('UPDATE users SET phone = ?, phone_login = ? WHERE id = ?')->execute([$pending['phone'], $pending['phone_login'], $id]);
+            }
             Auth::login($id);
             Notify::welcome($id);
             if ($pending['type'] === 'accountant') {
@@ -63,11 +66,14 @@ if (is_post()) {
             redirect(safe_next((string) $pending['next'], 'account/'));
         }
     } else {
-        $old = ['display_name' => input('display_name'), 'email' => mb_strtolower(input('email'))];
+        $old = ['display_name' => input('display_name'), 'email' => mb_strtolower(input('email')), 'phone' => trim(input('phone'))];
+        $phoneNorm = $old['phone'] === '' ? null : Auth::normalizePhone($old['phone']);
         $password = (string) ($_POST['password'] ?? '');
         if ($old['display_name'] === '' || mb_strlen($old['display_name']) > 150) $errors['display_name'] = 'กรุณากรอกชื่อ';
         if (!filter_var($old['email'], FILTER_VALIDATE_EMAIL) || strlen($old['email']) > 191 || !Auth::hasEmail($old['email'])) $errors['email'] = 'อีเมลไม่ถูกต้อง';
         elseif (Auth::emailExists($old['email'])) $errors['email'] = 'อีเมลนี้มีผู้ใช้แล้ว';
+        if ($old['phone'] !== '' && !$phoneNorm) $errors['phone'] = 'เบอร์โทรไม่ถูกต้อง (เช่น 081 234 5678)';
+        elseif ($phoneNorm && Auth::phoneTaken($phoneNorm)) $errors['phone'] = 'เบอร์นี้มีผู้ใช้แล้ว';
         if (strlen($password) < 8) $errors['password'] = 'รหัสผ่านอย่างน้อย 8 ตัวอักษร';
         elseif ($password !== ($_POST['password_confirm'] ?? '')) $errors['password_confirm'] = 'รหัสผ่านไม่ตรงกัน';
         if (empty($_POST['accept'])) $errors['accept'] = 'กรุณายอมรับเงื่อนไขการใช้งาน';
@@ -76,7 +82,7 @@ if (is_post()) {
             session_regenerate_id(true);
             unset($_SESSION['otp']['register']);   // อีเมลใหม่ = เริ่มนับเวลาขอรหัสใหม่
             $_SESSION['reg_pending'] = [
-                'email' => $old['email'], 'name' => $old['display_name'], 'hash' => password_hash($password, PASSWORD_DEFAULT),
+                'email' => $old['email'], 'name' => $old['display_name'], 'phone' => $old['phone'], 'phone_login' => $phoneNorm, 'hash' => password_hash($password, PASSWORD_DEFAULT),
                 'type'  => input('type') === 'accountant' ? 'accountant' : '', 'next' => $next, 'at' => time(),
             ];
             $_SESSION['reg_send_error'] = TwoFactor::sendCodeTo(0, $old['email'], $old['display_name'], 'register');
@@ -100,6 +106,7 @@ require APP_ROOT . '/src/views/layout_top.php';
     <p class="muted">เราส่งรหัส 6 หลักไปที่ <strong><?= e($pending['email']) ?></strong> แล้ว รหัสใช้ได้ <?= intdiv(TwoFactor::CODE_TTL, 60) ?> นาที — บัญชีจะถูกสร้างเมื่อกรอกรหัสถูกต้อง</p>
     <?php if ($error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endif; ?>
     <?php if ($notice): ?><div class="alert alert-success"><?= e($notice) ?></div><?php endif; ?>
+    <?= TwoFactor::devNotice('register') ?>
     <form method="post" action="<?= e(url('register.php')) ?>?step=code" data-no-ajax>
       <?= csrf_field() ?>
       <label class="field">
@@ -127,6 +134,9 @@ require APP_ROOT . '/src/views/layout_top.php';
       <label class="field"><span>อีเมล</span>
         <input type="email" name="email" value="<?= e($old['email']) ?>" required autocomplete="email" placeholder="you@example.com">
         <small>เราจะส่งรหัส 6 หลักไปที่อีเมลนี้เพื่อยืนยันก่อนเริ่มใช้งาน</small><?= $err('email') ?></label>
+      <label class="field"><span>เบอร์โทร <span class="muted small">(ไม่บังคับ)</span></span>
+        <input type="tel" name="phone" value="<?= e($old['phone']) ?>" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="081 234 5678">
+        <small>ใส่แล้วเข้าสู่ระบบด้วยเบอร์แทนอีเมลได้</small><?= $err('phone') ?></label>
       <label class="field"><span>รหัสผ่าน</span>
         <input type="password" name="password" minlength="8" required autocomplete="new-password"><?= $err('password') ?></label>
       <label class="field"><span>ยืนยันรหัสผ่าน</span>

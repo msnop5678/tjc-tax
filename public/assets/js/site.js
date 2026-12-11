@@ -206,7 +206,45 @@ document.addEventListener('DOMContentLoaded', function () {
     var lvl = v === '' ? 0 : v.length < 8 ? 1 : Math.min(4, Math.max(1, score - 1));
     bar.className = levels[lvl][0];
     text.textContent = levels[lvl][1];
+    // เช็กลิสต์ทีละข้อ (หน้ารหัสผ่าน)
+    var rules = { len8: v.length >= 8, len12: v.length >= 12, digit: /\d/.test(v), 'case': /[a-z]/.test(v) && /[A-Z]/.test(v), symbol: /[^A-Za-z0-9]/.test(v) };
+    document.querySelectorAll('#pw-checks [data-rule]').forEach(function (li) { li.classList.toggle('is-ok', !!rules[li.dataset.rule]); });
+    matchCheck();
   });
+  var conf = document.getElementById('new_password_confirm'), match = document.getElementById('pw-match');
+  function matchCheck() {
+    if (!conf || !match) return;
+    var same = conf.value !== '' && conf.value === input.value;
+    match.textContent = conf.value === '' ? '' : same ? '✓ ตรงกัน' : 'ยังไม่ตรงกัน';
+    match.className = 'pw-match ' + (conf.value === '' ? '' : same ? 'is-ok' : 'is-no');
+  }
+  if (conf) conf.addEventListener('input', matchCheck);
+});
+
+// หน้าโปรไฟล์: ตัวนับตัวอักษร + ตัวอย่างชื่อแบบสด + ดูรูปก่อนอัปโหลด
+document.addEventListener('input', function (ev) {
+  var t = ev.target;
+  if (t.dataset && t.dataset.count) {
+    var c = document.getElementById(t.dataset.count);
+    if (c) c.textContent = t.value.length + '/' + (t.maxLength > 0 ? t.maxLength : '');
+  }
+  if (t.hasAttribute && t.hasAttribute('data-preview-name')) {
+    document.querySelectorAll('[data-preview-out]').forEach(function (o) { o.textContent = t.value.trim() || '—'; });
+  }
+});
+document.addEventListener('change', function (ev) {
+  var t = ev.target;
+  if (!t.hasAttribute || !t.hasAttribute('data-avatar-input') || !t.files || !t.files[0] || !window.URL) return;
+  var src = URL.createObjectURL(t.files[0]);
+  document.querySelectorAll('.set-avatar, .set-avatar-sm').forEach(function (av) {
+    av.classList.add('has-img');
+    av.textContent = '';
+    var img = document.createElement('img');
+    img.src = src; img.alt = '';
+    av.appendChild(img);
+  });
+  var lbl = t.closest('label');
+  if (lbl && lbl.lastChild && lbl.lastChild.nodeType === 3) lbl.lastChild.textContent = 'เลือกรูปแล้ว — กดบันทึก';
 });
 
 // ฟอร์มข้อมูลผู้ให้บริการ: รหัสไปรษณีย์ → จังหวัด / อำเภอ / ตำบล และตัวอย่างข้อมูลแบบสด

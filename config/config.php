@@ -25,7 +25,7 @@ $config = [
     ],
     'mail' => [
         // log  = ไม่ส่งจริง บันทึกไว้ดูในหน้าแอดมิน > อีเมล และไฟล์ storage/mail/*.eml (ใช้ตอนพัฒนา)
-        // smtp = ส่งจริงผ่าน SMTP เช่น Gmail (smtp.gmail.com:587 + App Password), SendGrid, Amazon SES
+        // smtp = ส่งจริงผ่าน SMTP — แนะนำ Brevo (smtp-relay.brevo.com:587) หรือ Amazon SES; Gmail ใช้ทดสอบเท่านั้น (ดู DEPLOY.md)
         'driver'           => getenv('MAIL_DRIVER') ?: 'log',
         'from_email'       => getenv('MAIL_FROM') ?: 'no-reply@acctmarket.local',
         'from_name'        => getenv('MAIL_FROM_NAME') ?: 'TJC Tax',

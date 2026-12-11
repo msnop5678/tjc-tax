@@ -12,7 +12,7 @@ final class Auth
             self::$loaded = true;
             $id = $_SESSION['user_id'] ?? null;
             if ($id) {
-                $st = Database::pdo()->prepare('SELECT id, email, display_name, phone, role, email_verified_at, password_changed_at, totp_enabled_at, (SELECT perms FROM admin_team t WHERE t.user_id = users.id) team_perms FROM users WHERE id = ? AND deleted_at IS NULL');
+                $st = Database::pdo()->prepare('SELECT id, email, display_name, phone, phone_login, role, avatar_url, created_at, email_verified_at, password_changed_at, totp_enabled_at, (SELECT perms FROM admin_team t WHERE t.user_id = users.id) team_perms FROM users WHERE id = ? AND deleted_at IS NULL');
                 $st->execute([$id]);
                 $u = $st->fetch() ?: null;
                 // เปลี่ยนรหัสผ่านหลังจาก session นี้เข้าสู่ระบบ → ออกจากระบบ (อุปกรณ์อื่นที่ยังค้างอยู่)
@@ -128,10 +128,50 @@ final class Auth
         return self::hasEmail($email) ? $email : substr($email, 0, -strlen('@' . self::NO_EMAIL_DOMAIN));
     }
 
+    /**
+     * เบอร์โทรแบบมาตรฐานสำหรับเข้าสู่ระบบ: ตัดช่องว่าง/ขีด/วงเล็บ, +66 / 66 → 0
+     * ไทย: 0 + 8–9 หลัก (บ้าน/มือถือ) · ต่างประเทศ: + ตามด้วย 9–15 หลัก · ไม่ถูกรูปแบบ → null
+     */
+    public static function normalizePhone(string $phone): ?string
+    {
+        $p = preg_replace('/[\s\-().]/u', '', trim($phone)) ?? '';
+        if (preg_match('/^\+?66(\d{8,9})$/', $p, $m)) $p = '0' . $m[1];
+        if (preg_match('/^0\d{8,9}$/', $p) || preg_match('/^\+[1-9]\d{8,14}$/', $p)) return $p;
+        return null;
+    }
+
+    /** ช่องเข้าสู่ระบบเป็นเบอร์โทร (ไม่มี @ และเป็นตัวเลขล้วนหลังตัดช่องว่าง/ขีด) */
+    public static function isPhoneLogin(string $login): bool
+    {
+        return !str_contains($login, '@') && (bool) preg_match('/^\+?[\d\s\-().]{9,20}$/', trim($login));
+    }
+
+    /**
+     * ช่องเข้าสู่ระบบ (อีเมล / ชื่อผู้ใช้ / เบอร์โทร) → อีเมลในตาราง users
+     */
+    public static function emailForLogin(string $login): string
+    {
+        if (self::isPhoneLogin($login)) {
+            $norm = self::normalizePhone($login) ?? preg_replace('/\D/', '', $login);
+            $st = Database::pdo()->prepare('SELECT email FROM users WHERE phone_login = ? AND deleted_at IS NULL');
+            $st->execute([$norm]);
+            if ($found = $st->fetchColumn()) return (string) $found;   // ไม่พบเบอร์ → ลองเป็นชื่อผู้ใช้ที่เป็นตัวเลข
+        }
+        return self::loginToEmail($login);
+    }
+
+    /** เบอร์นี้ผูกเข้าสู่ระบบกับบัญชีอื่นแล้วหรือยัง */
+    public static function phoneTaken(string $norm, int $exceptUserId = 0): bool
+    {
+        $st = Database::pdo()->prepare('SELECT 1 FROM users WHERE phone_login = ? AND id <> ?');
+        $st->execute([$norm, $exceptUserId]);
+        return (bool) $st->fetchColumn();
+    }
+
     public static function attempt(string $email, string $password): ?int
     {
         $st = Database::pdo()->prepare('SELECT id, password_hash FROM users WHERE email = ? AND deleted_at IS NULL');
-        $st->execute([self::loginToEmail($email)]);
+        $st->execute([self::emailForLogin($email)]);
         $row = $st->fetch();
         // ตรวจรหัสผ่านทุกครั้งแม้ไม่พบอีเมล เพื่อไม่ให้เดาได้จากเวลาตอบกลับ
         $hash = $row['password_hash'] ?? password_hash('dummy-password', PASSWORD_DEFAULT);

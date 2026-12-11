@@ -11,15 +11,16 @@ $email = '';
 if (is_post()) {
     verify_csrf();
     $email = mb_strtolower(input('email'));
+    $key = Auth::emailForLogin($email);   // อีเมล/ชื่อผู้ใช้/เบอร์ → บัญชีเดียวกันนับการเดาผิดร่วมกัน
 
     // จำกัดการเดารหัสผ่าน: นับใน DB ตามชื่อบัญชีและ IP (ลบคุกกี้แล้วก็ยังนับต่อ)
     $ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
-    if ($mins = Auth::loginLockedMinutes($email, $ip)) {
+    if ($mins = Auth::loginLockedMinutes($key, $ip)) {
         $error = "ลองเข้าสู่ระบบผิดหลายครั้งเกินไป กรุณารอประมาณ {$mins} นาที หรือใช้ \"ลืมรหัสผ่าน\"";
     } else {
         $id = Auth::attempt($email, (string) ($_POST['password'] ?? ''));
         if ($id) {
-            Auth::clearLoginFailures($email);
+            Auth::clearLoginFailures($key);
             // ขั้นที่ 2: รหัส 6 หลักทางอีเมล — ข้ามได้ถ้าเครื่องนี้เคยกรอกรหัสของบัญชีนี้แล้ว (จดจำไว้)
             $need2fa = TwoFactor::neededForId($id);
             if ($need2fa && !TwoFactor::isTrusted($id)) TwoFactor::begin($id, $next);
@@ -29,8 +30,8 @@ if (is_post()) {
             if ($u = Auth::user()) flash('info', 'เข้าสู่ระบบในฐานะ' . Auth::sideLabel($u) . ' — ' . $u['display_name']);
             redirect($next);
         }
-        Auth::recordLoginFailure($email, $ip);
-        $error = 'ชื่อผู้ใช้/อีเมล หรือรหัสผ่านไม่ถูกต้อง';
+        Auth::recordLoginFailure($key, $ip);
+        $error = 'อีเมล/เบอร์โทร หรือรหัสผ่านไม่ถูกต้อง';
     }
 }
 
@@ -45,8 +46,8 @@ require APP_ROOT . '/src/views/layout_top.php';
       <?= csrf_field() ?>
       <input type="hidden" name="next" value="<?= e($next) ?>">
       <label class="field">
-        <span>ชื่อผู้ใช้ หรือ อีเมล</span>
-        <input type="text" name="email" value="<?= e($email) ?>" required autocomplete="username" autocapitalize="none" spellcheck="false">
+        <span>อีเมล หรือ เบอร์โทร</span>
+        <input type="text" name="email" value="<?= e($email) ?>" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="you@example.com หรือ 081 234 5678">
       </label>
       <label class="field">
         <span>รหัสผ่าน</span>

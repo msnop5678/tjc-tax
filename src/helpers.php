@@ -24,6 +24,16 @@ function asset(string $path): string
     return url('assets/' . ltrim($path, '/')) . '?v=' . $v;
 }
 
+/** รูปโปรไฟล์ (หรืออักษรแรกของชื่อถ้ายังไม่มีรูป) — $class กำหนดขนาด/รูปทรงจาก CSS */
+function avatar_html(array $user, string $class = 'avatar'): string
+{
+    $name = (string) ($user['display_name'] ?? '');
+    if (!empty($user['avatar_url'])) {
+        return '<span class="' . e($class) . ' has-img" aria-hidden="true"><img src="' . e(url((string) $user['avatar_url'])) . '" alt="" loading="lazy"></span>';
+    }
+    return '<span class="' . e($class) . '" aria-hidden="true">' . e(mb_substr($name, 0, 1)) . '</span>';
+}
+
 function json_for_script(mixed $data): string
 {
     return json_encode($data, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
@@ -130,7 +140,7 @@ function csp_header(array $cfg): string
         'script-src'      => ["'self'", "'nonce-" . csp_nonce() . "'", $opnJs, $ga ? 'https://www.googletagmanager.com' : ''],
         'style-src'       => ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
         'font-src'        => ["'self'", 'https://fonts.gstatic.com', 'data:'],
-        'img-src'         => ["'self'", 'data:', 'https:'],    // QR พร้อมเพย์จาก Opn, รูปของ GA
+        'img-src'         => ["'self'", 'data:', 'blob:', 'https:'],    // QR พร้อมเพย์จาก Opn, รูปของ GA, blob: = ดูรูปโปรไฟล์ก่อนอัปโหลด
         'connect-src'     => ["'self'", $ga ? 'https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com' : ''],
         'frame-src'       => [$opnJs ?: "'none'"],
         'frame-ancestors' => ["'self'"],

@@ -620,3 +620,8 @@ CREATE TABLE IF NOT EXISTS trusted_devices (
   KEY idx_trusted_user (user_id),
   CONSTRAINT fk_trusted_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 020_phone_login.sql
+ALTER TABLE users
+  ADD COLUMN phone_login VARCHAR(16) NULL AFTER phone,
+  ADD UNIQUE KEY uq_users_phone_login (phone_login);

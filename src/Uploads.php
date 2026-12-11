@@ -116,9 +116,40 @@ final class Uploads
         return $moved ? ["$rel/$file", null] : [null, 'บันทึกรูปไม่สำเร็จ'];
     }
 
+    /**
+     * รูปโปรไฟล์: ครอปกลางเป็นสี่เหลี่ยมจัตุรัส ย่อเหลือ 256px แล้วบันทึกใหม่เป็น WEBP
+     * (เข้ารหัสใหม่ทั้งไฟล์ = ตัดข้อมูล EXIF เช่นตำแหน่ง GPS ทิ้ง และกันไฟล์แฝงโค้ด)
+     * @return array{0: ?string, 1: ?string} [url, error]
+     */
+    public static function storeAvatar(array $f): array
+    {
+        if (($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) return [null, self::errorMessage((int) ($f['error'] ?? UPLOAD_ERR_NO_FILE))];
+        if ((int) $f['size'] > 5 * 1024 * 1024) return [null, 'รูปต้องไม่เกิน 5 MB'];
+        $info = @getimagesize($f['tmp_name']);
+        $load = [IMAGETYPE_JPEG => 'imagecreatefromjpeg', IMAGETYPE_PNG => 'imagecreatefrompng', IMAGETYPE_WEBP => 'imagecreatefromwebp'];
+        if (!$info || !isset($load[$info[2]])) return [null, 'รองรับเฉพาะรูป JPG, PNG, WEBP'];
+        if ($info[0] > 6000 || $info[1] > 6000 || $info[0] < 32 || $info[1] < 32) return [null, 'ขนาดรูปต้องอยู่ระหว่าง 32–6000 พิกเซล'];
+        $src = @$load[$info[2]]($f['tmp_name']);
+        if (!$src) return [null, 'อ่านไฟล์รูปไม่ได้'];
+        $side = min($info[0], $info[1]);
+        $size = min(256, $side);
+        $dst = imagecreatetruecolor($size, $size);
+        imagealphablending($dst, false);
+        imagesavealpha($dst, true);
+        imagecopyresampled($dst, $src, 0, 0, intdiv($info[0] - $side, 2), intdiv($info[1] - $side, 2), $size, $size, $side, $side);
+        $rel = 'uploads/avatars/' . date('Y/m');
+        $dir = APP_ROOT . '/public/' . $rel;
+        if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) return [null, 'ไม่สามารถสร้างโฟลเดอร์รูปได้'];
+        $file = bin2hex(random_bytes(12)) . '.webp';
+        $ok = imagewebp($dst, "$dir/$file", 85);
+        imagedestroy($src);
+        imagedestroy($dst);
+        return $ok ? ["$rel/$file", null] : [null, 'บันทึกรูปไม่สำเร็จ'];
+    }
+
     public static function deleteImage(string $relUrl): void
     {
-        if (!str_starts_with($relUrl, 'uploads/products/') || str_contains($relUrl, '..')) return;
+        if (!(str_starts_with($relUrl, 'uploads/products/') || str_starts_with($relUrl, 'uploads/avatars/')) || str_contains($relUrl, '..')) return;
         $p = APP_ROOT . '/public/' . $relUrl;
         if (is_file($p)) @unlink($p);
     }

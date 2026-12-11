@@ -68,30 +68,28 @@ try {
     @unlink($tmp);
     check('จด VAT → หัวเป็นใบกำกับภาษี/ใบเสร็จรับเงิน', str_contains($out, 'ใบกำกับภาษี / ใบเสร็จรับเงิน'));
     check('ถอด VAT 7% จากราคารวม: 1,000.00 + 70.00', str_contains($out, 'ภาษีมูลค่าเพิ่ม 7%') && str_contains($out, '1,000.00') && str_contains($out, '70.00'));
-
-    echo "เปลี่ยนอีเมล\n";
+    echo "เปลี่ยนอีเมล (รหัส OTP ไปที่อีเมลใหม่)\n";
     $buyer->get('account/email.php');
-    check('หน้าเปลี่ยนอีเมลโหลดได้', $buyer->status === 200 && str_contains($buyer->body, 'อีเมลใหม่') && noPhpErrors($buyer));
+    check('หน้าอีเมลโหลดได้', $buyer->status === 200 && str_contains($buyer->body, 'อีเมลใหม่') && str_contains($buyer->body, 'set-tabs') && noPhpErrors($buyer));
     $newEmail = "new$stamp@example.com";
     $buyer->post('account/email.php', ['email' => $newEmail, 'password' => 'wrong-pass']);
-    check('รหัสผ่านผิด → ไม่ส่งลิงก์', str_contains($buyer->body, 'รหัสผ่านไม่ถูกต้อง') && !$mailTo('verify_email', $newEmail));
+    check('รหัสผ่านผิด → ไม่ส่งรหัส', str_contains($buyer->body, 'รหัสผ่านไม่ถูกต้อง') && test_mail_code($newEmail) === '');
     $buyer->post('account/email.php', ['email' => "other$stamp@example.com", 'password' => 'password123']);
     check('อีเมลที่มีคนใช้แล้ว → ไม่รับ', str_contains($buyer->body, 'อีเมลนี้มีผู้ใช้แล้ว'));
     $buyer->post('account/email.php', ['email' => $newEmail, 'password' => 'password123']);
-    $changeTok = $tokenIn($mailTo('verify_email', $newEmail));
-    check('ส่งลิงก์ไปที่อีเมลใหม่', $buyer->status === 302 && $changeTok !== null);
-    check('ยังไม่กดลิงก์ → อีเมลในบัญชียังเป็นอีเมลเดิม', $pdo->query("SELECT email FROM users WHERE id = $bid")->fetchColumn() === $bEmail);
-    $oldVerifyTok = $tokenIn($mailTo('verify_email', $bEmail));   // ลิงก์ยืนยันตอนสมัคร (อีเมลเดิม)
-    $buyer->get('verify-email.php?token=' . $changeTok);
+    check('ส่งรหัสแล้วไปขั้นกรอกรหัส', $buyer->status === 302);
     $buyer->follow();
-    check('กดลิงก์ → เปลี่ยนอีเมลแล้ว + ถือว่ายืนยันแล้ว', str_contains($buyer->body, 'เปลี่ยนอีเมลเรียบร้อย')
+    $chCode = test_mail_code($newEmail);
+    check('ส่งรหัส 6 หลักไปที่อีเมลใหม่', strlen($chCode) === 6 && str_contains($buyer->body, 'กรอกรหัสจากอีเมลใหม่') && str_contains($buyer->body, $newEmail));
+    check('ยังไม่กรอกรหัส → อีเมลในบัญชียังเป็นอีเมลเดิม', $pdo->query("SELECT email FROM users WHERE id = $bid")->fetchColumn() === $bEmail);
+    $buyer->post('account/email.php', ['action' => 'verify', 'code' => $chCode === '000000' ? '111111' : '000000']);
+    check('รหัสผิด → ไม่เปลี่ยน', str_contains($buyer->body, 'รหัสไม่ถูกต้อง') && $pdo->query("SELECT email FROM users WHERE id = $bid")->fetchColumn() === $bEmail);
+    $buyer->post('account/email.php', ['action' => 'verify', 'code' => $chCode]);
+    $buyer->follow();
+    check('รหัสถูก → เปลี่ยนอีเมลแล้ว + ถือว่ายืนยันแล้ว', str_contains($buyer->body, 'เปลี่ยนอีเมลเป็น')
         && $pdo->query("SELECT email FROM users WHERE id = $bid AND email_verified_at IS NOT NULL")->fetchColumn() === $newEmail);
     $notice = $mailTo('email_changed', $bEmail);
     check('แจ้งอีเมลเดิม (ปิดบังอีเมลใหม่บางส่วน)', $notice && !str_contains($notice['html'], $newEmail) && str_contains($notice['html'], '@example.com'));
-    if ($oldVerifyTok) {
-        $buyer->get('verify-email.php?token=' . $oldVerifyTok);
-        check('ลิงก์ยืนยันอีเมลเดิมใช้ย้อนกลับไม่ได้', $pdo->query("SELECT email FROM users WHERE id = $bid")->fetchColumn() === $newEmail);
-    }
     $l = new Client();
     $l->get('login.php');
     $l->post('login.php', ['email' => $newEmail, 'password' => 'password123']);
@@ -105,10 +103,11 @@ try {
     $un->get('login.php');
     $un->post('login.php', ['email' => $uname, 'password' => 'password123']);
     $un->get('account/email.php');
-    check('บัญชีชื่อผู้ใช้เห็นหน้า "เพิ่มอีเมล"', str_contains($un->body, 'เพิ่มอีเมล') && str_contains($un->body, 'กู้รหัสผ่านและรับการแจ้งเตือนไม่ได้'));
+    check('บัญชีชื่อผู้ใช้เห็นหน้า "เพิ่มอีเมล"', str_contains($un->body, 'เพิ่มอีเมล') && str_contains($un->body, 'กู้รหัสผ่าน/รับแจ้งเตือนไม่ได้'));
     $addEmail = "added$stamp@example.com";
     $un->post('account/email.php', ['email' => $addEmail, 'password' => 'password123']);
-    $un->get('verify-email.php?token=' . $tokenIn($mailTo('verify_email', $addEmail)));
+    $un->follow();
+    $un->post('account/email.php', ['action' => 'verify', 'code' => test_mail_code($addEmail)]);
     check('เพิ่มอีเมลสำเร็จ', $pdo->query("SELECT email FROM users WHERE id = $unId")->fetchColumn() === $addEmail);
     $l2 = new Client();
     $l2->get('login.php');

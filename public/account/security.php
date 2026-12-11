@@ -59,90 +59,100 @@ if (is_post()) {
 $sent = isset($_SESSION['otp'][$purpose]);
 $wait = TwoFactor::resendWait($purpose);
 $err = fn(string $k) => isset($errors[$k]) ? '<em class="error">' . e($errors[$k]) . '</em>' : '';
-$sendBtn = fn(string $label) => '<button class="btn btn-ghost" name="action" value="send" form="otp-send"' . ($wait ? ' disabled' : '') . '>' . e($label) . ($wait ? " ({$wait} วิ)" : '') . '</button>';
+$sendBtn = fn(string $label, string $cls = 'btn btn-ghost') => '<button class="' . $cls . '" name="action" value="send" form="otp-send"' . ($wait ? ' disabled' : '') . '>' . e($label) . ($wait ? " ({$wait} วิ)" : '') . '</button>';
 
 $pageTitle = 'ยืนยันตัวตน 2 ขั้น';
 $activeNav = 'account';
 require APP_ROOT . '/src/views/layout_top.php';
+$setTitle = 'ยืนยันตัวตน 2 ขั้น';
+$setLead = 'เข้าสู่ระบบจากเครื่องใหม่ต้องกรอกรหัส 6 หลักจากอีเมลด้วย — รหัสผ่านรั่วก็ยังเข้าบัญชีไม่ได้ เครื่องที่กรอกรหัสแล้วจดจำไว้ ' . TwoFactor::TRUST_DAYS . ' วัน';
+require APP_ROOT . '/src/views/settings_head.php';
+$masked = $hasEmail ? TwoFactor::maskEmail($me['email']) : '';
+$shield = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>';
 ?>
-<section class="page-hero"><div class="container">
-  <h1>ยืนยันตัวตน 2 ขั้น</h1>
-  <p>นอกจากรหัสผ่าน เมื่อเข้าสู่ระบบจากเครื่องใหม่ต้องกรอกรหัส 6 หลักที่เราส่งไปทางอีเมลด้วย ถ้ารหัสผ่านรั่ว คนอื่นก็ยังเข้าบัญชีไม่ได้ — เครื่องที่กรอกรหัสแล้วจะจดจำไว้ <?= TwoFactor::TRUST_DAYS ?> วัน</p>
-</div></section>
-<div class="container narrow-lg">
-  <?php if (isset($errors['form'])): ?><div class="alert alert-error"><?= e($errors['form']) ?></div><?php endif; ?>
-  <?php if ($notice): ?><div class="alert alert-success"><?= e($notice) ?></div><?php endif; ?>
+<?php if (isset($errors['form'])): ?><div class="alert alert-error"><?= e($errors['form']) ?></div><?php endif; ?>
+<?php if ($notice): ?><div class="alert alert-success"><?= e($notice) ?></div><?php endif; ?>
 
+<section class="card set-card set-2fa">
   <?php if ($required): ?>
-    <div class="card">
-      <h2 class="card-title">สถานะ: <span class="badge live">เปิดอยู่เสมอ</span></h2>
-      <p>บัญชีแอดมินต้องกรอกรหัส 6 หลักที่ส่งไปที่ <strong><?= e($hasEmail ? TwoFactor::maskEmail($me['email']) : '-') ?></strong> เมื่อเข้าสู่ระบบจากเครื่องใหม่ ปิดไม่ได้</p>
-      <?php if (!$hasEmail): ?><div class="alert alert-error">บัญชีนี้ยังไม่มีอีเมล จะเข้าสู่ระบบครั้งหน้าไม่ได้ — <a href="<?= e(url('account/email.php')) ?>">เพิ่มอีเมลตอนนี้</a></div><?php endif; ?>
+    <div class="set-status-row">
+      <span class="set-ico is-ok" aria-hidden="true"><?= $shield ?><path d="M9 12l2 2 4-4"/></svg></span>
+      <div class="set-status-main"><strong>เปิดอยู่เสมอ</strong><span class="muted small">บัญชีทีมงาน/แอดมินปิดไม่ได้ — รหัสส่งไปที่ <?= e($masked ?: '-') ?></span></div>
     </div>
+    <?php if (!$hasEmail): ?><div class="alert alert-error">บัญชีนี้ยังไม่มีอีเมล จะเข้าสู่ระบบครั้งหน้าไม่ได้ — <a href="<?= e(url('account/email.php')) ?>">เพิ่มอีเมลตอนนี้</a></div><?php endif; ?>
 
   <?php elseif (!$hasEmail): ?>
-    <div class="card">
-      <h2 class="card-title">ต้องมีอีเมลก่อน</h2>
-      <p>บัญชีนี้สมัครด้วยชื่อผู้ใช้ จึงยังไม่มีอีเมลให้ส่งรหัส</p>
+    <div class="set-status-row">
+      <span class="set-ico is-warn" aria-hidden="true"><?= $shield ?></svg></span>
+      <div class="set-status-main"><strong>ต้องมีอีเมลก่อน</strong><span class="muted small">บัญชีนี้สมัครด้วยชื่อผู้ใช้ จึงยังไม่มีอีเมลให้ส่งรหัส</span></div>
       <a class="btn btn-primary" href="<?= e(url('account/email.php')) ?>">เพิ่มอีเมล</a>
     </div>
 
   <?php elseif ($enabled): ?>
-    <div class="card">
-      <h2 class="card-title">สถานะ: <span class="badge live">เปิดอยู่</span></h2>
-      <p>เปิดใช้เมื่อ <?= e(thai_date($me['totp_enabled_at'])) ?> — รหัสจะส่งไปที่ <strong><?= e(TwoFactor::maskEmail($me['email'])) ?></strong></p>
-      <p class="muted small">เปลี่ยนอีเมลได้ที่ <a href="<?= e(url('account/email.php')) ?>">เปลี่ยนอีเมล</a> รหัสครั้งถัดไปจะส่งไปที่อีเมลใหม่</p>
+    <div class="set-status-row">
+      <span class="set-ico is-ok" aria-hidden="true"><?= $shield ?><path d="M9 12l2 2 4-4"/></svg></span>
+      <div class="set-status-main"><strong>เปิดอยู่</strong><span class="muted small">ตั้งแต่ <?= e(thai_date($me['totp_enabled_at'])) ?> · รหัสส่งไปที่ <?= e($masked) ?> (<a href="<?= e(url('account/email.php')) ?>">เปลี่ยนอีเมล</a>)</span></div>
     </div>
-    <div class="card danger-zone">
-      <h2 class="card-title">ปิดยืนยันตัวตน 2 ขั้น</h2>
-      <form method="post" novalidate>
+    <details class="set-danger"<?= $errors || $sent ? ' open' : '' ?>>
+      <summary>ปิดยืนยันตัวตน 2 ขั้น</summary>
+      <p class="small muted">ต้องใช้รหัสผ่าน และรหัส 6 หลักที่ส่งไปที่ <?= e($masked) ?></p>
+      <?= TwoFactor::devNotice('disable') ?>
+      <form method="post" novalidate data-ajax>
         <?= csrf_field() ?>
         <input type="text" name="username" value="<?= e(Auth::loginName($me['email'])) ?>" autocomplete="username" hidden>
-        <label class="field"><span>รหัสผ่าน</span>
-          <input type="password" name="password" autocomplete="current-password"><?= $err('password') ?></label>
-        <label class="field"><span>รหัส 6 หลักจากอีเมล</span>
-          <span class="otp-row"><input type="text" name="code" inputmode="numeric" maxlength="7" autocomplete="one-time-code" class="otp-input" placeholder="123456"><?= $sendBtn($sent ? 'ส่งรหัสใหม่' : 'ส่งรหัส') ?></span><?= $err('code') ?></label>
-        <button class="btn btn-danger" name="action" value="disable">ปิดยืนยันตัวตน 2 ขั้น</button>
+        <div class="set-inline">
+          <label class="field"><span>รหัสผ่าน</span><input type="password" name="password" autocomplete="current-password"><?= $err('password') ?></label>
+          <label class="field"><span>รหัส 6 หลักจากอีเมล</span>
+            <span class="otp-row"><input type="text" name="code" inputmode="numeric" maxlength="7" autocomplete="one-time-code" class="otp-input" placeholder="123456"><?= $sendBtn($sent ? 'ส่งรหัสใหม่' : 'ส่งรหัส') ?></span><?= $err('code') ?></label>
+        </div>
+        <button class="btn btn-danger" name="action" value="disable" data-confirm="ปิดยืนยันตัวตน 2 ขั้น? บัญชีจะเหลือแค่รหัสผ่านป้องกัน" data-confirm-title="ปิดยืนยันตัวตน 2 ขั้น" data-confirm-ok="ปิด">ปิดยืนยันตัวตน 2 ขั้น</button>
       </form>
-    </div>
+    </details>
 
   <?php else: ?>
-    <div class="card">
-      <h2 class="card-title">เปิดใช้งาน</h2>
-      <ol class="steps-list">
-        <li>กด <strong>ส่งรหัส</strong> เราจะส่งรหัส 6 หลักไปที่ <strong><?= e(TwoFactor::maskEmail($me['email'])) ?></strong></li>
-        <li>กรอกรหัสจากอีเมล แล้วกด <strong>เปิดยืนยันตัวตน 2 ขั้น</strong></li>
-      </ol>
-      <form method="post" novalidate>
-        <?= csrf_field() ?>
-        <label class="field"><span>รหัส 6 หลักจากอีเมล</span>
-          <span class="otp-row"><input type="text" name="code" inputmode="numeric" maxlength="7" autocomplete="one-time-code" class="otp-input" placeholder="123456"><?= $sendBtn($sent ? 'ส่งรหัสใหม่' : 'ส่งรหัส') ?></span><?= $err('code') ?></label>
-        <button class="btn btn-primary" name="action" value="enable">เปิดยืนยันตัวตน 2 ขั้น</button>
-      </form>
-      <p class="muted small">ไม่ได้รับอีเมล? ดูในโฟลเดอร์ Junk / สแปม รหัสใช้ได้ <?= intdiv(TwoFactor::CODE_TTL, 60) ?> นาที</p>
+    <div class="set-status-row">
+      <span class="set-ico is-warn" aria-hidden="true"><?= $shield ?></svg></span>
+      <div class="set-status-main"><strong>ปิดอยู่</strong><span class="muted small">รหัสจะส่งไปที่ <?= e($masked) ?></span></div>
+      <?php if (!$sent): ?><?= $sendBtn('เปิดใช้งาน', 'btn btn-primary') ?><?php endif; ?>
     </div>
+    <?php if ($sent): ?>
+      <div class="set-otp-step">
+        <p class="small">ส่งรหัสไปที่ <strong><?= e($masked) ?></strong> แล้ว กรอกรหัสเพื่อเปิดใช้งาน (รหัสใช้ได้ <?= intdiv(TwoFactor::CODE_TTL, 60) ?> นาที ไม่ได้รับดูในโฟลเดอร์ Junk / สแปม)</p>
+        <?= TwoFactor::devNotice('enable') ?>
+        <form method="post" novalidate class="set-inline-form" data-ajax>
+          <?= csrf_field() ?>
+          <label class="sr-only" for="otp-enable">รหัส 6 หลัก</label>
+          <input type="text" id="otp-enable" name="code" inputmode="numeric" maxlength="7" autocomplete="one-time-code" class="otp-input" placeholder="123456" autofocus>
+          <button class="btn btn-primary" name="action" value="enable">ยืนยันรหัส</button>
+          <?= $sendBtn('ส่งรหัสใหม่', 'linklike small') ?>
+        </form>
+        <?= $err('code') ?>
+      </div>
+    <?php endif; ?>
   <?php endif; ?>
+</section>
 
-  <?php if ($required || $enabled): $devices = TwoFactor::devices($uid); $curSel = TwoFactor::currentSelector(); ?>
-    <div class="card trusted-devices">
-      <h2 class="card-title">เครื่องที่จดจำไว้</h2>
-      <p class="muted small">เครื่องเหล่านี้เข้าสู่ระบบได้ด้วยรหัสผ่านอย่างเดียว (จนครบ <?= TwoFactor::TRUST_DAYS ?> วันนับจากวันที่จดจำ) — เปลี่ยนรหัสผ่านแล้วทุกเครื่องต้องกรอกรหัสใหม่</p>
-      <?php if (!$devices): ?><p class="ov-empty">ยังไม่มีเครื่องที่จดจำไว้</p><?php endif; ?>
-      <?php foreach ($devices as $dv): $isCur = $dv['selector'] === $curSel; ?>
-        <div class="device-row">
-          <span class="device-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span>
-          <span class="device-main"><strong><?= e($dv['label']) ?><?= $isCur ? ' <span class="badge live">เครื่องนี้</span>' : '' ?></strong>
-            <span>ใช้ล่าสุด <?= e(thai_date($dv['last_used_at'])) ?> · IP <?= e($dv['ip']) ?> · หมดอายุ <?= e(thai_date($dv['expires_at'])) ?></span></span>
-          <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $dv['id'] ?>">
-            <button class="btn btn-ghost" name="action" value="forget" data-confirm="นำ <?= e($dv['label']) ?> ออก? ครั้งหน้าเครื่องนั้นต้องกรอกรหัสจากอีเมล" data-confirm-title="นำเครื่องออก" data-confirm-ok="นำออก">นำออก</button></form>
-        </div>
-      <?php endforeach; ?>
+<?php if ($required || $enabled): $devices = TwoFactor::devices($uid); $curSel = TwoFactor::currentSelector(); ?>
+  <section class="card set-card trusted-devices">
+    <div class="set-card-head">
+      <h2 class="set-card-title">เครื่องที่จดจำไว้</h2>
       <?php if (count($devices) > 1): ?>
-        <form method="post" class="device-all"><?= csrf_field() ?><button class="linklike" name="action" value="forget_all" data-confirm="นำเครื่องที่จดจำไว้ออกทั้งหมด? ทุกเครื่องรวมเครื่องนี้ต้องกรอกรหัสจากอีเมลครั้งหน้า" data-confirm-title="นำออกทั้งหมด" data-confirm-ok="นำออกทั้งหมด">นำออกทั้งหมด</button></form>
+        <form method="post" data-ajax><?= csrf_field() ?><button class="linklike small set-danger-link" name="action" value="forget_all" data-confirm="ลืมเครื่องที่จดจำไว้ทั้งหมด? ทุกเครื่องรวมเครื่องนี้ต้องกรอกรหัสจากอีเมลครั้งหน้า" data-confirm-title="ลืมทุกเครื่อง" data-confirm-ok="ลืมทุกเครื่อง">ลืมทุกเครื่อง</button></form>
       <?php endif; ?>
     </div>
-  <?php endif; ?>
-  <?php /* ปุ่มส่งรหัสอยู่ในฟอร์มแยก: กด Enter ในช่องรหัสจะไม่ไปกดปุ่มส่งรหัส */ ?>
-  <form method="post" id="otp-send" hidden><?= csrf_field() ?></form>
-</div>
+    <?php if (!$devices): ?><p class="ov-empty">ยังไม่มีเครื่องที่จดจำไว้</p><?php endif; ?>
+    <?php foreach ($devices as $dv): $isCur = $dv['selector'] === $curSel; $isPhone = (bool) preg_match('/iPhone|Android|มือถือ/u', (string) $dv['label']); ?>
+      <div class="device-row">
+        <span class="device-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><?= $isPhone ? '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>' : '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>' ?></svg></span>
+        <span class="device-main"><strong><?= e($dv['label']) ?><?= $isCur ? ' <span class="set-pill is-gold">เครื่องนี้</span>' : '' ?></strong>
+          <span>ใช้ล่าสุด <?= e(thai_date($dv['last_used_at'])) ?> · หมดอายุ <?= e(thai_date($dv['expires_at'])) ?></span></span>
+        <form method="post" data-ajax><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $dv['id'] ?>">
+          <button class="btn btn-ghost btn-sm" name="action" value="forget" data-confirm="ลืม <?= e($dv['label']) ?>? ครั้งหน้าเครื่องนั้นต้องกรอกรหัสจากอีเมล" data-confirm-title="ลืมเครื่องนี้" data-confirm-ok="ลืมเครื่อง">ลืมเครื่องนี้</button></form>
+      </div>
+    <?php endforeach; ?>
+    <p class="muted small">จำเครื่องละ <?= TwoFactor::TRUST_DAYS ?> วัน · เปลี่ยนรหัสผ่านแล้วลืมเครื่องอื่นอัตโนมัติ</p>
+  </section>
+<?php endif; ?>
+<?php /* ปุ่มส่งรหัสอยู่ในฟอร์มแยก: กด Enter ในช่องรหัสจะไม่ไปกดปุ่มส่งรหัส */ ?>
+<form method="post" id="otp-send" hidden data-ajax><?= csrf_field() ?></form>
 <?php require APP_ROOT . '/src/views/layout_bottom.php'; ?>

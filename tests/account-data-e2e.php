@@ -67,6 +67,62 @@ try {
     check('ดาวน์โหลด JSON ได้ + ไม่มีรหัสผ่าน', $u->status === 200 && str_contains((string) $u->header('Content-Disposition'), 'attachment')
         && ($data['account']['email'] ?? '') === $email && !str_contains($u->body, 'password_hash'));
 
+    echo "โปรไฟล์: รูป ชื่อ เบอร์โทร\n";
+    $telN = '08' . substr((string) $stamp, -8);   // 0812345678 แบบไม่ซ้ำต่อรอบทดสอบ
+    $tel = substr($telN, 0, 3) . ' ' . substr($telN, 3, 3) . ' ' . substr($telN, 6);
+    $u->get('account/name.php');
+    check('หน้าโปรไฟล์โหลดได้ + ปุ่มอัปโหลดรูป', $u->status === 200 && noPhpErrors($u) && str_contains($u->body, 'name="avatar"') && str_contains($u->body, 'ตัวอย่างที่คนอื่นจะเห็น'));
+    $u->post('account/name.php', ['display_name' => 'ทดสอบยืนยัน', 'phone' => 'abc']);
+    check('เบอร์โทรผิดรูปแบบ → ไม่รับ', $u->status === 200 && str_contains($u->body, 'เบอร์โทรไม่ถูกต้อง'));
+    $png = tempnam(sys_get_temp_dir(), 'av') . '.png';
+    $im = imagecreatetruecolor(400, 300);
+    imagefill($im, 0, 0, imagecolorallocate($im, 184, 142, 47));
+    imagepng($im, $png);
+    imagedestroy($im);
+    $u->get('account/name.php');
+    $u->postMultipart('account/name.php', ['display_name' => '  ชื่อ   ใหม่ ', 'phone' => $tel], ['avatar' => [$png, 'me.png']]);
+    @unlink($png);
+    $prof = $pdo->query("SELECT display_name, phone, avatar_url FROM users WHERE id = $uid")->fetch();
+    $avFile = APP_ROOT . '/public/' . (string) $prof['avatar_url'];
+    $avInfo = $prof['avatar_url'] ? @getimagesize($avFile) : false;
+    check('บันทึกชื่อ (ตัดช่องว่าง) + เบอร์โทร', $u->status === 302 && $prof['display_name'] === 'ชื่อ ใหม่' && $prof['phone'] === $tel);
+    check('อัปโหลดรูป → ครอปเป็น 256×256 WEBP', $avInfo && $avInfo[0] === 256 && $avInfo[1] === 256 && $avInfo[2] === IMAGETYPE_WEBP && str_starts_with((string) $prof['avatar_url'], 'uploads/avatars/'));
+    $u->get('account/');
+    check('รูปแสดงในหน้าบัญชีและเมนูข้าง', substr_count($u->body, (string) $prof['avatar_url']) >= 2);
+    $fake = tempnam(sys_get_temp_dir(), 'av');
+    file_put_contents($fake, '<?php echo 1;');
+    $u->get('account/name.php');
+    $u->postMultipart('account/name.php', ['display_name' => 'ชื่อ ใหม่'], ['avatar' => [$fake, 'x.png']]);
+    @unlink($fake);
+    check('ไฟล์ที่ไม่ใช่รูป → ไม่รับ', $u->status === 200 && str_contains($u->body, 'รองรับเฉพาะรูป'));
+    $u->get('account/name.php');
+    $u->post('account/name.php', ['action' => 'remove_avatar']);
+    check('ลบรูป → ลบไฟล์ด้วย', $pdo->query("SELECT avatar_url FROM users WHERE id = $uid")->fetchColumn() === null && !is_file($avFile));
+
+    echo "เข้าสู่ระบบด้วยเบอร์โทร\n";
+    check('เก็บเบอร์มาตรฐานไว้เข้าสู่ระบบ', $pdo->query("SELECT phone_login FROM users WHERE id = $uid")->fetchColumn() === $telN);
+    foreach (['+66 ' . substr($telN, 1), str_replace(' ', '-', $tel), $telN] as $form) {
+        $pc = new Client();
+        $pc->get('login.php');
+        $pc->post('login.php', ['email' => $form, 'password' => 'password123']);
+        check("เข้าสู่ระบบด้วยเบอร์รูปแบบ $form ได้", $pc->status === 302 && !str_contains((string) $pc->location, 'login'), (string) $pc->location);
+    }
+    $pc = new Client();
+    $pc->get('login.php');
+    $pc->post('login.php', ['email' => $telN, 'password' => 'wrong-pass1']);
+    check('เบอร์ถูกแต่รหัสผิด → เข้าไม่ได้', $pc->status === 200 && str_contains($pc->body, 'ไม่ถูกต้อง'));
+    $other = new Client();
+    $oid = $register($other, "tel$stamp@example.com", 'เบอร์ซ้ำ');
+    $other->get('account/name.php');
+    $other->post('account/name.php', ['display_name' => 'เบอร์ซ้ำ', 'phone' => '+66' . substr($telN, 1)]);
+    check('เบอร์ที่บัญชีอื่นใช้แล้ว → ไม่รับ', $other->status === 200 && str_contains($other->body, 'บัญชีอื่นแล้ว'));
+    $fp = new Client();
+    $fp->get('forgot-password.php');
+    $resetMark = (int) $pdo->query('SELECT COALESCE(MAX(id), 0) FROM email_outbox')->fetchColumn();
+    $fp->post('forgot-password.php', ['email' => $tel]);
+    check('ลืมรหัสผ่านด้วยเบอร์ → ส่งลิงก์ไปที่อีเมลของบัญชี', str_contains($fp->body, 'อีเมลของบัญชี')
+        && (bool) $pdo->query("SELECT 1 FROM email_outbox WHERE id > $resetMark AND template = 'password_reset' AND to_email = " . $pdo->quote($email))->fetchColumn());
+
     echo "ลบบัญชี: กันกรณียังมีรายได้ค้าง\n";
     $seller = new Client();
     $sEmail = "delseller$stamp@example.com";
@@ -83,7 +139,7 @@ try {
     $pdo->prepare('INSERT INTO order_items (order_id, product_id, seller_id, price_satang, commission_satang, seller_net_satang) VALUES (?, ?, ?, 10000, 2000, 8000)')
         ->execute([$oid, $pid, $sid]);
     $seller->get('account/data.php');
-    check('ผู้ขายมีรายได้ยังไม่โอน → ลบไม่ได้', str_contains($seller->body, 'ยังลบบัญชีไม่ได้') && !str_contains($seller->body, 'ลบบัญชีถาวร'));
+    check('ผู้ขายมีรายได้ยังไม่โอน → ลบไม่ได้', str_contains($seller->body, 'ยังลบบัญชีไม่ได้') && !str_contains($seller->body, 'name="confirm"'));
     $seller->post('account/data.php', ['action' => 'delete', 'password' => 'password123', 'confirm' => 'ลบบัญชี']);
     check('ส่งฟอร์มลบตรงๆ ก็ถูกปฏิเสธ', $pdo->query("SELECT deleted_at FROM users WHERE id = $sid")->fetchColumn() === null);
 
@@ -96,7 +152,7 @@ try {
 
     echo "ลบบัญชี\n";
     $seller->get('account/data.php');
-    check('โอนครบแล้ว → แสดงฟอร์มลบ', str_contains($seller->body, 'ลบบัญชีถาวร'));
+    check('โอนครบแล้ว → แสดงฟอร์มลบ', str_contains($seller->body, 'name="confirm"'));
     $seller->post('account/data.php', ['action' => 'delete', 'password' => 'wrong-pass', 'confirm' => 'ลบ']);
     check('รหัสผ่านผิด/คำยืนยันผิด → ไม่ลบ', str_contains($seller->body, 'รหัสผ่านไม่ถูกต้อง') && str_contains($seller->body, 'ให้ตรง')
         && $pdo->query("SELECT deleted_at FROM users WHERE id = $sid")->fetchColumn() === null);

@@ -67,7 +67,8 @@ check('หน้าสมัครมีช่องอีเมล ไม่ม
 $ot->get('register.php?step=code');
 check('เข้าหน้ากรอกรหัสโดยไม่ได้สมัคร → กลับหน้าสมัคร', $ot->status === 302 && str_ends_with((string) $ot->location, 'register.php'), (string) $ot->location);
 $ot->get('register.php');
-$ot->post('register.php', ['display_name' => 'ทดสอบ OTP', 'email' => strtoupper($oEmail), 'password' => 'password123', 'password_confirm' => 'password123', 'accept' => 1]);
+$oTel = '09' . substr((string) $stamp, -8);
+$ot->post('register.php', ['display_name' => 'ทดสอบ OTP', 'email' => strtoupper($oEmail), 'phone' => '+66 ' . substr($oTel, 1), 'password' => 'password123', 'password_confirm' => 'password123', 'accept' => 1]);
 check('ส่งฟอร์มแล้วไปหน้ากรอกรหัส', $ot->status === 302 && str_contains((string) $ot->location, 'register.php?step=code'), (string) $ot->location);
 check('ยังไม่สร้างบัญชีจนกว่าจะกรอกรหัส', $oCount() === 0);
 $ot->follow();
@@ -82,6 +83,7 @@ $ot->post('register.php?step=code', ['code' => substr($oCode, 0, 3) . ' ' . subs
 check('รหัสถูก → สร้างบัญชีและเข้าสู่ระบบ', $ot->status === 302 && str_ends_with((string) $ot->location, 'account/') && $oCount() === 1, (string) $ot->location);
 $oRow = Database::pdo()->query('SELECT * FROM users WHERE email = ' . Database::pdo()->quote($oEmail))->fetch();
 check('บัญชีใหม่ยืนยันอีเมลแล้ว + ยอมรับเงื่อนไข', $oRow && $oRow['email_verified_at'] && $oRow['terms_accepted_at'] && $oRow['role'] === 'buyer');
+check('ใส่เบอร์ตอนสมัคร → ใช้เข้าสู่ระบบได้ (เก็บแบบมาตรฐาน)', $oRow && $oRow['phone_login'] === $oTel);
 $ot->get('account/');
 check('เข้าหน้าบัญชีได้', $ot->status === 200 && str_contains($ot->body, 'ทดสอบ OTP'));
 $ot2 = new Client();

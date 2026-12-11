@@ -58,6 +58,7 @@ require APP_ROOT . '/src/views/layout_top.php';
     <p class="muted">เราส่งรหัส 6 หลักไปที่ <strong><?= e($masked) ?></strong> แล้ว รหัสใช้ได้ <?= intdiv(TwoFactor::CODE_TTL, 60) ?> นาที</p>
     <?php if ($error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endif; ?>
     <?php if ($notice): ?><div class="alert alert-success"><?= e($notice) ?></div><?php endif; ?>
+    <?= TwoFactor::devNotice('login') ?>
     <form method="post">
       <?= csrf_field() ?>
       <label class="field">
