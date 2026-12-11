@@ -47,6 +47,11 @@ $accGroups['ตั้งค่าบัญชี'] = ['name.php' => 'ชื่�
       <strong><?= e($me['display_name']) ?></strong>
     </div>
   </div>
+  <?php
+  $sideCur = 'บัญชีของฉัน'; $sideAlert = 0;
+  foreach ($accGroups as $accLinks) if (isset($accLinks[$accPage])) $sideCur = $accLinks[$accPage];
+  require __DIR__ . '/side_menu_toggle.php';
+  ?>
   <nav class="account-nav" aria-label="เมนูบัญชีของฉัน">
     <?php /* ตัวแปรขึ้นต้น acc ทั้งหมด: ไฟล์นี้ถูก include ในขอบเขตเดียวกับหน้า ห้ามทับตัวแปรของหน้า */ ?>
     <?php foreach ($accGroups as $accGroup => $accLinks): ?>

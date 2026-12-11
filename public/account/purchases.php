@@ -19,7 +19,7 @@ require APP_ROOT . '/src/views/layout_top.php';
   <?php if (!$items): ?>
     <div class="card empty"><p>ยังไม่มีไฟล์</p><a class="btn btn-primary" href="<?= e(url('shop.php')) ?>">ไปที่ร้านไฟล์บัญชี</a></div>
   <?php else: ?>
-    <div class="card table-wrap">
+    <div class="card table-wrap adm-cards">
       <table class="data">
         <thead><tr><th>ไฟล์</th><th>คำสั่งซื้อ</th><th>สิทธิ์การใช้งาน</th><th class="num">ดาวน์โหลดแล้ว</th><th></th></tr></thead>
         <tbody>

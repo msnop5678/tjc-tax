@@ -40,7 +40,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 </form>
 
 <?php if (!$rows): ?><div class="adm-empty"><p>ยังไม่มีบันทึก</p></div><?php else: ?>
-<div class="adm-table table-wrap"><table class="data">
+<div class="adm-table adm-cards table-wrap"><table class="data">
   <thead><tr><th>เวลา</th><th>แอดมิน</th><th>คำสั่ง</th><th>หน้า / รายการ</th><th>รายละเอียด</th><th>IP</th></tr></thead>
   <tbody>
   <?php foreach ($rows as $r): ?>

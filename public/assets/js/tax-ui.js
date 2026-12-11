@@ -108,6 +108,17 @@
     main.dataset.state = state;
     if (prevState && prevState !== state) replay(main, 'tc-bump');
 
+    // แถบสรุปติดล่างจอ (มือถือ)
+    var dock = $('tax-dock');
+    if (dock) {
+      dock.dataset.state = state;
+      $('dock-label').textContent = $('result-label').textContent;
+      $('dock-amount').textContent = '฿' + fmt(Math.abs(r.totalIncome > 0 ? r.balance : 0));
+      $('dock-sub').textContent = r.totalIncome > 0
+        ? 'ขั้นสูงสุด ' + fmt(r.marginalRate, 0) + '% · ภาษีทั้งปี ' + fmt(r.tax)
+        : 'กรอกรายได้เพื่อเริ่มคำนวณ';
+    }
+
     setText($('r-income'), fmt(r.totalIncome));
     $('r-exempt-row').hidden = !(r.exempt > 0);
     setText($('r-exempt'), '− ' + fmt(r.exempt));
@@ -237,4 +248,11 @@
 
   load();
   render(readInput());
+
+  // ซ่อนแถบสรุปล่างจอเมื่อการ์ดผลลัพธ์อยู่ในจอแล้ว
+  if ($('tax-dock') && 'IntersectionObserver' in window) {
+    new IntersectionObserver(function (es) {
+      $('tax-dock').classList.toggle('is-off', es[0].isIntersecting);
+    }).observe($('result-main'));
+  }
 })();

@@ -112,7 +112,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 
 <?php if (!$rows): ?><div class="adm-empty"><p>ไม่พบสินค้า<?= $hasFilter ? ' ตามตัวกรองที่เลือก' : '' ?></p></div><?php else: ?>
 <p class="muted small">พบ <?= number_format($total) ?> รายการ<?= $pages > 1 ? ' · หน้า ' . $page . '/' . $pages : '' ?></p>
-<div class="adm-table table-wrap"><table class="data pf-table">
+<div class="adm-table adm-cards table-wrap"><table class="data pf-table">
   <thead><tr><th>สินค้า</th><th>ผู้ขาย</th><th class="num">ราคา</th><th>สถานะ</th><th class="num">ขายได้</th><th>แก้ไขล่าสุด</th><th></th></tr></thead>
   <tbody><?php foreach ($rows as $p): ?>
     <tr><td><a href="<?= e(url('admin/product.php?id=' . (int) $p['id'])) ?>"><strong><?= e($p['title']) ?></strong></a><div class="muted small">#<?= (int) $p['id'] ?> · <?= e($p['category_name'] ?? '-') ?></div>

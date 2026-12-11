@@ -42,7 +42,7 @@ require APP_ROOT . '/src/views/layout_top.php';
   <?php if (!$products): ?>
     <div class="card empty"><p>ยังไม่มีสินค้า</p><p class="muted small"><?= $isAdmin ? 'ลงขายไฟล์ของเว็บได้เลย สินค้าจะขึ้นในร้านทันที' : 'ไฟล์ Excel ที่คุณใช้ทำงานทุกวันอาจมีคนอยากซื้อ เริ่มจากไฟล์ที่ใช้บ่อยที่สุดก่อน' ?></p></div>
   <?php else: ?>
-    <div class="card table-wrap">
+    <div class="card table-wrap adm-cards">
       <table class="data">
         <thead><tr><th>สินค้า</th><th>ราคา</th><th>สถานะ</th><th class="num">ขายแล้ว</th><th class="num">รายได้สุทธิ</th><th></th></tr></thead>
         <tbody>

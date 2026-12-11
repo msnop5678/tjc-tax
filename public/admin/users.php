@@ -63,7 +63,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 </div>
 
 <?php if (!$rows): ?><div class="adm-empty"><p>ไม่พบผู้ใช้ตามเงื่อนไขนี้</p></div><?php else: ?>
-<div class="adm-table table-wrap"><table class="data">
+<div class="adm-table adm-cards table-wrap"><table class="data">
   <thead><tr><th>ผู้ใช้</th><th>ฝั่ง</th><th>ข้อมูลผู้ให้บริการ</th><th>สำนักงานในทำเนียบ</th><th class="num">สินค้า</th><th class="num">ซื้อแล้ว</th><th>สมัครเมื่อ</th></tr></thead>
   <tbody><?php foreach ($rows as $r): $rs = Auth::side($r); ?>
     <tr>

@@ -29,7 +29,7 @@ require APP_ROOT . '/src/views/layout_top.php';
   <?php if (!$sales): ?>
     <div class="card empty"><p class="muted">ยังไม่มีรายการขาย</p></div>
   <?php else: ?>
-    <div class="card table-wrap">
+    <div class="card table-wrap adm-cards">
       <table class="data">
         <thead><tr><th>วันที่</th><th>คำสั่งซื้อ</th><th>สินค้า</th><th class="num">ราคา</th><th class="num">ค่าธรรมเนียม</th><th class="num">สุทธิ</th></tr></thead>
         <tbody>

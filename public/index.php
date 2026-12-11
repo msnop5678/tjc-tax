@@ -212,7 +212,7 @@ require APP_ROOT . '/src/views/layout_top.php';
     <?php if (!$products): ?>
       <div class="card empty"><p class="muted">ยังไม่มีไฟล์วางขาย</p></div>
     <?php else: ?>
-      <div class="prod-grid prod-grid-4">
+      <div class="prod-grid prod-grid-4 prod-scroll">
         <?php foreach ($products as $p) require APP_ROOT . '/src/views/product_card.php'; ?>
       </div>
       <div class="center"><a class="btn btn-outline" href="<?= e(url('shop.php')) ?>">ดูไฟล์ทั้งหมด</a></div>

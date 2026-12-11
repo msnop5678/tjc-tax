@@ -76,6 +76,14 @@ $admGroups = [
       <span class="muted small"><?= e(str_limit($me['display_name'], 22)) ?></span>
     </div>
   </div>
+  <?php
+  $sideCur = 'เมนูหลังบ้าน'; $sideAlert = 0;
+  foreach ($admGroups as $admLinks) foreach ($admLinks as $admKey => $admL) {
+      if ($admTab === $admKey) $sideCur = $admL[0];
+      if ($admL[3]) $sideAlert += $admL[2];
+  }
+  require __DIR__ . '/side_menu_toggle.php';
+  ?>
   <nav class="account-nav" aria-label="เมนูผู้ดูแลระบบ">
     <?php foreach ($admGroups as $admGroup => $admLinks): ?>
       <div class="acc-nav-group">

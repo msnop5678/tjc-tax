@@ -189,6 +189,15 @@ require APP_ROOT . '/src/views/layout_top.php';
     </div>
   </form>
 
+  <div class="tax-dock" id="tax-dock" data-state="zero" aria-hidden="true">
+    <div class="dock-text">
+      <span class="dock-label" id="dock-label">ภาษีที่ต้องชำระ</span>
+      <strong class="dock-amount" id="dock-amount">฿0</strong>
+      <span class="dock-sub" id="dock-sub">กรอกรายได้เพื่อเริ่มคำนวณ</span>
+    </div>
+    <a href="#result-main" class="dock-btn" tabindex="-1">ดูวิธีคิด</a>
+  </div>
+
   <aside class="calc-result" aria-live="polite">
     <div class="card result-main rv" style="--i:1" id="result-main">
       <div class="result-eyebrow">ผลการคำนวณ</div>

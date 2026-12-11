@@ -323,3 +323,14 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 })();
+
+// ตารางแอดมินแบบการ์ดบนมือถือ: ใส่ชื่อคอลัมน์ให้แต่ละช่อง (CSS แสดงผ่าน td::before)
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('.adm-cards table').forEach(function (t) {
+    var heads = Array.prototype.map.call(t.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
+    t.querySelectorAll('tbody tr').forEach(function (tr) {
+      if (tr.cells.length !== heads.length) return;
+      Array.prototype.forEach.call(tr.cells, function (td, i) { if (heads[i]) td.setAttribute('data-label', heads[i]); });
+    });
+  });
+});

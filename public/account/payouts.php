@@ -48,7 +48,7 @@ require APP_ROOT . '/src/views/layout_top.php';
   <?php if (!$list): ?>
     <div class="card empty"><p class="muted">ยังไม่มีการโอน</p></div>
   <?php else: ?>
-    <div class="card table-wrap"><table class="data">
+    <div class="card table-wrap adm-cards"><table class="data">
       <thead><tr><th>อ้างอิง</th><th>ยอดขายช่วง</th><th class="num">รายการ</th><th class="num">รายได้</th><th class="num">ภาษีหัก</th><th class="num">โอนสุทธิ</th><th>สถานะ</th><th></th></tr></thead>
       <tbody><?php foreach ($list as $p): ?>
         <tr><td class="mono"><?= e(Payouts::ref($p)) ?></td>
