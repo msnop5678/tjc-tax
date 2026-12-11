@@ -137,6 +137,21 @@ function csp_header(array $cfg): string
     return implode('; ', $out);
 }
 
+/** ฟอร์ม data-ajax ใน site.js ส่ง Accept: application/json → ตอบเป็น JSON แทนการ redirect */
+function wants_json(): bool
+{
+    return str_contains((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json');
+}
+
+function json_reply(array $data, int $status = 200): never
+{
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode($data, JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 function is_post(): bool
 {
     return ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';

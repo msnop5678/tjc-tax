@@ -244,7 +244,9 @@ final class Auth
     public static function requirePerm(array $u, string ...$anyOf): void
     {
         if (Team::can($u, ...$anyOf)) return;
-        flash('error', 'คุณไม่มีสิทธิ์ใช้เมนูนี้ (' . implode(' / ', array_map([Team::class, 'label'], $anyOf)) . ') — ติดต่อเจ้าของระบบเพื่อขอสิทธิ์');
+        $msg = 'คุณไม่มีสิทธิ์ใช้เมนูนี้ (' . implode(' / ', array_map([Team::class, 'label'], $anyOf)) . ') — ติดต่อเจ้าของระบบเพื่อขอสิทธิ์';
+        if (wants_json()) json_reply(['ok' => false, 'message' => $msg], 403);
+        flash('error', $msg);
         redirect(url('admin/'));
     }
 }

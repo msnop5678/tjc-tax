@@ -13,10 +13,15 @@ if (is_post()) {
     Auth::requirePerm($me, 'users_manage');
     $uid = (int) input('id');
     $to = input('side_to');
-    $err = Team::setSide($me, $uid, $to);
-    $nm = $pdo->prepare('SELECT display_name FROM users WHERE id = ?');
+    $err = Team::setSide($me, $uid, $to, $suspended);
+    $nm = $pdo->prepare('SELECT display_name, role FROM users WHERE id = ?');
     $nm->execute([$uid]);
-    flash($err ? 'error' : 'success', $err ?? 'เปลี่ยน ' . $nm->fetchColumn() . ' เป็นฝั่ง' . (Auth::SIDES[$to]['label'] ?? '') . ' แล้ว — ส่งอีเมลแจ้งเจ้าตัวแล้ว');
+    $u = $nm->fetch() ?: ['display_name' => '', 'role' => 'buyer'];
+    $msg = $err ?? 'เปลี่ยน ' . $u['display_name'] . ' เป็นฝั่ง' . Auth::SIDES[$to]['label'] . ' แล้ว'
+        . ($suspended ? " และระงับการขายสินค้า $suspended รายการ" : '') . ' — ส่งอีเมลแจ้งเจ้าตัวแล้ว';
+    // ส่งจากหน้าแบบไม่โหลดใหม่ → ตอบ JSON (side = ฝั่งปัจจุบันจริง ใช้คืนค่าตัวเลือกเมื่อไม่สำเร็จ)
+    if (wants_json()) json_reply(['ok' => $err === null, 'message' => $msg, 'side' => Auth::side($u)]);
+    flash($err ? 'error' : 'success', $msg);
     redirect(safe_next(input('back'), 'admin/users.php'));
 }
 
@@ -85,14 +90,14 @@ require APP_ROOT . '/src/views/layout_top.php';
         <div class="muted small"><?= e(Auth::hasEmail($r['email']) ? $r['email'] : 'ชื่อผู้ใช้: ' . Auth::loginName($r['email'])) ?></div></td>
       <td><?php if ($r['deleted_at']): ?><span class="badge">ลบแล้ว <?= e(thai_date($r['deleted_at'])) ?></span>
         <?php elseif ($canManage && (int) $r['id'] !== (int) $me['id'] && ($isOwner || $rs !== 'admin')): ?>
-          <form method="post" class="side-form">
+          <form method="post" class="side-form" data-ajax>
             <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><input type="hidden" name="back" value="<?= e($link(['page' => $page > 1 ? $page : null])) ?>">
-            <select name="side_to" class="side-select role-<?= e($rs) ?>" aria-label="ฝั่งของ <?= e($r['display_name']) ?>">
+            <select name="side_to" class="side-select role-<?= e($rs) ?>" data-current="<?= e($rs) ?>" aria-label="ฝั่งของ <?= e($r['display_name']) ?>">
               <?php foreach (Auth::SIDES as $sk => $sv): if ($sk === 'admin' && !$isOwner) continue; ?>
                 <option value="<?= e($sk) ?>"<?= $sk === $rs ? ' selected' : '' ?>><?= e($sv['label']) ?></option>
               <?php endforeach; ?>
             </select>
-            <button class="btn btn-ghost side-save" data-confirm="เปลี่ยนฝั่งของ <?= e($r['display_name']) ?>? ระบบจะส่งอีเมลแจ้งเจ้าตัว">บันทึก</button>
+            <button class="btn btn-ghost side-save" data-confirm="เปลี่ยนฝั่งของ <?= e($r['display_name']) ?>?<?= $rs === 'accountant' && (int) $r['n_products'] ? ' ถ้าเปลี่ยนเป็นลูกค้า สินค้าที่วางขายอยู่จะถูกระงับการขาย' : '' ?> ระบบจะส่งอีเมลแจ้งเจ้าตัว" data-confirm-title="เปลี่ยนฝั่งผู้ใช้" data-confirm-ok="เปลี่ยนฝั่ง">บันทึก</button>
           </form>
         <?php else: ?><span class="role-chip role-<?= e($rs) ?>"><?= e(Auth::SIDES[$rs]['label']) ?></span><?php if ((int) $r['id'] === (int) $me['id']): ?> <span class="muted small">(คุณ)</span><?php endif; ?><?php endif; ?></td>
       <td><?php if ($r['pv_first'] !== null): ?><?= e($r['pv_title'] . $r['pv_first'] . ' ' . $r['pv_last']) ?><div><span class="work-badge work-<?= e($r['pv_work']) ?>"><?= e(Providers::workLabel($r['pv_work'])) ?></span></div><?php else: ?><span class="muted small">—</span><?php endif; ?></td>

@@ -14,5 +14,8 @@ $preheader = "จาก$from เป็น$to โดย $by";
 <?php $btnUrl = abs_url('admin/'); $btnText = 'ไปหน้าหลังบ้าน'; require __DIR__ . '/_button.php'; ?>
 <?php else: ?>
 <p>คุณยังเข้าสู่ระบบ ซื้อไฟล์ และใช้โปรแกรมคำนวณภาษีได้ตามปกติ</p>
+<?php if (!empty($suspended)): ?>
+<p>สินค้าที่คุณลงขายไว้ <strong><?= (int) $suspended ?> รายการ</strong> ถูกระงับการขายแล้ว ผู้ที่ซื้อไปก่อนหน้านี้ยังดาวน์โหลดได้ตามปกติ</p>
+<?php endif; ?>
 <?php endif; ?>
 <p style="background:#fbece8;color:#b4432f;padding:12px 14px;border-radius:8px;">ถ้าคุณไม่ได้ขอเปลี่ยนแปลงนี้ กรุณาติดต่อเรา</p>

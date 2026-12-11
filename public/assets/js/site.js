@@ -21,7 +21,16 @@ document.addEventListener('click', function (ev) {
   var t = ev.target.closest ? ev.target : null;
   if (!t) return;
   var c = t.closest('[data-confirm]');
-  if (c && !window.confirm(c.dataset.confirm)) { ev.preventDefault(); ev.stopImmediatePropagation(); return; }
+  if (c && !c.disabled) {
+    // กล่องยืนยันตามธีมเว็บ (แทน window.confirm) — ยืนยันแล้วค่อยส่งฟอร์ม/ไปลิงก์ต่อ
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    tjcConfirm(c.dataset.confirm, c.dataset.confirmTitle, c.dataset.confirmOk).then(function (yes) {
+      if (!yes) return;
+      if (c.form) { c.form.requestSubmit ? c.form.requestSubmit(c.type === 'submit' ? c : undefined) : c.form.submit(); }
+      else if (c.href) { window.location.href = c.href; }
+    });
+    return;
+  }
   if (t.closest('[data-print]')) { ev.preventDefault(); window.print(); return; }
   var g = t.closest('[data-gallery]');
   if (g) { var img = document.getElementById(g.dataset.gallery); if (img) img.src = g.dataset.src; }
@@ -333,4 +342,79 @@ document.addEventListener('DOMContentLoaded', function () {
       Array.prototype.forEach.call(tr.cells, function (td, i) { if (heads[i]) td.setAttribute('data-label', heads[i]); });
     });
   });
+});
+// ===== กล่องยืนยัน / แจ้งเตือน ตามธีมเว็บ + ฟอร์มที่ส่งโดยไม่โหลดหน้าใหม่ =====
+function tjcConfirm(message, title, okLabel) {
+  return new Promise(function (resolve) {
+    var d = document.getElementById('tjc-confirm');
+    if (!d) {
+      d = document.createElement('dialog');
+      d.id = 'tjc-confirm';
+      d.className = 'tjc-dialog';
+      d.setAttribute('aria-labelledby', 'tjc-confirm-title');
+      d.innerHTML = '<div class="tjc-dialog-ico" aria-hidden="true">?</div><h2 id="tjc-confirm-title"></h2><p class="tjc-dialog-msg"></p>' +
+        '<div class="tjc-dialog-actions"><button type="button" class="btn btn-ghost" value="no">ยกเลิก</button><button type="button" class="btn btn-primary" value="yes"></button></div>';
+      document.body.appendChild(d);
+      d.addEventListener('click', function (e) {
+        if (e.target === d) d.close('no');   // กดพื้นหลัง = ยกเลิก
+        var b = e.target.closest('button[value]');
+        if (b) d.close(b.value);
+      });
+    }
+    d.querySelector('h2').textContent = title || 'ยืนยันรายการ';
+    d.querySelector('.tjc-dialog-msg').textContent = message || '';
+    d.querySelector('button[value="yes"]').textContent = okLabel || 'ยืนยัน';
+    d.returnValue = '';
+    d.addEventListener('close', function done() { d.removeEventListener('close', done); resolve(d.returnValue === 'yes'); });
+    if (d.showModal) { d.showModal(); d.querySelector('button[value="yes"]').focus(); }
+    else resolve(window.confirm(message));
+  });
+}
+
+function tjcToast(type, message) {
+  var stack = document.getElementById('toast-stack');
+  if (!stack) { stack = document.createElement('div'); stack.id = 'toast-stack'; stack.className = 'toast-stack'; stack.setAttribute('role', 'status'); document.body.appendChild(stack); }
+  var el = document.createElement('div');
+  el.className = 'alert alert-' + type;
+  el.innerHTML = '<span class="alert-msg"></span><button type="button" class="alert-x" aria-label="ปิดการแจ้งเตือน"></button>';
+  el.querySelector('.alert-msg').textContent = message;
+  stack.appendChild(el);
+  tjcAutoHide(el);
+}
+
+function tjcHide(el) { el.classList.add('is-leaving'); setTimeout(function () { el.remove(); }, 250); }
+function tjcAutoHide(el) { if (!el.classList.contains('alert-error')) setTimeout(function () { if (el.isConnected) tjcHide(el); }, 6000); }
+document.querySelectorAll('#toast-stack .alert').forEach(tjcAutoHide);
+document.addEventListener('click', function (e) { var x = e.target.closest && e.target.closest('.alert-x'); if (x) tjcHide(x.closest('.alert')); });
+
+// form[data-ajax]: ส่งแบบ fetch ได้ JSON {ok, message, ...} → แสดงแจ้งเตือน + ส่ง event "ajax:done" ให้หน้านั้นอัปเดตเอง
+document.addEventListener('submit', function (ev) {
+  var f = ev.target;
+  if (!f.matches || !f.matches('form[data-ajax]') || !window.fetch) return;
+  ev.preventDefault();
+  var fd = new FormData(f);
+  var sub = ev.submitter;
+  if (sub && sub.name) fd.append(sub.name, sub.value);
+  var btns = f.querySelectorAll('button');
+  btns.forEach(function (b) { b.disabled = true; });
+  f.classList.add('is-busy');
+  fetch(f.getAttribute('action') || window.location.href, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+    .then(function (r) { return r.text().then(function (t) { try { return JSON.parse(t); } catch (e) { return { ok: false, message: t && t.length < 200 ? t : 'ทำรายการไม่สำเร็จ กรุณารีเฟรชหน้าแล้วลองใหม่' }; } }); })
+    .catch(function () { return { ok: false, message: 'เชื่อมต่อไม่ได้ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่' }; })
+    .then(function (res) {
+      btns.forEach(function (b) { b.disabled = false; });
+      f.classList.remove('is-busy');
+      tjcToast(res.ok ? 'success' : 'error', res.message || (res.ok ? 'บันทึกแล้ว' : 'ทำรายการไม่สำเร็จ'));
+      f.dispatchEvent(new CustomEvent('ajax:done', { bubbles: true, detail: res }));
+    });
+});
+
+// เปลี่ยนฝั่งผู้ใช้ (admin/users.php): อัปเดตสีตัวเลือก หรือคืนค่าเดิมถ้าไม่สำเร็จ
+document.addEventListener('ajax:done', function (ev) {
+  var sel = ev.target.querySelector && ev.target.querySelector('select.side-select');
+  if (!sel) return;
+  var side = ev.detail.side || sel.dataset.current;
+  sel.value = side;
+  sel.dataset.current = side;
+  sel.className = 'side-select role-' + side;
 });

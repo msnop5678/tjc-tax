@@ -24,6 +24,14 @@ final class Client
         return $this->req('POST', $path, http_build_query($data));
     }
 
+    /** POST แบบฟอร์ม data-ajax ของ site.js (Accept: application/json) → body เป็น JSON */
+    public function postJson(string $path, array $data): ?array
+    {
+        $data['_csrf'] = $this->csrf();
+        $this->req('POST', $path, http_build_query($data), ['Accept: application/json']);
+        return json_decode($this->body, true);
+    }
+
     /** POST ข้อมูลดิบ (เช่น JSON ของ webhook) */
     public function postRaw(string $path, string $body): self
     {
@@ -55,13 +63,14 @@ final class Client
         return preg_match('/^' . preg_quote($name, '/') . ':\s*(.+)$/mi', $this->headers, $m) ? trim($m[1]) : null;
     }
 
-    private function req(string $method, string $path, string|array|null $data = null): self
+    private function req(string $method, string $path, string|array|null $data = null, array $headers = []): self
     {
         $ch = curl_init(str_starts_with($path, 'http') ? $path : BASE . ltrim($path, '/'));
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true, CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_COOKIEJAR => $this->jar, CURLOPT_COOKIEFILE => $this->jar,
         ]);
+        if ($headers) curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
         if ($method === 'POST') {
             curl_setopt($ch, CURLOPT_POST, true);
             curl_setopt($ch, CURLOPT_POSTFIELDS, $data);

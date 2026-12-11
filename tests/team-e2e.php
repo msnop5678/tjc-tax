@@ -136,8 +136,29 @@ try {
     $owner->get('admin/users.php')->post('admin/users.php', ['id' => $xid, 'side_to' => 'accountant']);
     $staff->get('admin/users.php')->post('admin/users.php', ['id' => $xid, 'side_to' => 'admin']);
     check('ทีมงานตั้งแอดมินไม่ได้', $roleOf($xid) === 'accountant');
-    $staff->get('admin/users.php')->post('admin/users.php', ['id' => $xid, 'side_to' => 'customer']);
+    // สินค้าของนักบัญชี: วางขาย / ซ่อน / ร่าง → เปลี่ยนเป็นลูกค้าแล้ว 2 ชิ้นแรกถูกระงับ ร่างคงเดิม
+    $prod = [];
+    foreach (['approved', 'hidden', 'draft'] as $i => $stt) {
+        $pdo->prepare('INSERT INTO products (seller_id, title, slug, price_satang, status) VALUES (?, ?, ?, 100, ?)')->execute([$xid, "สินค้าทดสอบ $i", "team-e2e-$stamp-$i", $stt]);
+        $prod[$stt] = (int) $pdo->lastInsertId();
+    }
+    $staff->get('admin/users.php');
+    $res = $staff->postJson('admin/users.php', ['id' => $xid, 'side_to' => 'customer']);
+    check('ส่งแบบไม่โหลดหน้า → ได้ JSON สำเร็จ', ($res['ok'] ?? null) === true && ($res['side'] ?? '') === 'customer' && $staff->status === 200, $staff->body);
     check('ทีมงานสลับนักบัญชี → ลูกค้าได้', $roleOf($xid) === 'buyer');
+    check('ข้อความบอกจำนวนสินค้าที่ระงับ', str_contains((string) ($res['message'] ?? ''), 'ระงับการขายสินค้า 2 รายการ'));
+    $stOf = fn(int $id) => $pdo->query("SELECT status FROM products WHERE id = $id")->fetchColumn();
+    check('สินค้าวางขาย + ซ่อน ถูกระงับ, ร่างคงเดิม', $stOf($prod['approved']) === 'suspended' && $stOf($prod['hidden']) === 'suspended' && $stOf($prod['draft']) === 'draft');
+    check('ประวัติสินค้าบันทึกเหตุผล', (int) $pdo->query("SELECT COUNT(*) FROM product_events WHERE product_id = {$prod['approved']} AND action = 'suspend' AND note LIKE '%ฝั่งลูกค้า%'")->fetchColumn() === 1);
+    $res = $staff->get('admin/users.php')->postJson('admin/users.php', ['id' => $xid, 'side_to' => 'admin']);
+    check('JSON ไม่สำเร็จ + คืนฝั่งเดิม', ($res['ok'] ?? null) === false && ($res['side'] ?? '') === 'customer' && str_contains((string) $res['message'], 'เจ้าของระบบ'));
+    $pdo->exec("UPDATE admin_team SET perms = 'users_view' WHERE user_id = $sid");
+    $staff->get('admin/');
+    $res = $staff->postJson('admin/users.php', ['id' => $xid, 'side_to' => 'accountant']);
+    check('ไม่มีสิทธิ์ → JSON 403', $staff->status === 403 && ($res['ok'] ?? null) === false && $roleOf($xid) === 'buyer');
+    $staff->get('admin/');
+    check('แจ้งเตือนเป็นป๊อปอัปตามธีม', str_contains($staff->body, 'id="toast-stack"'));
+    $pdo->exec('DELETE FROM products WHERE id IN (' . implode(',', $prod) . ')');
     $pdo->exec("DELETE FROM admin_team WHERE user_id = $sid");
     check('ต้องเหลือแอดมินอย่างน้อย 1 คน', Team::setSide(['id' => 0, 'role' => 'admin', 'display_name' => 'x'], $oid, 'customer') === null
         ? (int) $pdo->query("SELECT COUNT(*) FROM users WHERE role = 'admin' AND deleted_at IS NULL")->fetchColumn() >= 1 : true);

@@ -103,6 +103,9 @@ $accountLayout = $sideNav !== null;
       <button class="btn btn-ghost btn-sm">ส่งลิงก์ใหม่</button></form>
   </div></div>
 <?php endif; ?>
+<?php // แจ้งเตือนแบบป๊อปอัปมุมจอ (site.js ปิดเองหลังไม่กี่วินาที — ข้อผิดพลาดค้างไว้จนกดปิด) ?>
+<div class="toast-stack" id="toast-stack" role="status" aria-live="polite">
 <?php foreach (take_flash() as $f): ?>
-  <div class="container"><div class="alert alert-<?= e($f['type']) ?>"><?= e($f['message']) ?></div></div>
+  <div class="alert alert-<?= e($f['type']) ?>"><span class="alert-msg"><?= e($f['message']) ?></span><button type="button" class="alert-x" aria-label="ปิดการแจ้งเตือน"></button></div>
 <?php endforeach; ?>
+</div>

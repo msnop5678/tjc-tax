@@ -203,8 +203,9 @@ final class Team
      *  - ต้องมีสิทธิ์ users_manage / ตั้งหรือถอดแอดมิน = เจ้าของระบบเท่านั้น
      *  - เปลี่ยนของตัวเองไม่ได้ / ต้องเหลือแอดมินอย่างน้อย 1 คน / แอดมินต้องมีอีเมลจริง (รับรหัส 2 ขั้น)
      */
-    public static function setSide(array $actor, int $userId, string $side): ?string
+    public static function setSide(array $actor, int $userId, string $side, ?int &$suspended = null): ?string
     {
+        $suspended = 0;
         if (!isset(self::SIDE_ROLES[$side])) return 'ฝั่งไม่ถูกต้อง';
         if (!self::can($actor, 'users_manage')) return 'คุณไม่มีสิทธิ์เปลี่ยนฝั่งผู้ใช้';
         $pdo = Database::pdo();
@@ -222,11 +223,20 @@ final class Team
         }
         $pdo->prepare('UPDATE users SET role = ? WHERE id = ?')->execute([self::SIDE_ROLES[$side], $userId]);
         if ($side === 'admin') $pdo->prepare('DELETE FROM admin_team WHERE user_id = ?')->execute([$userId]);   // แอดมินมีทุกสิทธิ์อยู่แล้ว
+        // เปลี่ยนเป็นลูกค้า → ระงับสินค้าที่วางขาย/ซ่อน/รอตรวจ ทั้งหมด (ผู้ขายเปิดเองไม่ได้ ผู้ดูแลกด "เปิดขายอีกครั้ง" ได้ที่หน้าสินค้า)
+        if ($side === 'customer') {
+            $reason = 'บัญชีผู้ขายถูกเปลี่ยนเป็นฝั่งลูกค้า';
+            $ids = $pdo->prepare("SELECT id FROM products WHERE seller_id = ? AND status IN ('approved', 'hidden', 'pending')");
+            $ids->execute([$userId]);
+            foreach ($ids->fetchAll(PDO::FETCH_COLUMN) as $pid) {
+                if (Shop::adminModerate((int) $pid, (int) $actor['id'], 'suspend', $reason) === null) $suspended++;
+            }
+        }
         AdminLog::record((int) $actor['id'], 'admin/users.php', 'set_side', (string) $userId,
-            $u['display_name'] . ': ' . Auth::SIDES[$from]['label'] . ' → ' . Auth::SIDES[$side]['label']);
+            $u['display_name'] . ': ' . Auth::SIDES[$from]['label'] . ' → ' . Auth::SIDES[$side]['label'] . ($suspended ? " (ระงับสินค้า $suspended รายการ)" : ''));
         if (Auth::hasEmail($u['email'])) {
             Mail::queue($u['email'], $u['display_name'], 'side_changed', [
-                'from' => Auth::SIDES[$from]['label'], 'to' => Auth::SIDES[$side]['label'], 'side' => $side,
+                'from' => Auth::SIDES[$from]['label'], 'to' => Auth::SIDES[$side]['label'], 'side' => $side, 'suspended' => $suspended,
                 'by' => $actor['display_name'], 'changedAt' => thai_date(date('Y-m-d')) . ' ' . date('H:i') . ' น.',
             ]);
         }
