@@ -73,12 +73,27 @@ $pageTitle = 'ผู้ดูแลระบบ';
 $activeNav = 'admin';
 require APP_ROOT . '/src/views/layout_top.php';
 ?>
-<section class="page-hero admin-hero<?= $tab === 'overview' ? ' admin-hero-sm' : '' ?>">
+<?php if ($tab === 'overview'): ?>
+<section class="adm-welcome">
+  <span class="adm-welcome-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+  <div class="adm-welcome-text">
+    <span class="adm-welcome-eyebrow">หลังบ้าน · <?= e(thai_date(date('Y-m-d'))) ?></span>
+    <h1>สวัสดี <?= e($me['display_name']) ?></h1>
+    <p>ตรวจสินค้า ยืนยันตัวตนผู้ขายและสำนักงาน ดูแลคำสั่งซื้อและอีเมลของเว็บไซต์</p>
+  </div>
+  <div class="adm-welcome-actions">
+    <a class="btn btn-primary" href="?tab=products">ตรวจสินค้า</a>
+    <a class="btn btn-ghost" href="<?= e(url('admin/users.php')) ?>">ผู้ใช้ทั้งหมด</a>
+  </div>
+</section>
+<?php else: ?>
+<section class="page-hero admin-hero">
   <div class="container">
     <h1>ผู้ดูแลระบบ</h1>
     <p>สวัสดี <?= e($me['display_name']) ?> · ตรวจสินค้า ยืนยันตัวตนผู้ขายและสำนักงาน ดูแลคำสั่งซื้อและอีเมลของเว็บไซต์</p>
   </div>
 </section>
+<?php endif; ?>
 <div class="container">
   <?php if ($tab !== 'overview'): ?>
   <div class="dash-stats">
@@ -115,61 +130,82 @@ require APP_ROOT . '/src/views/layout_top.php';
       $recentOrders = $pdo->query('SELECT o.order_no, o.total_satang, o.status, o.created_at, u.id uid, u.display_name FROM orders o JOIN users u ON u.id = o.buyer_id ORDER BY o.id DESC LIMIT 8')->fetchAll();
       $recentLeads = $pdo->query('SELECT l.name, l.source, l.status, l.created_at, a.office_name, a.user_id FROM leads l JOIN accountant_profiles a ON a.id = l.accountant_id ORDER BY l.id DESC LIMIT 8')->fetchAll();
       $n = fn($v) => number_format((int) $v); ?>
+    <?php
+    // งานที่ต้องทำ: ดึงตัวเลขเดียวกับเมนูด้านข้าง (admin_nav.php คำนวณไว้แล้วใน $admCounts)
+    $todo = [
+        ['products', 'สินค้ารอตรวจ', '?tab=products', (int) $admCounts['products']],
+        ['sellers', 'บัญชีรับเงินรอยืนยัน', '?tab=sellers', (int) $admCounts['sellers']],
+        ['accountants', 'ใบอนุญาตรอตรวจ', '?tab=accountants', (int) $admCounts['accountants']],
+        ['messages', 'ข้อความติดต่อใหม่', url('admin/messages.php'), (int) $admCounts['messages']],
+        ['orders', 'ชำระเงินซ้ำ', '?tab=orders', (int) $admCounts['orders']],
+        ['emails', 'อีเมลส่งไม่สำเร็จ', '?tab=emails', (int) $admCounts['emails']],
+    ];
+    $todoN = array_sum(array_column($todo, 3));
+    $ico = fn(string $k) => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $admIcons[$k] . '</svg>';
+    ?>
+    <div class="adm-head"><div><h2>งานที่ต้องทำ</h2><p><?= $todoN ? 'มีงานรอคุณ ' . $todoN . ' รายการ' : 'ไม่มีงานค้าง เรียบร้อยดี' ?></p></div></div>
+    <div class="todo-grid">
+      <?php foreach ($todo as [$k, $label, $href, $cnt]): ?>
+        <a class="todo-card<?= $cnt ? ' is-due' : '' ?>" href="<?= e($href) ?>">
+          <span class="todo-ico"><?= $ico($k) ?></span>
+          <span class="todo-label"><?= e($label) ?></span>
+          <strong class="todo-n"><?= $cnt ?: '✓' ?></strong>
+        </a>
+      <?php endforeach; ?>
+    </div>
+
     <div class="adm-head"><div><h2>ภาพรวมทั้งระบบ</h2><p>ตัวเลขทั้งหมดของเว็บไซต์ — กดการ์ดเพื่อดูรายละเอียด</p></div></div>
     <div class="ov-grid">
-      <a class="ov-card" href="<?= e(url('admin/users.php')) ?>"><span class="ov-label">ผู้ใช้</span><strong><?= $n($stats['users']) ?></strong>
-        <span class="ov-sub">ลูกค้า <?= $n($ov['customers']) ?> · นักบัญชี <?= $n($ov['accountants']) ?> · แอดมิน <?= $n($ov['admins']) ?><br>สมัครใหม่ 7 วัน: <?= $n($ov['new_users']) ?></span></a>
-      <a class="ov-card" href="<?= e(url('admin/users.php?side=accountant')) ?>"><span class="ov-label">ผู้ให้บริการ (ยืนยันตัวตน)</span><strong><?= $n($ov['providers']) ?></strong>
+      <a class="ov-card" href="<?= e(url('admin/users.php')) ?>"><span class="ov-ico"><?= $ico('users') ?></span><span class="ov-label">ผู้ใช้</span><strong><?= $n($stats['users']) ?></strong>
+        <span class="ov-sub">ลูกค้า <?= $n($ov['customers']) ?> · นักบัญชี <?= $n($ov['accountants']) ?> · แอดมิน <?= $n($ov['admins']) ?> · ใหม่ 7 วัน <?= $n($ov['new_users']) ?></span></a>
+      <a class="ov-card" href="<?= e(url('admin/users.php?side=accountant')) ?>"><span class="ov-ico"><?= $ico('sellers') ?></span><span class="ov-label">ผู้ให้บริการ (ยืนยันตัวตน)</span><strong><?= $n($ov['providers']) ?></strong>
         <span class="ov-sub">รับฟรีแลนซ์ <?= $n($ov['freelancers']) ?> · หางานประจำ <?= $n($ov['fulltimers']) ?></span></a>
-      <a class="ov-card" href="?tab=accountants"><span class="ov-label">สำนักงานในทำเนียบ</span><strong><?= $n($ov['offices']) ?></strong>
+      <a class="ov-card" href="?tab=accountants"><span class="ov-ico"><?= $ico('accountants') ?></span><span class="ov-label">สำนักงานในทำเนียบ</span><strong><?= $n($ov['offices']) ?></strong>
         <span class="ov-sub">ยืนยันแล้ว <?= $n($ov['offices_verified']) ?> · รีวิว <?= $n($ov['reviews']) ?></span></a>
-      <div class="ov-card"><span class="ov-label">คำขอติดต่อนักบัญชี</span><strong><?= $n($ov['leads']) ?></strong>
+      <div class="ov-card"><span class="ov-ico"><?= $ico('messages') ?></span><span class="ov-label">คำขอติดต่อนักบัญชี</span><strong><?= $n($ov['leads']) ?></strong>
         <span class="ov-sub">ยังไม่ได้ติดต่อกลับ <?= $n($ov['leads_new']) ?></span></div>
-      <a class="ov-card" href="<?= e(url('admin/products.php')) ?>"><span class="ov-label">สินค้า</span><strong><?= $n($ov['products_all']) ?></strong>
+      <a class="ov-card" href="<?= e(url('admin/products.php')) ?>"><span class="ov-ico"><?= $ico('allproducts') ?></span><span class="ov-label">สินค้า</span><strong><?= $n($ov['products_all']) ?></strong>
         <span class="ov-sub">วางขาย <?= $n($stats['products']) ?> · รอตรวจ <?= count($pending) ?> · ซ่อน <?= $n($ov['products_hidden']) ?></span></a>
-      <a class="ov-card" href="?tab=orders"><span class="ov-label">คำสั่งซื้อ</span><strong><?= $n($ov['orders_all']) ?></strong>
+      <a class="ov-card" href="?tab=orders"><span class="ov-ico"><?= $ico('orders') ?></span><span class="ov-label">คำสั่งซื้อ</span><strong><?= $n($ov['orders_all']) ?></strong>
         <span class="ov-sub">ชำระแล้ว <?= $n($stats['orders']) ?> · คืนเงิน <?= $n($ov['orders_refunded']) ?></span></a>
-      <a class="ov-card" href="?tab=orders"><span class="ov-label">ยอดขาย / รายได้เว็บ (บาท)</span><strong><?= number_format($stats['gmv'] / 100, 2) ?></strong>
-        <span class="ov-sub">ค่าธรรมเนียม + สินค้าของเว็บ ฿<?= number_format($stats['revenue'] / 100, 2) ?></span></a>
-      <a class="ov-card" href="<?= e(url('admin/payouts.php')) ?>"><span class="ov-label">ค้างโอนให้ผู้ขาย (บาท)</span><strong><?= number_format($ov['unpaid_sellers'] / 100, 2) ?></strong>
+      <a class="ov-card ov-money" href="?tab=orders"><span class="ov-ico"><?= $ico('overview') ?></span><span class="ov-label">ยอดขายรวม (บาท)</span><strong><?= number_format($stats['gmv'] / 100, 2) ?></strong>
+        <span class="ov-sub">รายได้เว็บ (ค่าธรรมเนียม + สินค้าของเว็บ) ฿<?= number_format($stats['revenue'] / 100, 2) ?></span></a>
+      <a class="ov-card ov-money" href="<?= e(url('admin/payouts.php')) ?>"><span class="ov-ico"><?= $ico('payouts') ?></span><span class="ov-label">ค้างโอนให้ผู้ขาย (บาท)</span><strong><?= number_format($ov['unpaid_sellers'] / 100, 2) ?></strong>
         <span class="ov-sub">โอนแล้วทั้งหมด ฿<?= number_format($ov['paid_sellers'] / 100, 2) ?></span></a>
     </div>
 
-    <div class="ov-cols">
-      <section>
-        <h3 class="uv-h">สมัครล่าสุด <a class="small" href="<?= e(url('admin/users.php')) ?>">ดูทั้งหมด →</a></h3>
-        <div class="adm-table table-wrap"><table class="data"><tbody>
-          <?php foreach ($recentUsers as $r): $rs = Auth::side($r); ?>
-            <tr><td><a href="<?= e(url('admin/user.php?id=' . (int) $r['id'])) ?>"><?= e($r['display_name']) ?></a><div class="muted small"><?= e(Auth::loginName($r['email'])) ?></div></td>
-              <td><span class="role-chip role-<?= e($rs) ?>"><?= e(Auth::SIDES[$rs]['label']) ?></span></td><td class="small"><?= e(thai_date($r['created_at'])) ?></td></tr>
-          <?php endforeach; ?>
-        </tbody></table></div>
+    <div class="ov-panels">
+      <section class="ov-panel">
+        <div class="ov-panel-h"><h3>สมัครล่าสุด</h3><a href="<?= e(url('admin/users.php')) ?>">ดูทั้งหมด →</a></div>
+        <?php foreach ($recentUsers as $r): $rs = Auth::side($r); ?>
+          <a class="ov-row" href="<?= e(url('admin/user.php?id=' . (int) $r['id'])) ?>">
+            <span class="ov-av" aria-hidden="true"><?= e(mb_substr($r['display_name'], 0, 1)) ?></span>
+            <span class="ov-main"><strong><?= e($r['display_name']) ?></strong><span><?= e(Auth::loginName($r['email'])) ?> · <?= e(thai_date($r['created_at'])) ?></span></span>
+            <span class="role-chip role-<?= e($rs) ?>"><?= e(Auth::SIDES[$rs]['label']) ?></span>
+          </a>
+        <?php endforeach; ?>
       </section>
-      <section>
-        <h3 class="uv-h">คำสั่งซื้อล่าสุด <a class="small" href="?tab=orders">ดูทั้งหมด →</a></h3>
-        <?php if (!$recentOrders): ?><p class="muted">ยังไม่มี</p><?php else: ?>
-        <div class="adm-table table-wrap"><table class="data"><tbody>
-          <?php foreach ($recentOrders as $r): ?>
-            <tr><td class="mono small"><?= e($r['order_no']) ?><div><a href="<?= e(url('admin/user.php?id=' . (int) $r['uid'])) ?>"><?= e($r['display_name']) ?></a></div></td>
-              <td class="num"><?= e(Shop::baht($r['total_satang'])) ?></td><td><span class="badge status-<?= e($r['status']) ?>"><?= e($statusTh[$r['status']] ?? $r['status']) ?></span></td></tr>
-          <?php endforeach; ?>
-        </tbody></table></div>
-        <?php endif; ?>
+      <section class="ov-panel">
+        <div class="ov-panel-h"><h3>คำสั่งซื้อล่าสุด</h3><a href="?tab=orders">ดูทั้งหมด →</a></div>
+        <?php if (!$recentOrders): ?><p class="ov-empty">ยังไม่มีคำสั่งซื้อ</p><?php endif; ?>
+        <?php foreach ($recentOrders as $r): ?>
+          <a class="ov-row" href="<?= e(url('admin/user.php?id=' . (int) $r['uid'])) ?>">
+            <span class="ov-main"><strong><?= e(Shop::baht($r['total_satang'])) ?> · <?= e($r['display_name']) ?></strong><span class="mono"><?= e($r['order_no']) ?></span></span>
+            <span class="badge status-<?= e($r['status']) ?>"><?= e($statusTh[$r['status']] ?? $r['status']) ?></span>
+          </a>
+        <?php endforeach; ?>
       </section>
-      <section>
-        <h3 class="uv-h">คำขอติดต่อล่าสุด</h3>
-        <?php if (!$recentLeads): ?><p class="muted">ยังไม่มี</p><?php else: ?>
-        <div class="adm-table table-wrap"><table class="data"><tbody>
-          <?php foreach ($recentLeads as $r): ?>
-            <tr><td><?= e($r['name']) ?> <span class="muted small">→</span> <a href="<?= e(url('admin/user.php?id=' . (int) $r['user_id'])) ?>"><?= e($r['office_name']) ?></a>
-              <div class="muted small"><?= $r['source'] === 'tax_calculator' ? 'มาจากโปรแกรมคำนวณภาษี' : 'จากทำเนียบ' ?> · <?= e(thai_date($r['created_at'])) ?></div></td>
-              <td class="small"><?= e(['new' => 'ใหม่', 'contacted' => 'ติดต่อแล้ว', 'closed' => 'ปิดงาน'][$r['status']] ?? $r['status']) ?></td></tr>
-          <?php endforeach; ?>
-        </tbody></table></div>
-        <?php endif; ?>
+      <section class="ov-panel">
+        <div class="ov-panel-h"><h3>คำขอติดต่อล่าสุด</h3></div>
+        <?php if (!$recentLeads): ?><p class="ov-empty">ยังไม่มีคำขอติดต่อ</p><?php endif; ?>
+        <?php foreach ($recentLeads as $r): ?>
+          <a class="ov-row" href="<?= e(url('admin/user.php?id=' . (int) $r['user_id'])) ?>">
+            <span class="ov-main"><strong><?= e($r['name']) ?> → <?= e($r['office_name']) ?></strong><span><?= $r['source'] === 'tax_calculator' ? 'จากโปรแกรมคำนวณภาษี' : 'จากทำเนียบ' ?> · <?= e(thai_date($r['created_at'])) ?></span></span>
+            <span class="badge"><?= e(['new' => 'ใหม่', 'contacted' => 'ติดต่อแล้ว', 'closed' => 'ปิดงาน'][$r['status']] ?? $r['status']) ?></span>
+          </a>
+        <?php endforeach; ?>
       </section>
     </div>
-
   <?php elseif ($tab === 'products'): ?>
     <div class="adm-head"><div><h2>สินค้ารอตรวจ</h2><p>ตรวจไฟล์และรายละเอียดก่อนเผยแพร่ ผู้ขายจะได้รับอีเมลแจ้งผลทุกครั้ง</p></div></div>
     <?php if (!$pending): ?>
