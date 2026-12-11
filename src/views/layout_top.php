@@ -35,6 +35,11 @@ $ogImage  = $ogImage ?? abs_url('assets/img/og-default.png');
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="<?= e(url('assets/img/favicon.svg')) ?>" type="image/svg+xml">
+  <link rel="icon" href="<?= e(url('assets/img/favicon-32.png')) ?>" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="<?= e(url('assets/img/apple-touch-icon.png')) ?>">
+  <link rel="manifest" href="<?= e(url('site.webmanifest')) ?>">
+  <meta name="theme-color" content="#ffffff">
   <link rel="stylesheet" href="<?= e(asset('css/style.css')) ?>">
   <script src="<?= e(asset('js/site.js')) ?>" defer></script>
 </head>
@@ -49,7 +54,7 @@ $icon = [
 ?>
 <header class="site-header">
   <div class="container nav<?= $me ? ' has-user' . ($me['role'] === 'admin' ? ' is-admin' : '') : '' ?>">
-    <a class="brand" href="<?= e(url('')) ?>"><span class="brand-mark" aria-hidden="true">฿</span> <span class="brand-text"><?= e($GLOBALS['config']['app_name']) ?></span></a>
+    <a class="brand" href="<?= e(url('')) ?>"><span class="brand-mark" aria-hidden="true"><img src="<?= e(asset('img/logo.svg')) ?>" alt="" width="36" height="36"></span> <span class="brand-text"><?= e($GLOBALS['config']['app_name']) ?></span></a>
     <nav class="main-nav" aria-label="เมนูหลัก">
       <a href="<?= e(url('')) ?>" class="<?= $activeNav === 'home' ? 'active' : '' ?>">หน้าแรก</a>
       <a href="<?= e(url('tax-calculator.php')) ?>" class="<?= $activeNav === 'tax' ? 'active' : '' ?>">คำนวณภาษี</a>

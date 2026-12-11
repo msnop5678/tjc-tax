@@ -67,7 +67,7 @@ final class TwoFactor
     /** ลิงก์ otpauth:// สำหรับแอป (ใช้แทนการสแกน QR ได้บนมือถือ) */
     public static function uri(string $secret, string $account): string
     {
-        $issuer = (string) ($GLOBALS['config']['app_name'] ?? 'AcctMarket');
+        $issuer = (string) ($GLOBALS['config']['app_name'] ?? 'TJC Tax');
         return 'otpauth://totp/' . rawurlencode($issuer . ':' . $account)
             . '?secret=' . $secret . '&issuer=' . rawurlencode($issuer) . '&digits=' . self::DIGITS . '&period=' . self::PERIOD;
     }

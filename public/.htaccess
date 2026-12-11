@@ -19,3 +19,6 @@ Options -Indexes
   ExpiresByType text/css "access plus 7 days"
   ExpiresByType application/javascript "access plus 7 days"
 </IfModule>
+
+# ไอคอนแอปบนมือถือ (Add to Home Screen)
+AddType application/manifest+json .webmanifest

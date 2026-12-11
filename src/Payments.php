@@ -53,7 +53,7 @@ final class Payments
             'amount'      => (int) $order['total_satang'],
             'currency'    => 'thb',
             'source'      => $src['id'],
-            'description' => 'AcctMarket ' . $order['order_no'],
+            'description' => $GLOBALS['config']['app_name'] . ' ' . $order['order_no'],
             'return_uri'  => abs_url('pay-return.php?order=' . rawurlencode($order['order_no'])),
         ] + self::metadata($order));
         return self::saveAttempt($order, $charge, 'promptpay');
@@ -67,7 +67,7 @@ final class Payments
             'amount'      => (int) $order['total_satang'],
             'currency'    => 'thb',
             'card'        => $token,
-            'description' => 'AcctMarket ' . $order['order_no'],
+            'description' => $GLOBALS['config']['app_name'] . ' ' . $order['order_no'],
             'return_uri'  => abs_url('pay-return.php?order=' . rawurlencode($order['order_no'])),
         ] + self::metadata($order));
         $attempt = self::saveAttempt($order, $charge, 'card');

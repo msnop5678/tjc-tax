@@ -67,7 +67,7 @@ final class OmiseClient
             CURLOPT_USERPWD        => ($key ?? $this->cfg['secret_key']) . ':',
             CURLOPT_TIMEOUT        => (int) $this->cfg['timeout'],
             CURLOPT_CONNECTTIMEOUT => 10,
-            CURLOPT_HTTPHEADER     => ['Accept: application/json', 'User-Agent: AcctMarket/1.0'],
+            CURLOPT_HTTPHEADER     => ['Accept: application/json', 'User-Agent: TJCTax/1.0'],
             CURLOPT_SSL_VERIFYPEER => true,
         ]);
         if ($method !== 'GET' && $params) {

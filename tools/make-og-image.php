@@ -18,11 +18,21 @@ imagefilledrectangle($im, 0, 0, $W, $H, $bg);
 imagefilledrectangle($im, 0, $H - 18, $W, $H, $gold);
 imagefilledellipse($im, 1060, 120, 420, 420, $hex('#f1e7d3'));
 
-// ตรา ฿
-imagefilledellipse($im, 140, 160, 110, 110, $gold);
-$box = imagettfbbox(56, 0, $bold, '฿');
-imagettftext($im, 56, 0, (int) (140 - ($box[2] - $box[0]) / 2), 182, $white, $bold, '฿');
-imagettftext($im, 40, 0, 215, 178, $text, $bold, $cfg['app_name']);
+// โลโก้ TJC Tax: กรอบครีม + ตัว T เส้นคู่ (เหมือน public/assets/img/logo.svg) วาดที่ 120px
+$lx = 85; $ly = 100; $u = 120 / 64;   // 1 หน่วยของ viewBox 64
+$cream = $hex('#f3e6c8'); $brown = $hex('#7d5f1b');
+$rr = (int) (15 * $u);
+imagefilledrectangle($im, $lx + $rr, $ly, $lx + 120 - $rr, $ly + 120, $cream);
+imagefilledrectangle($im, $lx, $ly + $rr, $lx + 120, $ly + 120 - $rr, $cream);
+foreach ([[$lx + $rr, $ly + $rr], [$lx + 120 - $rr, $ly + $rr], [$lx + $rr, $ly + 120 - $rr], [$lx + 120 - $rr, $ly + 120 - $rr]] as [$cx, $cy]) imagefilledellipse($im, $cx, $cy, $rr * 2, $rr * 2, $cream);
+$bar = fn(float $x1, float $y1, float $x2, float $y2, float $w) => imagefilledrectangle($im, (int) ($lx + $x1 * $u), (int) ($ly + ($y1 - $w / 2) * $u), (int) ($lx + $x2 * $u), (int) ($ly + ($y2 + $w / 2) * $u), $brown);
+$bar(16, 17, 48, 17, 3.6); $bar(16, 23, 48, 23, 3.6);
+imagefilledrectangle($im, (int) ($lx + 28.5 * $u), (int) ($ly + 23 * $u), (int) ($lx + 35.5 * $u), (int) ($ly + 49 * $u), $brown);
+imagefilledellipse($im, (int) ($lx + 47 * $u), (int) ($ly + 45 * $u), (int) (16 * $u), (int) (16 * $u), $goldDk);
+$box = imagettfbbox(15, 0, $bold, '฿');
+imagettftext($im, 15, 0, (int) ($lx + 47 * $u - ($box[2] - $box[0]) / 2), (int) ($ly + 45 * $u + 8), $white, $bold, '฿');
+imagettftext($im, 44, 0, 230, 168, $text, $bold, $cfg['app_name']);
+imagettftext($im, 20, 0, 233, 208, $muted, $reg, 'โดย TJC Corporation');
 
 imagettftext($im, 64, 0, 85, 330, $text, $bold, 'คำนวณภาษีฟรี');
 imagettftext($im, 64, 0, 85, 420, $goldDk, $bold, 'หานักบัญชีที่ไว้ใจได้');

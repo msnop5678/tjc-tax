@@ -3,7 +3,7 @@
 <footer class="site-footer">
   <div class="container footer-grid">
     <div class="footer-brand">
-      <a class="brand" href="<?= e(url('')) ?>"><span class="brand-mark" aria-hidden="true">฿</span> <?= e($GLOBALS['config']['app_name']) ?></a>
+      <a class="brand" href="<?= e(url('')) ?>"><span class="brand-mark" aria-hidden="true"><img src="<?= e(asset('img/logo.svg')) ?>" alt="" width="36" height="36"></span> <?= e($GLOBALS['config']['app_name']) ?></a>
       <p>ศูนย์รวมงานบัญชีและภาษี คำนวณภาษีฟรี หานักบัญชีที่ไว้ใจได้ และไฟล์งานบัญชีพร้อมใช้จากมืออาชีพ</p>
     </div>
     <div>
@@ -30,7 +30,7 @@
     </div>
   </div>
   <div class="container footer-bottom">
-    © <?= (int) date('Y') + 543 ?> <?= e($GLOBALS['config']['app_name']) ?> · ข้อมูลบนเว็บไซต์เป็นการประมาณการเบื้องต้น ไม่ใช่คำปรึกษาทางภาษี
+    © <?= (int) date('Y') + 543 ?> <?= e($GLOBALS['config']['app_name']) ?> โดย TJC Corporation · ข้อมูลบนเว็บไซต์เป็นการประมาณการเบื้องต้น ไม่ใช่คำปรึกษาทางภาษี
   </div>
 </footer>
 <?php if (!str_starts_with($relPath ?? '', 'admin/')):   // แถบเมนูล่างจอ (เฉพาะมือถือ) — หน้าแอดมินใช้เมนูหลังบ้านแทน

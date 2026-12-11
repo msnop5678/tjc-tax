@@ -3,7 +3,7 @@
 // คีย์ลับ (รหัส SMTP, คีย์ Opn) ห้ามเขียนในไฟล์นี้: ใส่ใน config/local.php (คัดลอกจาก local.example.php)
 // หรือ environment variable
 $config = [
-    'app_name' => 'AcctMarket',
+    'app_name' => 'TJC Tax',
     'base_url' => '/acct_market',
     // โดเมนเต็มของเว็บ ใช้สร้างลิงก์ในอีเมล (ไม่มี / ท้าย)
     'site_url' => getenv('SITE_URL') ?: 'http://localhost',
@@ -31,7 +31,7 @@ $config = [
         // smtp = ส่งจริงผ่าน SMTP เช่น Gmail (smtp.gmail.com:587 + App Password), SendGrid, Amazon SES
         'driver'           => getenv('MAIL_DRIVER') ?: 'log',
         'from_email'       => getenv('MAIL_FROM') ?: 'no-reply@acctmarket.local',
-        'from_name'        => getenv('MAIL_FROM_NAME') ?: 'AcctMarket',
+        'from_name'        => getenv('MAIL_FROM_NAME') ?: 'TJC Tax',
         'send_immediately' => true,   // ส่งทันทีตอนเกิดเหตุการณ์ ถ้าไม่สำเร็จ tools/send-mail.php จะลองใหม่
         'max_attempts'     => 5,
         'smtp' => [
