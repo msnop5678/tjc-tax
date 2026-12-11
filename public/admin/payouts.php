@@ -65,9 +65,9 @@ $pageTitle = 'โอนรายได้ผู้ขาย';
 $activeNav = 'admin';
 require APP_ROOT . '/src/views/layout_top.php';
 ?>
-<section class="page-hero admin-hero admin-hero-sm"><div class="container"><h1>โอนรายได้ผู้ขาย</h1>
-  <p>สร้างรอบโอน ดาวน์โหลดไฟล์โอนเงินให้ธนาคาร บันทึกผล และออกรายงานภาษีหัก ณ ที่จ่าย</p></div></section>
 <div class="container">
+  <div class="adm-head is-title"><?= $admTitleIcon() ?><div><h2>โอนรายได้ผู้ขาย</h2>
+    <p>สร้างรอบโอน ดาวน์โหลดไฟล์โอนเงินให้ธนาคาร บันทึกผล และออกรายงานภาษีหัก ณ ที่จ่าย</p></div></div>
   <nav class="adm-subtabs">
     <a href="<?= e(url('admin/payouts.php')) ?>" class="<?= $view === 'overview' ? 'active' : '' ?>">รอบโอน</a>
     <?php if ($view === 'batch'): ?><a class="active">รอบ #<?= (int) $batchId ?></a><?php endif; ?>
@@ -93,7 +93,7 @@ require APP_ROOT . '/src/views/layout_top.php';
   <?php if (!$groups): ?>
     <div class="adm-empty"><p>ยังไม่มียอดที่พ้นระยะคุ้มครอง</p></div>
   <?php else: ?>
-    <div class="adm-table table-wrap"><table class="data">
+    <div class="adm-table adm-cards table-wrap"><table class="data">
       <thead><tr><th>ผู้ขาย</th><th>บัญชี</th><th class="num">รายการ</th><th class="num">รายได้</th><th class="num">ภาษีหัก</th><th class="num">โอนสุทธิ</th><th>สถานะ</th></tr></thead>
       <tbody><?php foreach ($groups as $g): $a = $g['account']; ?>
         <tr><td><?= e($g['seller_name']) ?><div class="muted small"><?= e($g['email']) ?></div></td>
@@ -117,7 +117,7 @@ require APP_ROOT . '/src/views/layout_top.php';
   <?php $batches = Payouts::batches(); if (!$batches): ?>
     <div class="adm-empty"><p>ยังไม่มีรอบโอน</p></div>
   <?php else: ?>
-    <div class="adm-table table-wrap"><table class="data">
+    <div class="adm-table adm-cards table-wrap"><table class="data">
       <thead><tr><th>รอบ</th><th>สร้างเมื่อ</th><th class="num">ผู้ขาย</th><th class="num">โอนสุทธิ</th><th class="num">ภาษีหัก</th><th>สถานะ</th></tr></thead>
       <tbody><?php foreach ($batches as $b): ?>
         <tr><td><a href="?batch=<?= (int) $b['id'] ?>">#<?= (int) $b['id'] ?></a><?php if ($b['note']): ?><div class="muted small"><?= e($b['note']) ?></div><?php endif; ?></td>
@@ -139,7 +139,7 @@ require APP_ROOT . '/src/views/layout_top.php';
       <p class="muted">บันทึกผลครบทุกรายการแล้ว</p>
     <?php endif; ?>
   </div>
-  <div class="adm-table table-wrap"><table class="data">
+  <div class="adm-table adm-cards table-wrap"><table class="data">
     <thead><tr><th>อ้างอิง</th><th>ผู้รับเงิน</th><th>บัญชี</th><th class="num">รายได้</th><th class="num">ภาษีหัก</th><th class="num">โอนสุทธิ</th><th>สถานะ / บันทึกผล</th></tr></thead>
     <tbody><?php foreach ($rows as $p): ?>
       <tr><td class="mono"><?= e(Payouts::ref($p)) ?><div class="muted small"><?= (int) $p['item_count'] ?> รายการ</div></td>
@@ -173,7 +173,7 @@ require APP_ROOT . '/src/views/layout_top.php';
     <?php if (!$rs): ?>
       <div class="adm-empty"><p>ไม่มีรายการ</p></div>
     <?php else: ?>
-      <div class="adm-table table-wrap"><table class="data">
+      <div class="adm-table adm-cards table-wrap"><table class="data">
         <thead><tr><th>#</th><th>เลขผู้เสียภาษี</th><th>ชื่อ</th><th>วันที่จ่าย</th><th class="num">อัตรา</th><th class="num">เงินที่จ่าย</th><th class="num">ภาษีที่หัก</th><th>50 ทวิ</th></tr></thead>
         <tbody><?php foreach ($rs as $i => $r): ?>
           <tr><td><?= $i + 1 ?></td><td class="mono"><?= e((string) $r['tax_id']) ?></td><td><?= e((string) $r['legal_name']) ?></td><td><?= e(thai_date($r['paid_at'])) ?></td>

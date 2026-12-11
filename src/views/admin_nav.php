@@ -67,6 +67,8 @@ $admGroups = [
         'security'  => ['ยืนยันตัวตน 2 ขั้น', 'account/security.php', $me['totp_enabled_at'] ? 0 : 1, true],
     ],
 ];
+// ไอคอนของหน้าปัจจุบัน สำหรับหัวข้อหน้า (.adm-head.is-title)
+$admTitleIcon = fn() => '<span class="adm-title-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' . ($admIcons[$admTab] ?? $admIcons['overview']) . '</svg></span>';
 ?>
 <aside class="acc-side adm-side">
   <div class="acc-side-user">

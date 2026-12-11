@@ -24,7 +24,7 @@ $pageTitle = 'ข้อความติดต่อ';
 $activeNav = 'admin';
 require APP_ROOT . '/src/views/layout_top.php';
 ?>
-<div class="adm-head"><div>
+<div class="adm-head is-title"><?= $admTitleIcon() ?><div>
   <h2>ข้อความจากฟอร์มติดต่อเรา</h2>
   <p>
     <a href="<?= e(url('admin/messages.php')) ?>" class="<?= $show === 'new' ? 'strong' : '' ?>">รอตอบ</a> ·

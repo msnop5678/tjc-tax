@@ -37,7 +37,7 @@ $pageTitle = 'ตำแหน่งงานบัญชี';
 $activeNav = 'admin';
 require APP_ROOT . '/src/views/layout_top.php';
 ?>
-<div class="adm-head"><div>
+<div class="adm-head is-title"><?= $admTitleIcon() ?><div>
   <h2>ตำแหน่ง / งานบัญชีที่ทำได้</h2>
   <p>รายการที่นักบัญชีเลือกในฟอร์มข้อมูลผู้ให้บริการ และใช้เป็นตัวกรอง "ตำแหน่ง" ในหน้าหานักบัญชี — เรียงลำดับตามที่แสดงในฟอร์ม</p>
 </div></div>

@@ -16,7 +16,7 @@ $pageTitle = 'บันทึกการกระทำของแอดมิ
 $activeNav = 'admin';
 require APP_ROOT . '/src/views/layout_top.php';
 ?>
-<div class="adm-head"><div>
+<div class="adm-head is-title"><?= $admTitleIcon() ?><div>
   <h2>บันทึกการกระทำของแอดมิน</h2>
   <p>ทุกคำสั่งในหน้าแอดมิน การดาวน์โหลดไฟล์โอนเงิน / ภ.ง.ด. และการเข้าสู่ระบบของแอดมิน (300 รายการล่าสุดตามเงื่อนไข)</p>
 </div></div>

@@ -50,7 +50,7 @@ $activeNav = 'admin';
 require APP_ROOT . '/src/views/layout_top.php';
 ?>
 <p class="small"><a href="<?= e(url('admin/products.php')) ?>">← สินค้าทั้งหมด</a></p>
-<div class="adm-head"><div>
+<div class="adm-head is-title"><?= $admTitleIcon() ?><div>
   <h2><?= e($p['title']) ?> <span class="badge status-<?= e($p['status']) ?>"><?= e(Shop::STATUS_LABELS[$p['status']] ?? $p['status']) ?></span></h2>
   <p>รหัสสินค้า #<?= $pid ?> · <?= e($p['category_name'] ?? 'ไม่มีหมวด') ?> · <?= e(Shop::baht($p['price_satang'])) ?> · สร้างเมื่อ <?= e(thai_date($p['created_at'])) ?>
     · <a href="<?= e(url('product.php?slug=' . rawurlencode($p['slug']))) ?>" target="_blank">ดูหน้าร้าน ↗</a></p>
@@ -94,7 +94,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 
 <h3 class="uv-h">ไฟล์ทุกเวอร์ชัน</h3>
 <?php if (!$files): ?><p class="muted">ยังไม่มีไฟล์</p><?php else: ?>
-<div class="adm-table table-wrap"><table class="data">
+<div class="adm-table adm-cards table-wrap"><table class="data">
   <thead><tr><th>เวอร์ชัน</th><th>ชื่อไฟล์</th><th class="num">ขนาด</th><th>สแกน</th><th>SHA-256</th><th>อัปโหลด</th><th></th></tr></thead>
   <tbody><?php foreach ($files as $i => $f): ?>
     <tr><td>v<?= (int) $f['version'] ?><?= $i === 0 ? ' <span class="badge live">ล่าสุด</span>' : '' ?></td>
@@ -110,7 +110,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 
 <h3 class="uv-h">ผู้ซื้อ <span class="muted small">(<?= count($buyers) ?>)</span></h3>
 <?php if (!$buyers): ?><p class="muted">ยังไม่มีผู้ซื้อ</p><?php else: ?>
-<div class="adm-table table-wrap"><table class="data">
+<div class="adm-table adm-cards table-wrap"><table class="data">
   <thead><tr><th>ผู้ซื้อ</th><th>คำสั่งซื้อ</th><th class="num">ราคา</th><th>สถานะ</th><th class="num">ดาวน์โหลด</th><th>ดาวน์โหลดล่าสุด</th></tr></thead>
   <tbody><?php foreach ($buyers as $b): ?>
     <tr><td><a href="<?= e(url('admin/user.php?id=' . (int) $b['buyer_id'])) ?>"><?= e($b['display_name']) ?></a><div class="muted small"><?= e(Auth::loginName($b['email'])) ?></div></td>
@@ -125,7 +125,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 
 <h3 class="uv-h">ประวัติการเปลี่ยนสถานะ</h3>
 <?php if (!$events): ?><p class="muted">ยังไม่มีประวัติ (เริ่มบันทึกตั้งแต่เปิดใช้ระบบนี้)</p><?php else: ?>
-<div class="adm-table table-wrap"><table class="data">
+<div class="adm-table adm-cards table-wrap"><table class="data">
   <thead><tr><th>เวลา</th><th>ผู้ทำ</th><th>การกระทำ</th><th>สถานะ</th><th>เหตุผล</th></tr></thead>
   <tbody><?php foreach ($events as $ev): ?>
     <tr><td class="small nowrap"><?= e(thai_date($ev['created_at'])) ?> <?= e(date('H:i', strtotime($ev['created_at']))) ?></td>

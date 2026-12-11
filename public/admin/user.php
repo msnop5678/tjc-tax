@@ -37,7 +37,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 <?php if ($u['deleted_at']): ?>
   <div class="alert alert-error">ผู้ใช้ลบบัญชีนี้เองเมื่อ <?= e(thai_date($u['deleted_at'])) ?> — ข้อมูลส่วนตัวถูกล้างแล้ว ที่เหลือคือคำสั่งซื้อและเอกสารโอนเงิน/ภาษีที่ต้องเก็บตามกฎหมาย</div>
 <?php endif; ?>
-<div class="adm-head"><div>
+<div class="adm-head is-title"><?= $admTitleIcon() ?><div>
   <h2><?= e($u['display_name']) ?> <span class="role-chip role-<?= e($side) ?>"><?= e(Auth::SIDES[$side]['label']) ?></span></h2>
   <p>รหัสผู้ใช้ #<?= $uid ?> · <?= e(Auth::hasEmail($u['email']) ? 'อีเมล ' . $u['email'] : 'ชื่อผู้ใช้ ' . Auth::loginName($u['email']) . ' (ไม่มีอีเมล)') ?> · สมัครเมื่อ <?= e(thai_date($u['created_at'])) ?></p>
 </div></div>
@@ -107,7 +107,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 
 <h3 class="uv-h">สินค้าที่ลงขาย</h3>
 <?php if (!$products): ?><p class="muted">ไม่มี</p><?php else: ?>
-<div class="adm-table table-wrap"><table class="data">
+<div class="adm-table adm-cards table-wrap"><table class="data">
   <thead><tr><th>สินค้า</th><th>หมวด</th><th class="num">ราคา</th><th>สถานะ</th><th class="num">ขายได้</th><th>แก้ไขล่าสุด</th></tr></thead>
   <tbody><?php foreach ($products as $p): ?>
     <tr><td><a href="<?= e(url('product.php?slug=' . rawurlencode($p['slug']))) ?>" target="_blank"><?= e($p['title']) ?></a><?php if ($p['reject_reason'] && $p['status'] === 'rejected'): ?><div class="error small"><?= e($p['reject_reason']) ?></div><?php endif; ?></td>
@@ -120,7 +120,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 
 <h3 class="uv-h">คำสั่งซื้อ (ผู้ใช้เป็นผู้ซื้อ)</h3>
 <?php if (!$orders): ?><p class="muted">ไม่มี</p><?php else: ?>
-<div class="adm-table table-wrap"><table class="data">
+<div class="adm-table adm-cards table-wrap"><table class="data">
   <thead><tr><th>เลขที่</th><th class="num">รายการ</th><th class="num">ยอด</th><th>สถานะ</th><th>ใบกำกับภาษีในนาม</th><th>วันที่</th></tr></thead>
   <tbody><?php foreach ($orders as $o): ?>
     <tr><td class="mono"><?= e($o['order_no']) ?></td><td class="num"><?= (int) $o['n_items'] ?></td><td class="num"><?= e(Shop::baht($o['total_satang'])) ?></td>
@@ -133,7 +133,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 
 <?php if ($payouts): ?>
 <h3 class="uv-h">การโอนรายได้</h3>
-<div class="adm-table table-wrap"><table class="data">
+<div class="adm-table adm-cards table-wrap"><table class="data">
   <thead><tr><th>งวด</th><th class="num">ยอดขาย</th><th class="num">หัก ณ ที่จ่าย</th><th class="num">โอนสุทธิ</th><th>สถานะ</th><th>อ้างอิง</th></tr></thead>
   <tbody><?php foreach ($payouts as $po): ?>
     <tr><td class="small"><?= e(thai_date($po['period_start'])) ?> – <?= e(thai_date($po['period_end'])) ?></td><td class="num"><?= e(Shop::baht($po['gross_satang'])) ?></td>
@@ -147,7 +147,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 <?php if ($office): ?>
 <h3 class="uv-h">คำขอติดต่อที่ได้รับ</h3>
 <?php if (!$leads): ?><p class="muted">ไม่มี</p><?php else: ?>
-<div class="adm-table table-wrap"><table class="data">
+<div class="adm-table adm-cards table-wrap"><table class="data">
   <thead><tr><th>ผู้ติดต่อ</th><th>ช่องทาง</th><th>ข้อความ</th><th>สถานะ</th><th>วันที่</th></tr></thead>
   <tbody><?php foreach ($leads as $l): ?>
     <tr><td><?= e($l['name']) ?></td><td class="small"><?= e(trim(($l['phone'] ?? '') . ' ' . ($l['email'] ?? ''))) ?></td>
@@ -159,7 +159,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 
 <h3 class="uv-h">รีวิวที่เขียน</h3>
 <?php if (!$reviews): ?><p class="muted">ไม่มี</p><?php else: ?>
-<div class="adm-table table-wrap"><table class="data">
+<div class="adm-table adm-cards table-wrap"><table class="data">
   <thead><tr><th>รีวิวถึง</th><th>คะแนน</th><th>ความเห็น</th><th>วันที่</th></tr></thead>
   <tbody><?php foreach ($reviews as $r): ?>
     <tr><td><?= e($r['office_name'] ?? $r['product_title'] ?? '-') ?></td><td><?= str_repeat('★', (int) $r['rating']) ?></td><td class="small"><?= e((string) $r['comment']) ?></td><td class="small"><?= e(thai_date($r['created_at'])) ?></td></tr>

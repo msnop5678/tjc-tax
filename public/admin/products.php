@@ -73,7 +73,7 @@ $pageTitle = 'สินค้าทั้งหมด';
 $activeNav = 'admin';
 require APP_ROOT . '/src/views/layout_top.php';
 ?>
-<div class="adm-head"><div>
+<div class="adm-head is-title"><?= $admTitleIcon() ?><div>
   <h2>สินค้าทั้งหมด</h2>
   <p>ทุกสถานะ รวมสินค้าที่ผู้ขายซ่อนหรือยังเป็นร่าง — กด “จัดการ” เพื่อระงับ ตีกลับ หรือเปิดขายอีกครั้ง หรือกดชื่อสินค้าเพื่อดูไฟล์ ผู้ซื้อ และประวัติ</p>
 </div></div>

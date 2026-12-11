@@ -46,7 +46,7 @@ $pageTitle = 'ผู้ใช้ทั้งหมด';
 $activeNav = 'admin';
 require APP_ROOT . '/src/views/layout_top.php';
 ?>
-<div class="adm-head"><div>
+<div class="adm-head is-title"><?= $admTitleIcon() ?><div>
   <h2>ผู้ใช้ทั้งหมด</h2>
   <p>ค้นหาด้วยชื่อ ชื่อผู้ใช้/อีเมล ชื่อจริง เลขบัตรประชาชน หรือชื่อสำนักงาน — กดที่ชื่อเพื่อดูข้อมูลทั้งหมดของผู้ใช้คนนั้น</p>
 </div></div>

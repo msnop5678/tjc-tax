@@ -86,24 +86,8 @@ require APP_ROOT . '/src/views/layout_top.php';
     <a class="btn btn-ghost" href="<?= e(url('admin/users.php')) ?>">ผู้ใช้ทั้งหมด</a>
   </div>
 </section>
-<?php else: ?>
-<section class="page-hero admin-hero">
-  <div class="container">
-    <h1>ผู้ดูแลระบบ</h1>
-    <p>สวัสดี <?= e($me['display_name']) ?> · ตรวจสินค้า ยืนยันตัวตนผู้ขายและสำนักงาน ดูแลคำสั่งซื้อและอีเมลของเว็บไซต์</p>
-  </div>
-</section>
 <?php endif; ?>
 <div class="container">
-  <?php if ($tab !== 'overview'): ?>
-  <div class="dash-stats">
-    <a class="dash-stat <?= $pending ? 'is-hot' : '' ?>" href="?tab=products"><span class="ds-label">สินค้ารอตรวจ</span><span class="ds-num"><?= count($pending) ?></span><span class="ds-sub"><?= $pending ? 'รอการอนุมัติจากคุณ' : 'ตรวจครบแล้ว' ?></span></a>
-    <a class="dash-stat" href="<?= e(url('admin/users.php')) ?>"><span class="ds-label">ผู้ใช้ทั้งหมด</span><span class="ds-num"><?= number_format((int) $stats['users']) ?></span><span class="ds-sub">ดูข้อมูลทุกคน →</span></a>
-    <a class="dash-stat" href="?tab=accountants"><span class="ds-label">สำนักงานบัญชี</span><span class="ds-num"><?= number_format((int) $stats['accountants']) ?></span><span class="ds-sub">ในทำเนียบนักบัญชี</span></a>
-    <a class="dash-stat" href="<?= e(url('admin/products.php')) ?>"><span class="ds-label">สินค้าวางขาย</span><span class="ds-num"><?= number_format((int) $stats['products']) ?></span><span class="ds-sub">อนุมัติแล้ว</span></a>
-    <a class="dash-stat" href="?tab=orders"><span class="ds-label">ยอดขายรวม (บาท)</span><span class="ds-num"><?= number_format($stats['gmv'] / 100) ?></span><span class="ds-sub"><?= number_format((int) $stats['orders']) ?> คำสั่งซื้อ · ค่าธรรมเนียม ฿<?= number_format($stats['revenue'] / 100, 2) ?></span></a>
-  </div>
-  <?php endif; ?>
 
   <?php if ($tab === 'overview'):
       $ov = $pdo->query("SELECT
@@ -207,7 +191,7 @@ require APP_ROOT . '/src/views/layout_top.php';
       </section>
     </div>
   <?php elseif ($tab === 'products'): ?>
-    <div class="adm-head"><div><h2>สินค้ารอตรวจ</h2><p>ตรวจไฟล์และรายละเอียดก่อนเผยแพร่ ผู้ขายจะได้รับอีเมลแจ้งผลทุกครั้ง</p></div></div>
+    <div class="adm-head is-title"><?= $admTitleIcon() ?><div><h2>สินค้ารอตรวจ</h2><p>ตรวจไฟล์และรายละเอียดก่อนเผยแพร่ ผู้ขายจะได้รับอีเมลแจ้งผลทุกครั้ง</p></div></div>
     <?php if (!$pending): ?>
       <div class="adm-empty"><span class="dash-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 12l5 5L20 7"/></svg></span><p>ไม่มีสินค้ารอตรวจ</p></div>
     <?php endif; ?>
@@ -236,9 +220,9 @@ require APP_ROOT . '/src/views/layout_top.php';
     <?php endforeach; ?>
 
   <?php elseif ($tab === 'sellers'): $rows = $pdo->query('SELECT s.*, u.email, u.display_name FROM seller_accounts s JOIN users u ON u.id = s.user_id ORDER BY s.created_at DESC LIMIT 200')->fetchAll(); ?>
-    <div class="adm-head"><div><h2>ผู้ขาย</h2><p>ตรวจชื่อบัญชีธนาคารให้ตรงกับชื่อและเลขผู้เสียภาษีก่อนยืนยัน — ระบบจะโอนรายได้ให้เฉพาะผู้ขายที่ยืนยันแล้ว</p></div></div>
+    <div class="adm-head is-title"><?= $admTitleIcon() ?><div><h2>ผู้ขาย</h2><p>ตรวจชื่อบัญชีธนาคารให้ตรงกับชื่อและเลขผู้เสียภาษีก่อนยืนยัน — ระบบจะโอนรายได้ให้เฉพาะผู้ขายที่ยืนยันแล้ว</p></div></div>
     <?php if (!$rows): ?><div class="adm-empty"><p>ยังไม่มีผู้ขายลงทะเบียนบัญชีรับเงิน</p></div><?php else: ?>
-    <div class="adm-table table-wrap"><table class="data">
+    <div class="adm-table adm-cards table-wrap"><table class="data">
       <thead><tr><th>ผู้ขาย</th><th>ชื่อตามบัญชี</th><th>เลขผู้เสียภาษี</th><th>บัญชี</th><th>สถานะ</th></tr></thead>
       <tbody><?php foreach ($rows as $r): ?>
         <tr><td><strong><?= e($r['display_name']) ?></strong><div class="muted small"><?= e($r['email']) ?></div></td><td><?= e($r['legal_name']) ?></td>
@@ -249,9 +233,9 @@ require APP_ROOT . '/src/views/layout_top.php';
     <?php endif; ?>
 
   <?php elseif ($tab === 'accountants'): $rows = $pdo->query('SELECT a.*, u.email, p.title pv_title, p.first_name pv_first, p.last_name pv_last, p.national_id pv_id, p.province pv_province, p.work_type pv_work FROM accountant_profiles a JOIN users u ON u.id = a.user_id LEFT JOIN provider_profiles p ON p.user_id = a.user_id ORDER BY a.created_at DESC LIMIT 300')->fetchAll(); ?>
-    <div class="adm-head"><div><h2>สำนักงานบัญชี</h2><p>ตรวจชื่อ-เลขบัตรประชาชนของผู้ให้บริการ และเลขใบอนุญาต CPA / TA ก่อนกดยืนยัน สำนักงานที่ยืนยันแล้วจะมีป้าย "ยืนยันตัวตน" ในทำเนียบ และป้าย CPA / TA จะแสดงเฉพาะสำนักงานที่ยืนยันแล้ว (ตรวจ CPA กับสภาวิชาชีพบัญชี, TA กับกรมสรรพากร) · ถ้าเจ้าของแก้เลขใบอนุญาตภายหลัง สถานะจะกลับเป็นรอตรวจ</p></div></div>
+    <div class="adm-head is-title"><?= $admTitleIcon() ?><div><h2>สำนักงานบัญชี</h2><p>ตรวจชื่อ-เลขบัตรประชาชนของผู้ให้บริการ และเลขใบอนุญาต CPA / TA ก่อนกดยืนยัน สำนักงานที่ยืนยันแล้วจะมีป้าย "ยืนยันตัวตน" ในทำเนียบ และป้าย CPA / TA จะแสดงเฉพาะสำนักงานที่ยืนยันแล้ว (ตรวจ CPA กับสภาวิชาชีพบัญชี, TA กับกรมสรรพากร) · ถ้าเจ้าของแก้เลขใบอนุญาตภายหลัง สถานะจะกลับเป็นรอตรวจ</p></div></div>
     <?php if (!$rows): ?><div class="adm-empty"><p>ยังไม่มีสำนักงานบัญชี</p></div><?php else: ?>
-    <div class="adm-table table-wrap"><table class="data">
+    <div class="adm-table adm-cards table-wrap"><table class="data">
       <thead><tr><th>สำนักงาน</th><th>ผู้ให้บริการ (ไม่เปิดเผย)</th><th>จังหวัด</th><th>CPA / TA</th><th>แพ็กเกจ</th><th>ยืนยันตัวตน</th></tr></thead>
       <tbody><?php foreach ($rows as $r): ?>
         <tr><td><a href="<?= e(url('accountant.php?slug=' . rawurlencode($r['slug']))) ?>" target="_blank"><strong><?= e($r['office_name']) ?></strong></a><div class="muted small"><?= e($r['email']) ?></div></td>
@@ -271,7 +255,7 @@ require APP_ROOT . '/src/views/layout_top.php';
       $rows = $st->fetchAll();
       $view = (int) input('view');
       $driver = $GLOBALS['config']['mail']['driver']; ?>
-    <div class="adm-head">
+    <div class="adm-head is-title"><?= $admTitleIcon() ?>
       <div><h2>อีเมล</h2>
         <p>วิธีส่ง: <strong><?= e($driver) ?></strong><?= $driver === 'log' ? ' — โหมดทดสอบ ไม่ได้ส่งอีเมลจริง (ดูเนื้อหาได้ที่นี่ และไฟล์ใน storage/mail/)' : ' — ส่งผ่าน ' . e($GLOBALS['config']['mail']['smtp']['host']) ?>
           · จาก <?= e($GLOBALS['config']['mail']['from_email']) ?></p></div>
@@ -288,7 +272,7 @@ require APP_ROOT . '/src/views/layout_top.php';
       <div class="adm-preview"><iframe class="mail-preview" src="<?= e(url('admin/email.php?id=' . $view)) ?>" title="ตัวอย่างอีเมล" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe></div>
     <?php endif; ?>
     <?php if (!$rows): ?><div class="adm-empty"><p>ไม่มีอีเมล</p></div><?php else: ?>
-    <div class="adm-table table-wrap"><table class="data">
+    <div class="adm-table adm-cards table-wrap"><table class="data">
       <thead><tr><th>#</th><th>ถึง</th><th>เรื่อง</th><th>สถานะ</th><th>เวลา</th><th></th></tr></thead>
       <tbody><?php foreach ($rows as $r): ?>
         <tr class="<?= $view === (int) $r['id'] ? 'hit' : '' ?>">
@@ -314,7 +298,7 @@ require APP_ROOT . '/src/views/layout_top.php';
             (SELECT GROUP_CONCAT(CONCAT(a.method, ' ', a.status, ' ', a.charge_id) ORDER BY a.id SEPARATOR '\n') FROM payment_attempts a WHERE a.order_id = o.id) AS attempts,
             (SELECT CONCAT(p.provider, ' ', COALESCE(p.method, ''), ' ', COALESCE(p.provider_ref, '')) FROM payments p WHERE p.order_id = o.id AND p.status = 'successful' LIMIT 1) AS paid_by
           FROM orders o JOIN users u ON u.id = o.buyer_id ORDER BY o.id DESC LIMIT 200")->fetchAll(); ?>
-    <div class="adm-head"><div><h2>คำสั่งซื้อ</h2><p>200 รายการล่าสุด — การคืนเงินทำที่ Opn Dashboard ก่อน แล้วจึงกดบันทึกคืนเงินที่นี่</p></div></div>
+    <div class="adm-head is-title"><?= $admTitleIcon() ?><div><h2>คำสั่งซื้อ</h2><p>200 รายการล่าสุด — การคืนเงินทำที่ Opn Dashboard ก่อน แล้วจึงกดบันทึกคืนเงินที่นี่</p></div></div>
     <?php if ($dups): ?>
       <div class="alert alert-error"><strong>มีรายการที่ต้องคืนเงิน <?= count($dups) ?> รายการ</strong> (ลูกค้าจ่ายซ้ำ หรือจ่ายหลังยกเลิกคำสั่งซื้อ) — คืนเงินได้ที่ Opn Dashboard → Charges
         <?php foreach ($dups as $d): ?><br><?= e($d['order_no']) ?> · <?= e(Shop::baht($d['amount_satang'])) ?> · <span class="mono"><?= e($d['charge_id']) ?></span>
@@ -322,7 +306,7 @@ require APP_ROOT . '/src/views/layout_top.php';
             <button class="linklike" name="action" value="attempt_refunded" data-confirm="คืนเงินรายการนี้ใน Opn Dashboard แล้ว?">คืนเงินแล้ว</button></form><?php endforeach; ?></div>
     <?php endif; ?>
     <?php if (!$rows): ?><div class="adm-empty"><p>ยังไม่มีคำสั่งซื้อ</p></div><?php else: ?>
-    <div class="adm-table table-wrap"><table class="data">
+    <div class="adm-table adm-cards table-wrap"><table class="data">
       <thead><tr><th>เลขที่</th><th>ผู้ซื้อ</th><th class="num">ยอด (บาท)</th><th>สถานะ</th><th>การชำระเงิน</th><th>วันที่</th><th>ใบกำกับ</th></tr></thead>
       <tbody><?php foreach ($rows as $r): ?>
         <tr><td class="mono"><?= e($r['order_no']) ?><?php if (in_array($r['status'], ['paid', 'refunded'], true)): ?><div><a class="small" href="<?= e(url('account/receipt.php?order=' . rawurlencode($r['order_no']))) ?>" target="_blank" rel="noopener">ใบเสร็จ</a></div><?php endif; ?></td><td class="small"><?= e($r['email']) ?></td><td class="num"><strong><?= number_format($r['total_satang'] / 100, 2) ?></strong></td>
