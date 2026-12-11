@@ -1844,3 +1844,11 @@ a.kpi-card:hover { border-color: #e2cf9f; }
   .sales-bar em { font-size: .62rem; }
 }
 .team-member .ov-main span, .team-who p { overflow-wrap: anywhere; }
+
+/* เปลี่ยนฝั่งผู้ใช้ (admin/users.php) */
+.side-form { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0; }
+.side-select { padding: 4px 26px 4px 10px; border-radius: 999px; font-size: .82rem; font-weight: 600; border: 1px solid #ecdcc0; background-color: #fff; width: auto; min-width: 0; }
+.side-select.role-admin { background-color: #2f2a24; color: #f5d98f; border-color: #2f2a24; }
+.side-select.role-accountant { background-color: var(--primary-soft); color: var(--primary-dark); }
+.side-select.role-customer { background-color: #eef2f6; color: #4a5a6e; border-color: #dde4ec; }
+.side-form .side-save { padding: 4px 12px; font-size: .8rem; }

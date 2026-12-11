@@ -5,6 +5,20 @@ require __DIR__ . '/../../src/bootstrap.php';
 // แอดมิน: ผู้ใช้ทั้งหมด — ค้นหา / กรองตามฝั่ง แล้วกดดูข้อมูลทั้งหมดของแต่ละคน
 $me = Auth::requireAdmin('users_view');
 $pdo = Database::pdo();
+$canManage = Team::can($me, 'users_manage');
+$isOwner = Team::isOwner($me);
+
+// เปลี่ยนฝั่งผู้ใช้ (ลูกค้า / นักบัญชี / แอดมิน) — Team::setSide ตรวจสิทธิ์ + บันทึก + ส่งอีเมลแจ้ง
+if (is_post()) {
+    Auth::requirePerm($me, 'users_manage');
+    $uid = (int) input('id');
+    $to = input('side_to');
+    $err = Team::setSide($me, $uid, $to);
+    $nm = $pdo->prepare('SELECT display_name FROM users WHERE id = ?');
+    $nm->execute([$uid]);
+    flash($err ? 'error' : 'success', $err ?? 'เปลี่ยน ' . $nm->fetchColumn() . ' เป็นฝั่ง' . (Auth::SIDES[$to]['label'] ?? '') . ' แล้ว — ส่งอีเมลแจ้งเจ้าตัวแล้ว');
+    redirect(safe_next(input('back'), 'admin/users.php'));
+}
 
 $q = str_limit(input('q'), 100);
 $side = in_array(input('side'), ['customer', 'accountant', 'admin', 'deleted'], true) ? input('side') : '';
@@ -48,7 +62,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 ?>
 <div class="adm-head is-title"><?= $admTitleIcon() ?><div>
   <h2>ผู้ใช้ทั้งหมด</h2>
-  <p>ค้นหาด้วยชื่อ ชื่อผู้ใช้/อีเมล ชื่อจริง เลขบัตรประชาชน หรือชื่อสำนักงาน — กดที่ชื่อเพื่อดูข้อมูลทั้งหมดของผู้ใช้คนนั้น</p>
+  <p>ค้นหาด้วยชื่อ ชื่อผู้ใช้/อีเมล ชื่อจริง เลขบัตรประชาชน หรือชื่อสำนักงาน — กดที่ชื่อเพื่อดูข้อมูลทั้งหมดของผู้ใช้คนนั้น<?= $canManage ? ' · เปลี่ยนฝั่งได้ที่คอลัมน์ "ฝั่ง"' . ($isOwner ? ' (แอดมิน = ใช้หลังบ้านได้ทุกเมนู ถ้าต้องการให้บางเมนู ใช้หน้า <a href="' . e(url('admin/team.php')) . '">ทีมงานและสิทธิ์</a>)' : '') : '' ?></p>
 </div></div>
 
 <form method="get" class="adm-search">
@@ -69,7 +83,18 @@ require APP_ROOT . '/src/views/layout_top.php';
     <tr>
       <td><a href="<?= e(url('admin/user.php?id=' . (int) $r['id'])) ?>"><strong><?= e($r['display_name']) ?></strong></a>
         <div class="muted small"><?= e(Auth::hasEmail($r['email']) ? $r['email'] : 'ชื่อผู้ใช้: ' . Auth::loginName($r['email'])) ?></div></td>
-      <td><?php if ($r['deleted_at']): ?><span class="badge">ลบแล้ว <?= e(thai_date($r['deleted_at'])) ?></span><?php else: ?><span class="role-chip role-<?= e($rs) ?>"><?= e(Auth::SIDES[$rs]['label']) ?></span><?php endif; ?></td>
+      <td><?php if ($r['deleted_at']): ?><span class="badge">ลบแล้ว <?= e(thai_date($r['deleted_at'])) ?></span>
+        <?php elseif ($canManage && (int) $r['id'] !== (int) $me['id'] && ($isOwner || $rs !== 'admin')): ?>
+          <form method="post" class="side-form">
+            <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><input type="hidden" name="back" value="<?= e($link(['page' => $page > 1 ? $page : null])) ?>">
+            <select name="side_to" class="side-select role-<?= e($rs) ?>" aria-label="ฝั่งของ <?= e($r['display_name']) ?>">
+              <?php foreach (Auth::SIDES as $sk => $sv): if ($sk === 'admin' && !$isOwner) continue; ?>
+                <option value="<?= e($sk) ?>"<?= $sk === $rs ? ' selected' : '' ?>><?= e($sv['label']) ?></option>
+              <?php endforeach; ?>
+            </select>
+            <button class="btn btn-ghost side-save" data-confirm="เปลี่ยนฝั่งของ <?= e($r['display_name']) ?>? ระบบจะส่งอีเมลแจ้งเจ้าตัว">บันทึก</button>
+          </form>
+        <?php else: ?><span class="role-chip role-<?= e($rs) ?>"><?= e(Auth::SIDES[$rs]['label']) ?></span><?php if ((int) $r['id'] === (int) $me['id']): ?> <span class="muted small">(คุณ)</span><?php endif; ?><?php endif; ?></td>
       <td><?php if ($r['pv_first'] !== null): ?><?= e($r['pv_title'] . $r['pv_first'] . ' ' . $r['pv_last']) ?><div><span class="work-badge work-<?= e($r['pv_work']) ?>"><?= e(Providers::workLabel($r['pv_work'])) ?></span></div><?php else: ?><span class="muted small">—</span><?php endif; ?></td>
       <td><?= $r['office_name'] !== null ? '<a href="' . e(url('accountant.php?slug=' . rawurlencode($r['slug']))) . '" target="_blank">' . e($r['office_name']) . '</a>' : '<span class="muted small">—</span>' ?></td>
       <td class="num"><?= (int) $r['n_products'] ?: '—' ?></td>

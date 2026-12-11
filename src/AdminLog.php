@@ -39,6 +39,7 @@ final class AdminLog
         'team_add'          => 'เพิ่มทีมงาน',
         'team_save'         => 'แก้สิทธิ์ทีมงาน',
         'team_remove'       => 'นำทีมงานออก',
+        'set_side'          => 'เปลี่ยนฝั่งผู้ใช้',
     ];
 
     public static function record(?int $adminId, string $page, string $action, ?string $target = null, ?string $detail = null): void
@@ -62,7 +63,8 @@ final class AdminLog
     /** บันทึกคำสั่ง POST ของหน้าแอดมิน: action + id + ฟิลด์อื่น (ยกเว้นรหัสผ่าน/โทเคน) */
     public static function fromRequest(int $adminId): void
     {
-        if (self::page() === 'admin/team.php') return;   // Team::save/remove บันทึกเองพร้อมสิทธิ์ที่เพิ่ม/ถอน (เฉพาะที่สำเร็จ)
+        // Team::save/remove/setSide บันทึกเองพร้อมรายละเอียด (เฉพาะที่สำเร็จ)
+        if (in_array(self::page(), ['admin/team.php', 'admin/users.php'], true)) return;
         $detail = [];
         foreach ($_POST as $k => $v) {
             if (in_array($k, self::SKIP, true) || stripos((string) $k, 'pass') !== false || !is_string($v)) continue;

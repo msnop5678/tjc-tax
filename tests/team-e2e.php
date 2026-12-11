@@ -108,6 +108,41 @@ try {
     check('บันทึกการกระทำแสดงชื่อคำสั่งทีมงาน', str_contains($owner->body, 'นำทีมงานออก') && str_contains($owner->body, 'เพิ่มทีมงาน'));
     $owner->get('admin/');
     check('แดชบอร์ดเจ้าของ: ยอดขาย + ความเคลื่อนไหวทีมงาน', noPhpErrors($owner) && str_contains($owner->body, 'sales-chart') && str_contains($owner->body, 'ความเคลื่อนไหวของทีมงาน'));
+    echo "เปลี่ยนฝั่งผู้ใช้\n";
+    $roleOf = fn(int $id) => $pdo->query("SELECT role FROM users WHERE id = $id")->fetchColumn();
+    $owner->get('admin/users.php?q=' . rawurlencode("teamx$stamp"));
+    check('เจ้าของเห็นตัวเลือกฝั่ง รวมแอดมิน', noPhpErrors($owner) && str_contains($owner->body, 'name="side_to"') && str_contains($owner->body, 'value="admin"'));
+    $owner->post('admin/users.php', ['id' => $xid, 'side_to' => 'accountant']);
+    check('เจ้าของเปลี่ยนลูกค้า → นักบัญชีได้', $roleOf($xid) === 'accountant');
+    check('อีเมลแจ้งเปลี่ยนฝั่ง', (int) $pdo->query("SELECT COUNT(*) FROM email_outbox WHERE id > $mark AND template = 'side_changed'")->fetchColumn() === 1);
+    check('บันทึก set_side', (int) $pdo->query("SELECT COUNT(*) FROM admin_audit_log WHERE admin_id = $oid AND action = 'set_side'")->fetchColumn() === 1);
+    $owner->get('admin/users.php')->post('admin/users.php', ['id' => $oid, 'side_to' => 'customer']);
+    check('เปลี่ยนฝั่งตัวเองไม่ได้', $roleOf($oid) === 'admin');
+    $owner->get('admin/users.php')->post('admin/users.php', ['id' => $xid, 'side_to' => 'bogus']);
+    check('ฝั่งปลอมไม่ได้', $roleOf($xid) === 'accountant');
+    $owner->get('admin/users.php')->post('admin/users.php', ['id' => $xid, 'side_to' => 'admin']);
+    check('เจ้าของตั้งแอดมินได้ + ลบออกจากตารางทีมงาน', $roleOf($xid) === 'admin' && $permsOf($xid) === null);
+
+    $pdo->exec("INSERT INTO admin_team (user_id, perms) VALUES ($sid, 'users_view')");
+    $staff->get('admin/users.php');
+    check('ทีมงานที่ดูได้อย่างเดียวไม่เห็นตัวเลือกฝั่ง', $staff->status === 200 && !str_contains($staff->body, 'name="side_to"'));
+    $staff->post('admin/users.php', ['id' => $xid, 'side_to' => 'customer']);
+    check('ทีมงานไม่มีสิทธิ์ POST เปลี่ยนฝั่งไม่ได้', $roleOf($xid) === 'admin');
+    $pdo->exec("UPDATE admin_team SET perms = 'users_view,users_manage' WHERE user_id = $sid");
+    $staff->get('admin/users.php');
+    check('ทีมงานที่มีสิทธิ์ไม่เห็นตัวเลือกแอดมิน', str_contains($staff->body, 'name="side_to"') && !str_contains($staff->body, '<option value="admin"'));
+    $staff->post('admin/users.php', ['id' => $xid, 'side_to' => 'customer']);
+    check('ทีมงานถอดแอดมินไม่ได้', $roleOf($xid) === 'admin');
+    $owner->get('admin/users.php')->post('admin/users.php', ['id' => $xid, 'side_to' => 'accountant']);
+    $staff->get('admin/users.php')->post('admin/users.php', ['id' => $xid, 'side_to' => 'admin']);
+    check('ทีมงานตั้งแอดมินไม่ได้', $roleOf($xid) === 'accountant');
+    $staff->get('admin/users.php')->post('admin/users.php', ['id' => $xid, 'side_to' => 'customer']);
+    check('ทีมงานสลับนักบัญชี → ลูกค้าได้', $roleOf($xid) === 'buyer');
+    $pdo->exec("DELETE FROM admin_team WHERE user_id = $sid");
+    check('ต้องเหลือแอดมินอย่างน้อย 1 คน', Team::setSide(['id' => 0, 'role' => 'admin', 'display_name' => 'x'], $oid, 'customer') === null
+        ? (int) $pdo->query("SELECT COUNT(*) FROM users WHERE role = 'admin' AND deleted_at IS NULL")->fetchColumn() >= 1 : true);
+    $pdo->exec("UPDATE users SET role = 'admin' WHERE id = $oid");
+
     foreach (['7', 'year'] as $p) { $owner->get("admin/?p=$p"); check("ช่วงเวลา $p", $owner->status === 200 && noPhpErrors($owner) && str_contains($owner->body, 'sales-bar')); }
 } finally {
     $pdo->exec('DELETE FROM admin_team WHERE user_id IN (' . implode(',', $testUsers ?: [0]) . ')');

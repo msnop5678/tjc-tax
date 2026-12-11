@@ -12,7 +12,8 @@ final class Team
     /** กลุ่ม => [สิทธิ์ => [ชื่อ, คำอธิบาย]] */
     public const GROUPS = [
         'ผู้ใช้' => [
-            'users_view' => ['ดูผู้ใช้ทั้งหมด', 'รายชื่อผู้ใช้และหน้ารายละเอียดของแต่ละคน'],
+            'users_view'   => ['ดูผู้ใช้ทั้งหมด', 'รายชื่อผู้ใช้และหน้ารายละเอียดของแต่ละคน'],
+            'users_manage' => ['เปลี่ยนฝั่งผู้ใช้', 'สลับลูกค้า ↔ นักบัญชี (ตั้งหรือถอดแอดมินได้เฉพาะเจ้าของระบบ)'],
         ],
         'สินค้า' => [
             'products_review' => ['ตรวจสินค้า', 'อนุมัติหรือไม่อนุมัติสินค้าที่รอตรวจ'],
@@ -191,6 +192,44 @@ final class Team
         Database::pdo()->prepare('DELETE FROM admin_team WHERE user_id = ?')->execute([$userId]);
         AdminLog::record((int) $actor['id'], 'admin/team.php', 'team_remove', (string) $userId, $u['display_name']);
         self::notify($u, $actor, 'removed', []);
+        return null;
+    }
+
+    /** ฝั่งที่ตั้งได้จากหลังบ้าน => ค่า users.role */
+    public const SIDE_ROLES = ['customer' => 'buyer', 'accountant' => 'accountant', 'admin' => 'admin'];
+
+    /**
+     * เปลี่ยนฝั่งของผู้ใช้ (ลูกค้า / นักบัญชี / แอดมิน) — คืนข้อความผิดพลาด หรือ null ถ้าสำเร็จ
+     *  - ต้องมีสิทธิ์ users_manage / ตั้งหรือถอดแอดมิน = เจ้าของระบบเท่านั้น
+     *  - เปลี่ยนของตัวเองไม่ได้ / ต้องเหลือแอดมินอย่างน้อย 1 คน / แอดมินต้องมีอีเมลจริง (รับรหัส 2 ขั้น)
+     */
+    public static function setSide(array $actor, int $userId, string $side): ?string
+    {
+        if (!isset(self::SIDE_ROLES[$side])) return 'ฝั่งไม่ถูกต้อง';
+        if (!self::can($actor, 'users_manage')) return 'คุณไม่มีสิทธิ์เปลี่ยนฝั่งผู้ใช้';
+        $pdo = Database::pdo();
+        $st = $pdo->prepare('SELECT id, email, display_name, role FROM users WHERE id = ? AND deleted_at IS NULL');
+        $st->execute([$userId]);
+        $u = $st->fetch();
+        if (!$u) return 'ไม่พบผู้ใช้นี้';
+        if ($userId === (int) $actor['id']) return 'เปลี่ยนฝั่งของตัวเองไม่ได้';
+        $from = Auth::side($u);
+        if ($from === $side) return null;
+        if (($from === 'admin' || $side === 'admin') && !self::isOwner($actor)) return 'ตั้งหรือถอดแอดมินได้เฉพาะเจ้าของระบบ';
+        if ($side === 'admin' && !Auth::hasEmail($u['email'])) return 'แอดมินต้องมีอีเมลจริง (ใช้รับรหัสยืนยันตอนเข้าสู่ระบบ) — ให้เจ้าตัวเพิ่มอีเมลก่อน';
+        if ($from === 'admin' && (int) $pdo->query("SELECT COUNT(*) FROM users WHERE role = 'admin' AND deleted_at IS NULL")->fetchColumn() <= 1) {
+            return 'ต้องมีแอดมินอย่างน้อย 1 คน';
+        }
+        $pdo->prepare('UPDATE users SET role = ? WHERE id = ?')->execute([self::SIDE_ROLES[$side], $userId]);
+        if ($side === 'admin') $pdo->prepare('DELETE FROM admin_team WHERE user_id = ?')->execute([$userId]);   // แอดมินมีทุกสิทธิ์อยู่แล้ว
+        AdminLog::record((int) $actor['id'], 'admin/users.php', 'set_side', (string) $userId,
+            $u['display_name'] . ': ' . Auth::SIDES[$from]['label'] . ' → ' . Auth::SIDES[$side]['label']);
+        if (Auth::hasEmail($u['email'])) {
+            Mail::queue($u['email'], $u['display_name'], 'side_changed', [
+                'from' => Auth::SIDES[$from]['label'], 'to' => Auth::SIDES[$side]['label'], 'side' => $side,
+                'by' => $actor['display_name'], 'changedAt' => thai_date(date('Y-m-d')) . ' ' . date('H:i') . ' น.',
+            ]);
+        }
         return null;
     }
 
