@@ -1886,3 +1886,41 @@ a.kpi-card:hover { border-color: #e2cf9f; }
 .tjc-dialog-actions .btn { flex: 1; justify-content: center; }
 @keyframes dlg-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
 form.is-busy { opacity: .6; }
+/* ===== บัญชีของฉัน (account/index.php) ===== */
+.acc-welcome-av { flex: none; width: 60px; height: 60px; border-radius: 18px; background: #2f2a24; color: #f5d98f; display: grid; place-items: center; font-size: 1.6rem; font-weight: 700; }
+.acc-welcome-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.acc-welcome-meta > span:not(.role-chip):not(.badge) { color: #6f6a62; font-size: .9rem; overflow-wrap: anywhere; }
+.acc-setup { border: 1px solid #ecdcc0; background: linear-gradient(135deg, #fffaf0, #fff); border-radius: 18px; padding: 20px 22px; margin-bottom: 20px; }
+.acc-setup-head { display: flex; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 14px; }
+.acc-setup-head h2 { margin: 0 0 2px; font-size: 1.1rem; }
+.acc-setup-head p { margin: 0; color: #6f6a62; font-size: .9rem; }
+.acc-setup-head > div:first-child { flex: 1; min-width: 220px; }
+.acc-setup-bar { flex: 0 1 260px; height: 8px; border-radius: 999px; background: #f1ebe1; overflow: hidden; }
+.acc-setup-bar span { display: block; height: 100%; background: linear-gradient(90deg, #c9a24a, #9a7624); border-radius: inherit; }
+.acc-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+.acc-steps li { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid #f1ebe1; border-radius: 12px; background: #fff; }
+.acc-steps li.is-done { background: #fbf8f2; }
+.acc-step-n { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .85rem; background: #f3e6c8; color: #7d5f1b; }
+.acc-steps li.is-done .acc-step-n { background: #e3f1e6; color: #2f6a3d; }
+.acc-step-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.acc-step-text span { font-size: .8rem; color: #6f6a62; }
+.acc-steps li.is-done .acc-step-text strong { color: #6f6a62; }
+.acc-steps .btn { padding: 6px 12px; font-size: .82rem; flex: none; }
+.kpi-card.is-hot { border-color: #e2cf9f; background: #fdf6e3; }
+.acc-panels { margin-bottom: 8px; }
+.acc-panels .recent-ext { flex: none; }
+.acc-dl { flex: none; padding: 6px 12px; font-size: .82rem; }
+.acc-sec-ico { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: #fbe4df; color: #b4432f; }
+.acc-sec-ico.is-ok { background: #e3f1e6; color: #2f6a3d; }
+.ov-go { color: #9a7624; font-weight: 600; }
+.acc-cta { background: linear-gradient(160deg, #2f2a24, #4a4033); color: #e9e1d2; border-color: #2f2a24; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.acc-cta h3 { margin: 0; color: #fff; }
+.acc-cta p { margin: 0; color: #d9cdb6; font-size: .9rem; line-height: 1.6; }
+.acc-cta-ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: rgba(245, 217, 143, .15); color: #f5d98f; }
+@media (max-width: 760px) {
+  .acc-welcome-av { width: 48px; height: 48px; font-size: 1.3rem; border-radius: 14px; }
+  .acc-setup { padding: 16px; }
+  .acc-setup-bar { flex-basis: 100%; }
+}.acc-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 900px) { .acc-panels { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .acc-steps li.is-done { display: none; } }

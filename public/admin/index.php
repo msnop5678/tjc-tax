@@ -295,7 +295,9 @@ require APP_ROOT . '/src/views/layout_top.php';
         <tr><td><strong><?= e($r['display_name']) ?></strong><div class="muted small"><?= e($r['email']) ?></div></td><td><?= e($r['legal_name']) ?></td>
           <td class="mono"><?= e($r['tax_id']) ?></td><td><?= Shop::bankBadge((string) $r['bank_code']) ?><div class="mono small adm-acct"><?= e($r['bank_account']) ?></div></td>
           <td><form method="post"><?= csrf_field() ?><input type="hidden" name="tab" value="sellers"><input type="hidden" name="id" value="<?= (int) $r['user_id'] ?>">
-            <button class="btn btn-sm <?= $r['verified'] ? 'btn-verified' : 'btn-outline' ?>" name="action" value="verify_seller"><?= $r['verified'] ? '✓ ตรวจแล้ว' : 'ยืนยันตัวตน' ?></button></form></td></tr>
+            <button class="btn btn-sm <?= $r['verified'] ? 'btn-verified' : 'btn-outline' ?>" name="action" value="verify_seller"
+              data-confirm-title="<?= $r['verified'] ? 'ยกเลิกการยืนยันผู้ขาย' : 'ยืนยันผู้ขาย' ?>" data-confirm-ok="<?= $r['verified'] ? 'ยกเลิกการยืนยัน' : 'ยืนยันผู้ขาย' ?>"
+              data-confirm="<?= e($r['verified'] ? 'ยกเลิกสถานะ “ตรวจแล้ว” ของ ' . ($r['legal_name'] ?: $r['display_name']) . '? ผู้ขายจะยังไม่ได้รับเงินจนกว่าจะยืนยันใหม่' : 'ยืนยันว่าตรวจข้อมูลผู้ขาย ' . ($r['legal_name'] ?: $r['display_name']) . ' แล้ว — ชื่อ เลขผู้เสียภาษี และบัญชีธนาคารถูกต้องตรงกัน?') ?>"><?= $r['verified'] ? '✓ ตรวจแล้ว' : 'ยืนยันตัวตน' ?></button></form></td></tr>
       <?php endforeach; ?></tbody></table></div>
     <?php endif; ?>
 
@@ -312,7 +314,9 @@ require APP_ROOT . '/src/views/layout_top.php';
             <select name="plan" class="adm-select" data-autosubmit data-current="<?= e($r['plan']) ?>" aria-label="แพ็กเกจของ <?= e($r['office_name']) ?>"
               data-confirm-change="เปลี่ยนแพ็กเกจของ “<?= e($r['office_name']) ?>” จาก {from} เป็น {to}?" data-confirm-title="เปลี่ยนแพ็กเกจ" data-confirm-ok="เปลี่ยนแพ็กเกจ"><?php foreach (['free', 'pro', 'premium'] as $pl): ?><option <?= $pl === $r['plan'] ? 'selected' : '' ?>><?= $pl ?></option><?php endforeach; ?></select></form></td>
           <td><form method="post"><?= csrf_field() ?><input type="hidden" name="tab" value="accountants"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
-            <button class="btn btn-sm <?= $r['is_verified'] ? 'btn-verified' : 'btn-outline' ?>" name="action" value="verify_accountant"><?= $r['is_verified'] ? '✓ ยืนยันแล้ว' : 'ยืนยันตัวตน' ?></button></form></td></tr>
+            <button class="btn btn-sm <?= $r['is_verified'] ? 'btn-verified' : 'btn-outline' ?>" name="action" value="verify_accountant"
+              data-confirm-title="<?= $r['is_verified'] ? 'ยกเลิกการยืนยันสำนักงาน' : 'ยืนยันสำนักงาน' ?>" data-confirm-ok="<?= $r['is_verified'] ? 'ยกเลิกการยืนยัน' : 'ยืนยันสำนักงาน' ?>"
+              data-confirm="<?= e($r['is_verified'] ? 'ยกเลิกการยืนยันของ “' . $r['office_name'] . '”? ป้ายยืนยันและ CPA/TA จะหายจากหน้าทำเนียบ' : 'ยืนยันสำนักงาน “' . $r['office_name'] . '” แล้ว — ตรวจเลขใบอนุญาตและตัวตนถูกต้อง? ป้ายยืนยันจะแสดงในหน้าทำเนียบทันที') ?>"><?= $r['is_verified'] ? '✓ ยืนยันแล้ว' : 'ยืนยันตัวตน' ?></button></form></td></tr>
       <?php endforeach; ?></tbody></table></div>
     <?php endif; ?>
 
