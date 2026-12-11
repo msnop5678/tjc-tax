@@ -38,6 +38,7 @@ function dev_delete_users(array $userIds): int
     $pdo->exec("DELETE FROM order_items WHERE order_id IN ($oin)");
     $pdo->exec("DELETE FROM orders WHERE id IN ($oin)");
     $pdo->exec("DELETE FROM products WHERE id IN ($pin)");   // cascade: files, images, reviews
+    $pdo->exec("DELETE FROM admin_audit_log WHERE admin_id IN ($in)");   // บันทึกของแอดมินทดสอบ (ไม่งั้นค้างเป็นแถว "-")
     $n = $pdo->exec("DELETE FROM users WHERE id IN ($in)");  // cascade: profiles, seller_accounts, reviews, leads
     $pdo->commit();
     return (int) $n;

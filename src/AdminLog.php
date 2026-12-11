@@ -28,6 +28,14 @@ final class AdminLog
         'export_bank'       => 'ดาวน์โหลดไฟล์โอนเงิน',
         'export_pnd3'       => 'ดาวน์โหลด ภ.ง.ด.3',
         'export_pnd53'      => 'ดาวน์โหลด ภ.ง.ด.53',
+        // admin/messages.php, admin/positions.php
+        'done'              => 'ปิดข้อความติดต่อ (จัดการแล้ว)',
+        'reopen'            => 'เปิดข้อความติดต่ออีกครั้ง',
+        'add'               => 'เพิ่มตำแหน่งงาน',
+        'rename'            => 'แก้ชื่อตำแหน่งงาน',
+        'up'                => 'เลื่อนตำแหน่งงานขึ้น',
+        'down'              => 'เลื่อนตำแหน่งงานลง',
+        'delete'            => 'ลบตำแหน่งงาน',
     ];
 
     public static function record(?int $adminId, string $page, string $action, ?string $target = null, ?string $detail = null): void
@@ -63,7 +71,8 @@ final class AdminLog
 
     public static function label(string $action): string
     {
-        return self::LABELS[$action] ?? $action;
+        // คำสั่งจัดการสินค้า (ระงับ / ตีกลับ / เปิดขายอีกครั้ง) ใช้ชื่อเดียวกับปุ่มใน Shop::ADMIN_ACTIONS
+        return self::LABELS[$action] ?? (Shop::ADMIN_ACTIONS[$action][0] ?? $action);
     }
 
     /** รายการล่าสุด (กรองตามแอดมิน / คำสั่ง) */

@@ -1156,7 +1156,8 @@ select.bank-select.is-enhanced { position: absolute; width: 1px; height: 1px; op
 .name-form .form-actions { margin-top: 16px; padding: 0; }
 
 /* ===== แอดมิน: ผู้ใช้ทั้งหมด / ข้อมูลผู้ใช้ / สินค้าทั้งหมด ===== */
-.adm-search { display: flex; gap: 8px; margin: 0 0 12px; max-width: 560px; }
+.adm-search { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; max-width: 560px; }
+.adm-search select { flex: 1 1 150px; min-width: 0; padding: 9px 12px; border: 1px solid #d9d0c2; border-radius: 6px; font: inherit; background: #fff; }
 .adm-search input { flex: 1; min-width: 0; padding: 9px 12px; border: 1px solid #d9d0c2; border-radius: 6px; font: inherit; background: #fff; }
 .adm-search input:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
 .uv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 8px; }
