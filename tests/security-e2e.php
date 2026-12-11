@@ -87,6 +87,54 @@ try {
     $c->get('account/security.php');
     check('หน้าตั้งค่าของแอดมิน: เปิดอยู่เสมอ ปิดไม่ได้', str_contains($c->body, 'เปิดอยู่เสมอ') && !str_contains($c->body, 'value="disable"'));
 
+    echo "จดจำเครื่อง: กรอกรหัสครั้งแรกของเครื่อง\n";
+    $devices = fn(int $id) => (int) $pdo->query("SELECT COUNT(*) FROM trusted_devices WHERE user_id = $id")->fetchColumn();
+    $relogin = function (Client $cl, string $email) {
+        $cl->get('account/security.php');
+        if (str_contains($cl->body, 'logout.php')) $cl->post('logout.php', []);
+        $cl->get('login.php');
+        $cl->post('login.php', ['email' => $email, 'password' => 'password123']);
+    };
+    $pass2fa = function (Client $cl, string $email, bool $remember) use ($codeFor) {
+        $cl->get('login-2fa.php');
+        $cl->post('login-2fa.php', ['code' => $codeFor($email)] + ($remember ? ['remember' => '1'] : []));
+    };
+    $dev = $login($aEmail);
+    $dev->get('login-2fa.php');
+    check('หน้ากรอกรหัสมีตัวเลือก "จดจำเครื่องนี้" (เลือกไว้แล้ว)', (bool) preg_match('/name="remember" value="1" checked/', $dev->body));
+    $pass2fa($dev, $aEmail, true);
+    check('กรอกรหัส + จดจำ → บันทึกเครื่อง', $dev->status === 302 && $devices($aid) === 1);
+    $relogin($dev, $aEmail);
+    check('เครื่องเดิมเข้าสู่ระบบอีกครั้ง → ไม่ต้องกรอกรหัส', $dev->status === 302 && !str_contains((string) $dev->location, 'login-2fa') && $dev->get('admin/')->status === 200, (string) $dev->location);
+    check('บันทึกการเข้าสู่ระบบ: เครื่องที่จดจำไว้', (bool) $audit("admin_id = $aid AND action = 'login' AND detail LIKE '%เครื่องที่จดจำไว้%'"));
+    $codeFor($aEmail);
+    $fresh = $login($aEmail);
+    check('เครื่องใหม่ → ต้องกรอกรหัส', str_contains((string) $fresh->location, 'login-2fa.php'));
+    $pass2fa($fresh, $aEmail, false);
+    $relogin($fresh, $aEmail);
+    check('ไม่เลือกจดจำ → ครั้งหน้ายังต้องกรอกรหัส', str_contains((string) $fresh->location, 'login-2fa.php') && $devices($aid) === 1);
+    $codeFor($aEmail);
+    $dev->get('account/security.php');
+    check('หน้าความปลอดภัยแสดงเครื่องที่จดจำไว้ + "เครื่องนี้"', str_contains($dev->body, 'เครื่องที่จดจำไว้') && str_contains($dev->body, 'เครื่องนี้') && noPhpErrors($dev));
+    $did = (int) $pdo->query("SELECT id FROM trusted_devices WHERE user_id = $aid")->fetchColumn();
+    $dev->post('account/security.php', ['action' => 'forget', 'id' => $did]);
+    check('นำเครื่องออกได้', $dev->status === 302 && $devices($aid) === 0);
+    $relogin($dev, $aEmail);
+    check('นำออกแล้ว → เครื่องนั้นต้องกรอกรหัสอีกครั้ง', str_contains((string) $dev->location, 'login-2fa.php'));
+    $pass2fa($dev, $aEmail, true);
+    Auth::setPassword($aid, 'password123');
+    check('เปลี่ยนรหัสผ่าน → ล้างเครื่องที่จดจำไว้ทั้งหมด', $devices($aid) === 0);
+    $relogin($dev, $aEmail);
+    check('หลังเปลี่ยนรหัสผ่าน เครื่องเดิมต้องกรอกรหัสใหม่', str_contains((string) $dev->location, 'login-2fa.php'));
+    $pass2fa($dev, $aEmail, true);
+    $pdo->exec("UPDATE trusted_devices SET expires_at = NOW() - INTERVAL 1 MINUTE WHERE user_id = $aid");
+    $relogin($dev, $aEmail);
+    check('หมดอายุ → ต้องกรอกรหัสใหม่', str_contains((string) $dev->location, 'login-2fa.php'));
+    $codeFor($aEmail);
+    $c = $login($aEmail);
+    $pass2fa($c, $aEmail, false);
+    check('เข้าสู่ระบบใหม่เพื่อทดสอบต่อ', $c->get('admin/')->status === 200);
+
     echo "บันทึกการกระทำของแอดมิน\n";
     $admin = $c;
     $admin->get('admin/messages.php');

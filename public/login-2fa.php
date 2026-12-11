@@ -33,6 +33,8 @@ if (is_post()) {
         Auth::clearLoginFailures($key);
         $next = safe_next((string) $p['next'], 'account/');
         Auth::login($uid, true);
+        $_SESSION['mfa_trusted'] = false;
+        if (input('remember') === '1') TwoFactor::trustDevice($uid);   // ครั้งต่อไปเครื่องนี้ไม่ต้องกรอกรหัส
         Auth::logAdminLogin();
         if ($u = Auth::user()) flash('info', 'เข้าสู่ระบบในฐานะ' . Auth::sideLabel($u) . ' — ' . $u['display_name']);
         redirect($next);
@@ -63,6 +65,8 @@ require APP_ROOT . '/src/views/layout_top.php';
         <input type="text" name="code" required autofocus inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7"
                autocomplete="one-time-code" class="otp-input" placeholder="123456">
       </label>
+      <label class="check otp-remember"><input type="checkbox" name="remember" value="1" checked>
+        <span>จดจำเครื่องนี้ <?= TwoFactor::TRUST_DAYS ?> วัน — ครั้งต่อไปเข้าสู่ระบบจากเครื่องนี้ไม่ต้องกรอกรหัส<br><small class="muted">อย่าเลือกถ้าเป็นเครื่องสาธารณะหรือเครื่องของคนอื่น</small></span></label>
       <button class="btn btn-primary btn-block">ยืนยัน</button>
     </form>
     <form method="post" class="center otp-resend">

@@ -61,6 +61,91 @@ final class TwoFactor
     public static function disable(int $userId): void
     {
         Database::pdo()->prepare('UPDATE users SET totp_enabled_at = NULL, totp_secret = NULL, totp_last_step = NULL WHERE id = ?')->execute([$userId]);
+        self::forgetAll($userId);
+    }
+
+    // ===== เครื่องที่จดจำไว้: กรอกรหัสครั้งแรกของเครื่อง แล้วเครื่องนั้นข้ามขั้นที่ 2 ได้ =====
+    // คุกกี้ = selector:validator (เก็บเฉพาะ hash ของ validator ใน DB) — ล้างทั้งหมดเมื่อเปลี่ยนรหัสผ่าน / ปิด 2 ขั้น
+    public const TRUST_DAYS = 30;
+    public const TRUST_MAX = 10;   // ต่อบัญชี (เกินแล้วลบเครื่องที่ใช้ล่าสุดนานที่สุด)
+    private const COOKIE = 'acct_device';
+
+    private static function cookie(string $value, int $expires): void
+    {
+        if (headers_sent() || PHP_SAPI === 'cli') return;
+        setcookie(self::COOKIE, $value, [
+            'expires' => $expires, 'path' => $GLOBALS['config']['base_url'] . '/',
+            'httponly' => true, 'samesite' => 'Lax', 'secure' => is_https(),
+        ]);
+    }
+
+    /** ชื่อเครื่องแบบอ่านง่ายจาก User-Agent เช่น "Chrome บน Windows" */
+    public static function deviceLabel(string $ua): string
+    {
+        $browser = match (true) {
+            str_contains($ua, 'Edg/') => 'Edge', str_contains($ua, 'OPR/') => 'Opera', str_contains($ua, 'SamsungBrowser') => 'Samsung Internet',
+            str_contains($ua, 'Firefox/') => 'Firefox', str_contains($ua, 'Chrome/') => 'Chrome', str_contains($ua, 'Safari/') => 'Safari',
+            default => 'เบราว์เซอร์',
+        };
+        $os = match (true) {
+            str_contains($ua, 'iPhone') => 'iPhone', str_contains($ua, 'iPad') => 'iPad', str_contains($ua, 'Android') => 'Android',
+            str_contains($ua, 'Windows') => 'Windows', str_contains($ua, 'Mac OS') => 'Mac', str_contains($ua, 'Linux') => 'Linux',
+            default => 'อุปกรณ์ไม่ทราบชนิด',
+        };
+        return "$browser บน $os";
+    }
+
+    public static function trustDevice(int $userId): void
+    {
+        $pdo = Database::pdo();
+        $sel = bin2hex(random_bytes(12));
+        $val = bin2hex(random_bytes(32));
+        $exp = time() + self::TRUST_DAYS * 86400;
+        $pdo->prepare('INSERT INTO trusted_devices (user_id, selector, token_hash, label, ip, expires_at) VALUES (?, ?, ?, ?, ?, ?)')
+            ->execute([$userId, $sel, hash('sha256', $val), self::deviceLabel((string) ($_SERVER['HTTP_USER_AGENT'] ?? '')),
+                       (string) ($_SERVER['REMOTE_ADDR'] ?? ''), date('Y-m-d H:i:s', $exp)]);
+        $pdo->prepare('DELETE FROM trusted_devices WHERE user_id = ? AND (expires_at < NOW() OR id NOT IN (
+                         SELECT id FROM (SELECT id FROM trusted_devices WHERE user_id = ? ORDER BY last_used_at DESC, id DESC LIMIT ' . self::TRUST_MAX . ') keep))')
+            ->execute([$userId, $userId]);
+        self::cookie("$sel:$val", $exp);
+    }
+
+    /** selector ของคุกกี้เครื่องนี้ (ถ้ามี) */
+    public static function currentSelector(): ?string
+    {
+        $c = (string) ($_COOKIE[self::COOKIE] ?? '');
+        return preg_match('/^([a-f0-9]{24}):[a-f0-9]{64}$/', $c, $m) ? $m[1] : null;
+    }
+
+    /** เครื่องนี้เคยกรอกรหัสของบัญชีนี้แล้ว และยังไม่หมดอายุ */
+    public static function isTrusted(int $userId): bool
+    {
+        $c = (string) ($_COOKIE[self::COOKIE] ?? '');
+        if (!preg_match('/^([a-f0-9]{24}):([a-f0-9]{64})$/', $c, $m)) return false;
+        $st = Database::pdo()->prepare('SELECT id, token_hash FROM trusted_devices WHERE selector = ? AND user_id = ? AND expires_at > NOW()');
+        $st->execute([$m[1], $userId]);
+        $row = $st->fetch();
+        if (!$row || !hash_equals($row['token_hash'], hash('sha256', $m[2]))) return false;
+        Database::pdo()->prepare('UPDATE trusted_devices SET last_used_at = NOW(), ip = ? WHERE id = ?')
+            ->execute([(string) ($_SERVER['REMOTE_ADDR'] ?? ''), $row['id']]);
+        return true;
+    }
+
+    public static function devices(int $userId): array
+    {
+        $st = Database::pdo()->prepare('SELECT id, selector, label, ip, created_at, last_used_at, expires_at FROM trusted_devices WHERE user_id = ? AND expires_at > NOW() ORDER BY last_used_at DESC');
+        $st->execute([$userId]);
+        return $st->fetchAll();
+    }
+
+    public static function forget(int $userId, int $deviceId): void
+    {
+        Database::pdo()->prepare('DELETE FROM trusted_devices WHERE id = ? AND user_id = ?')->execute([$deviceId, $userId]);
+    }
+
+    public static function forgetAll(int $userId): void
+    {
+        Database::pdo()->prepare('DELETE FROM trusted_devices WHERE user_id = ?')->execute([$userId]);
     }
 
     // ---------- รหัสทางอีเมล ----------

@@ -20,8 +20,11 @@ if (is_post()) {
         $id = Auth::attempt($email, (string) ($_POST['password'] ?? ''));
         if ($id) {
             Auth::clearLoginFailures($email);
-            if (TwoFactor::neededForId($id)) TwoFactor::begin($id, $next);   // ขั้นที่ 2: รหัส 6 หลักทางอีเมล
-            Auth::login($id, false);
+            // ขั้นที่ 2: รหัส 6 หลักทางอีเมล — ข้ามได้ถ้าเครื่องนี้เคยกรอกรหัสของบัญชีนี้แล้ว (จดจำไว้)
+            $need2fa = TwoFactor::neededForId($id);
+            if ($need2fa && !TwoFactor::isTrusted($id)) TwoFactor::begin($id, $next);
+            Auth::login($id, $need2fa);
+            $_SESSION['mfa_trusted'] = $need2fa;
             Auth::logAdminLogin();
             if ($u = Auth::user()) flash('info', 'เข้าสู่ระบบในฐานะ' . Auth::sideLabel($u) . ' — ' . $u['display_name']);
             redirect($next);

@@ -93,7 +93,8 @@ final class Auth
     {
         $u = self::user();
         if ($u && Team::isStaff($u)) {
-            AdminLog::record((int) $u['id'], 'login.php', 'login', null, empty($_SESSION['mfa']) ? 'รหัสผ่าน' : 'รหัสผ่าน + รหัส 6 หลัก');
+            $how = empty($_SESSION['mfa']) ? 'รหัสผ่าน' : (!empty($_SESSION['mfa_trusted']) ? 'รหัสผ่าน + เครื่องที่จดจำไว้' : 'รหัสผ่าน + รหัส 6 หลัก');
+            AdminLog::record((int) $u['id'], 'login.php', 'login', null, $how);
         }
     }
 
@@ -197,6 +198,7 @@ final class Auth
         $pdo->prepare('UPDATE users SET password_hash = ?, password_changed_at = ? WHERE id = ?')
             ->execute([password_hash($newPassword, PASSWORD_DEFAULT), date('Y-m-d H:i:s'), $userId]);
         $pdo->prepare('UPDATE password_resets SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL')->execute([$userId]);
+        TwoFactor::forgetAll($userId);   // เครื่องที่จดจำไว้ต้องกรอกรหัส 2 ขั้นใหม่ทุกเครื่อง
     }
 
     public static function register(string $email, string $password, string $name, string $role): int

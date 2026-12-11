@@ -76,7 +76,7 @@ require APP_ROOT . '/src/views/layout_top.php';
         </div>
       <?php endforeach; ?>
     <?php endif; ?>
-    <p class="muted small team-note">ทีมงานต้องมีอีเมลจริง — ทุกครั้งที่เข้าสู่ระบบต้องกรอกรหัส 6 หลักที่ส่งไปทางอีเมล</p>
+    <p class="muted small team-note">ทีมงานต้องมีอีเมลจริง — เข้าสู่ระบบจากเครื่องใหม่ต้องกรอกรหัส 6 หลักที่ส่งไปทางอีเมล</p>
   </details>
 
   <div class="team-grid">

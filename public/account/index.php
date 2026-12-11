@@ -149,7 +149,7 @@ require APP_ROOT . '/src/views/layout_top.php';
       </a>
       <a class="ov-row" href="<?= e(url('account/security.php')) ?>">
         <span class="acc-sec-ico<?= $twoFa ? ' is-ok' : '' ?>"><?= $svg('<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>', 18) ?></span>
-        <span class="ov-main"><strong>ยืนยันตัวตน 2 ขั้น</strong><span><?= $twoFa ? 'เปิดอยู่ — ใช้รหัสจากอีเมลทุกครั้งที่เข้าสู่ระบบ' : 'ปิดอยู่ — เปิดเพื่อกันคนแอบเข้าบัญชี' ?></span></span>
+        <span class="ov-main"><strong>ยืนยันตัวตน 2 ขั้น</strong><span><?= $twoFa ? 'เปิดอยู่ — ใช้รหัสจากอีเมลเมื่อเข้าจากเครื่องใหม่' : 'ปิดอยู่ — เปิดเพื่อกันคนแอบเข้าบัญชี' ?></span></span>
         <span class="badge<?= $twoFa ? ' live' : '' ?>"><?= $twoFa ? 'เปิด' : 'แนะนำ' ?></span>
       </a>
       <a class="ov-row" href="<?= e(url('account/password.php')) ?>">
