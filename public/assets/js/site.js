@@ -1,13 +1,35 @@
 // สคริปต์ทั่วไปของทุกหน้า
-// ปุ่ม แสดง/ซ่อน รหัสผ่าน
+// ปุ่มรูปตา แสดง/ซ่อน รหัสผ่าน — ใส่ให้ทุกช่องรหัสผ่านอัตโนมัติ (ไม่ต้องเขียนปุ่มในแต่ละหน้า)
+var PW_EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+var PW_EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+function tjcPasswordToggles(root) {
+  root.querySelectorAll('input[type="password"]').forEach(function (input) {
+    var wrap = input.parentNode;
+    if (!wrap.classList.contains('pw-input')) {
+      wrap = document.createElement('span');
+      wrap.className = 'pw-input';
+      input.parentNode.insertBefore(wrap, input);
+      wrap.appendChild(input);
+    }
+    var btn = wrap.querySelector('.pw-toggle');
+    if (!btn) { btn = document.createElement('button'); btn.type = 'button'; btn.className = 'pw-toggle'; wrap.appendChild(btn); }
+    btn.innerHTML = PW_EYE;
+    btn.setAttribute('aria-label', 'แสดงรหัสผ่าน');
+    btn.setAttribute('aria-pressed', 'false');
+  });
+}
+document.addEventListener('DOMContentLoaded', function () { tjcPasswordToggles(document); });
 document.addEventListener('click', function (ev) {
   var btn = ev.target.closest && ev.target.closest('.pw-toggle');
   if (!btn) return;
+  ev.preventDefault();   // ปุ่มอยู่ใน <label> — ไม่ให้ส่งคลิกต่อ
   var input = btn.parentNode.querySelector('input');
   var show = input.type === 'password';
   input.type = show ? 'text' : 'password';
-  btn.textContent = show ? 'ซ่อน' : 'แสดง';
+  btn.innerHTML = show ? PW_EYE_OFF : PW_EYE;
   btn.setAttribute('aria-label', show ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน');
+  btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+  input.focus();
 });
 
 // แทน onclick/onchange ในหน้า (Content-Security-Policy ไม่อนุญาตสคริปต์ที่เขียนใน attribute)
@@ -433,6 +455,7 @@ function tjcSwap(html, url) {
     old.replaceWith(s);
   });
   tjcLabelTables(cur);
+  tjcPasswordToggles(cur);
 }
 
 document.addEventListener('submit', function (ev) {
