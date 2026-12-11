@@ -37,7 +37,7 @@ document.addEventListener('click', function (ev) {
 }, true);
 document.addEventListener('change', function (ev) {
   var el = ev.target;
-  if (el.matches && el.matches('[data-autosubmit]') && el.form) el.form.submit();
+  if (el.matches && el.matches('[data-autosubmit]') && el.form) { if (el.form.requestSubmit) el.form.requestSubmit(); else el.form.submit(); }
   if (el.matches && el.matches('[data-toggle]')) {
     var box = document.getElementById(el.dataset.toggle);
     if (box) box.hidden = !el.checked;
@@ -333,16 +333,17 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 })();
 
-// ตารางแอดมินแบบการ์ดบนมือถือ: ใส่ชื่อคอลัมน์ให้แต่ละช่อง (CSS แสดงผ่าน td::before)
-document.addEventListener('DOMContentLoaded', function () {
-  document.querySelectorAll('.adm-cards table').forEach(function (t) {
+// ตารางแอดมินแบบการ์ดบนมือถือ: ใส่ชื่อคอลัมน์ให้แต่ละช่อง (CSS แสดงผ่าน td::before) — เรียกซ้ำหลังเปลี่ยนเนื้อหาแบบไม่โหลดหน้า
+document.addEventListener('DOMContentLoaded', function () { tjcLabelTables(document); });
+function tjcLabelTables(root) {
+  root.querySelectorAll('.adm-cards table').forEach(function (t) {
     var heads = Array.prototype.map.call(t.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
     t.querySelectorAll('tbody tr').forEach(function (tr) {
       if (tr.cells.length !== heads.length) return;
       Array.prototype.forEach.call(tr.cells, function (td, i) { if (heads[i]) td.setAttribute('data-label', heads[i]); });
     });
   });
-});
+}
 // ===== กล่องยืนยัน / แจ้งเตือน ตามธีมเว็บ + ฟอร์มที่ส่งโดยไม่โหลดหน้าใหม่ =====
 function tjcConfirm(message, title, okLabel) {
   return new Promise(function (resolve) {
@@ -387,10 +388,43 @@ function tjcAutoHide(el) { if (!el.classList.contains('alert-error')) setTimeout
 document.querySelectorAll('#toast-stack .alert').forEach(tjcAutoHide);
 document.addEventListener('click', function (e) { var x = e.target.closest && e.target.closest('.alert-x'); if (x) tjcHide(x.closest('.alert')); });
 
-// form[data-ajax]: ส่งแบบ fetch ได้ JSON {ok, message, ...} → แสดงแจ้งเตือน + ส่ง event "ajax:done" ให้หน้านั้นอัปเดตเอง
+// ส่งฟอร์มแบบไม่โหลดหน้าใหม่:
+//  - form[data-ajax] ทุกหน้า และทุกฟอร์ม POST ในเนื้อหาหน้าหลังบ้าน (/admin/) ยกเว้น form[data-no-ajax]
+//  - เซิร์ฟเวอร์ตอบ JSON {ok, type, message, redirect?} → แจ้งเตือน แล้วดึงหน้า redirect มาแทนเนื้อหา (คงตำแหน่งเลื่อนจอ)
+//  - ตอบเป็น HTML (หน้าแสดงข้อผิดพลาดของฟอร์ม) → ใช้หน้านั้นแทนเนื้อหาเลย
+function tjcAjaxForm(f) {
+  if (!f.matches || !window.fetch || !window.DOMParser) return false;
+  if (f.matches('form[data-ajax]')) return true;
+  return (f.getAttribute('method') || '').toLowerCase() === 'post' && !f.matches('[data-no-ajax]')
+    && window.location.pathname.indexOf('/admin/') !== -1 && !!f.closest('.acc-main');
+}
+
+function tjcSwap(html, url) {
+  var doc = new DOMParser().parseFromString(html, 'text/html');
+  var neu = doc.querySelector('.acc-main'), cur = document.querySelector('.acc-main');
+  if (!neu || !cur) { window.location.href = url || window.location.href; return; }
+  cur.innerHTML = neu.innerHTML;
+  var side = doc.querySelector('.acc-side'), curSide = document.querySelector('.acc-side');
+  if (side && curSide) curSide.innerHTML = side.innerHTML;   // ตัวเลขงานค้างในเมนูซ้าย
+  doc.querySelectorAll('#toast-stack .alert').forEach(function (a) {
+    tjcToast(a.className.replace(/.*alert-(\w+).*/, '$1'), a.textContent.trim());
+  });
+  if (doc.title) document.title = doc.title;
+  if (url && history.replaceState) history.replaceState(null, '', url);
+  // สคริปต์ในเนื้อหาใหม่ (เช่นปุ่มบทบาทสำเร็จรูปหน้าทีมงาน) — ใช้ nonce ของหน้าปัจจุบันตาม CSP
+  var nonceEl = document.querySelector('script[nonce]');
+  cur.querySelectorAll('script:not([src])').forEach(function (old) {
+    var s = document.createElement('script');
+    if (nonceEl) s.nonce = nonceEl.nonce;
+    s.textContent = old.textContent;
+    old.replaceWith(s);
+  });
+  tjcLabelTables(cur);
+}
+
 document.addEventListener('submit', function (ev) {
   var f = ev.target;
-  if (!f.matches || !f.matches('form[data-ajax]') || !window.fetch) return;
+  if (ev.defaultPrevented || !tjcAjaxForm(f)) return;
   ev.preventDefault();
   var fd = new FormData(f);
   var sub = ev.submitter;
@@ -398,15 +432,27 @@ document.addEventListener('submit', function (ev) {
   var btns = f.querySelectorAll('button');
   btns.forEach(function (b) { b.disabled = true; });
   f.classList.add('is-busy');
+  var done = function () { btns.forEach(function (b) { b.disabled = false; }); f.classList.remove('is-busy'); };
+  var fail = function (msg) { done(); tjcToast('error', msg || 'ทำรายการไม่สำเร็จ กรุณารีเฟรชหน้าแล้วลองใหม่'); };
   fetch(f.getAttribute('action') || window.location.href, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
-    .then(function (r) { return r.text().then(function (t) { try { return JSON.parse(t); } catch (e) { return { ok: false, message: t && t.length < 200 ? t : 'ทำรายการไม่สำเร็จ กรุณารีเฟรชหน้าแล้วลองใหม่' }; } }); })
-    .catch(function () { return { ok: false, message: 'เชื่อมต่อไม่ได้ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่' }; })
-    .then(function (res) {
-      btns.forEach(function (b) { b.disabled = false; });
-      f.classList.remove('is-busy');
-      tjcToast(res.ok ? 'success' : 'error', res.message || (res.ok ? 'บันทึกแล้ว' : 'ทำรายการไม่สำเร็จ'));
-      f.dispatchEvent(new CustomEvent('ajax:done', { bubbles: true, detail: res }));
-    });
+    .then(function (r) {
+      return r.text().then(function (t) {
+        var res = null;
+        try { res = JSON.parse(t); } catch (e) { /* ไม่ใช่ JSON */ }
+        if (!res) {
+          // หน้า HTML (ฟอร์มมีข้อผิดพลาด) → แสดงแทนเนื้อหา / ข้อความสั้น ๆ (เช่น แบบฟอร์มหมดอายุ) → แจ้งเตือน
+          if (r.ok && /<html/i.test(t)) { done(); tjcSwap(t, r.redirected ? r.url : null); }
+          else fail(t && t.length < 200 ? t : '');
+          return;
+        }
+        tjcToast(res.type || (res.ok ? 'success' : 'error'), res.message || (res.ok ? 'บันทึกแล้ว' : 'ทำรายการไม่สำเร็จ'));
+        f.dispatchEvent(new CustomEvent('ajax:done', { bubbles: true, detail: res }));
+        if (!res.redirect) { done(); return; }
+        return fetch(res.redirect, { credentials: 'same-origin', headers: { 'Accept': 'text/html' } })
+          .then(function (r2) { return r2.text().then(function (h) { done(); tjcSwap(h, r2.url); }); });
+      });
+    })
+    .catch(function () { fail('เชื่อมต่อไม่ได้ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่'); });
 });
 
 // เปลี่ยนฝั่งผู้ใช้ (admin/users.php): อัปเดตสีตัวเลือก หรือคืนค่าเดิมถ้าไม่สำเร็จ

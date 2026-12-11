@@ -33,7 +33,15 @@ function redirect(string $to): never
 {
     // URL ภายนอก (เช่นหน้า 3-D Secure ของธนาคาร) ส่งต่อตามเดิม — ห้ามส่งค่าที่ผู้ใช้กรอกมาตรงนี้
     $external = preg_match('#^https?://#i', $to) === 1;
-    header('Location: ' . ($external || str_starts_with($to, '/') ? $to : url($to)));
+    $loc = $external || str_starts_with($to, '/') ? $to : url($to);
+    // ฟอร์มที่ส่งแบบไม่โหลดหน้า (site.js) → ตอบ JSON: ข้อความแจ้งเตือน + หน้าที่ต้องดึงเนื้อหาใหม่มาแทน
+    if (wants_json() && is_post()) {
+        $fl = take_flash();
+        $types = array_column($fl, 'type');
+        $type = in_array('error', $types, true) ? 'error' : ($types ? end($types) : 'success');
+        json_reply(['ok' => $type !== 'error', 'type' => $type, 'message' => implode(' · ', array_column($fl, 'message')), 'redirect' => $loc]);
+    }
+    header('Location: ' . $loc);
     exit;
 }
 

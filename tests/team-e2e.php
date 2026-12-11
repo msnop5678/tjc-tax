@@ -164,6 +164,23 @@ try {
         ? (int) $pdo->query("SELECT COUNT(*) FROM users WHERE role = 'admin' AND deleted_at IS NULL")->fetchColumn() >= 1 : true);
     $pdo->exec("UPDATE users SET role = 'admin' WHERE id = $oid");
 
+    echo "ปุ่มหลังบ้านแบบไม่โหลดหน้า (JSON)\n";
+    $posName = "ตำแหน่ง ajax $stamp";
+    $res = $owner->get('admin/positions.php')->postJson('admin/positions.php', ['action' => 'add', 'name' => $posName]);
+    check('POST หลังบ้าน + Accept JSON → ได้ JSON แทน redirect', $owner->status === 200 && ($res['ok'] ?? null) === true
+        && str_ends_with((string) ($res['redirect'] ?? ''), 'admin/positions.php') && ($res['type'] ?? '') !== 'error', $owner->body);
+    $posId = (int) $pdo->query('SELECT id FROM positions WHERE name = ' . $pdo->quote($posName))->fetchColumn();
+    check('คำสั่งทำงานจริง', $posId > 0);
+    $res = $owner->get('admin/positions.php')->postJson('admin/positions.php', ['action' => 'add', 'name' => $posName]);
+    check('ฟอร์มผิด → ได้หน้า HTML พร้อมข้อความในป๊อปอัป (site.js นำมาแทนเนื้อหา)', $res === null && $owner->status === 200 && (bool) preg_match('/id="toast-stack".*มีตำแหน่งชื่อนี้อยู่แล้ว/s', $owner->body));
+    $owner->get('admin/positions.php');
+    check('ข้อความไม่ค้างไปแสดงซ้ำในหน้าถัดไป', !str_contains($owner->body, 'มีตำแหน่งชื่อนี้อยู่แล้ว'));
+    $res = $owner->postJson('admin/positions.php', ['action' => 'delete', 'id' => $posId]);
+    check('ลบผ่าน JSON ได้', ($res['ok'] ?? null) === true && !$pdo->query("SELECT COUNT(*) FROM positions WHERE id = $posId")->fetchColumn());
+    $owner->get('admin/positions.php')->post('admin/positions.php', ['action' => 'add', 'name' => "$posName 2"]);
+    check('ไม่มี Accept JSON → redirect ตามเดิม', $owner->status === 302);
+    $pdo->exec('DELETE FROM positions WHERE name = ' . $pdo->quote("$posName 2"));
+
     foreach (['7', 'year'] as $p) { $owner->get("admin/?p=$p"); check("ช่วงเวลา $p", $owner->status === 200 && noPhpErrors($owner) && str_contains($owner->body, 'sales-bar')); }
 } finally {
     $pdo->exec('DELETE FROM admin_team WHERE user_id IN (' . implode(',', $testUsers ?: [0]) . ')');
