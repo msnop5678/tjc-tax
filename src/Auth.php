@@ -1,0 +1,208 @@
+<?php
+declare(strict_types=1);
+
+final class Auth
+{
+    private static ?array $user = null;
+    private static bool $loaded = false;
+
+    public static function user(): ?array
+    {
+        if (!self::$loaded) {
+            self::$loaded = true;
+            $id = $_SESSION['user_id'] ?? null;
+            if ($id) {
+                $st = Database::pdo()->prepare('SELECT id, email, display_name, phone, role, email_verified_at, password_changed_at FROM users WHERE id = ? AND deleted_at IS NULL');
+                $st->execute([$id]);
+                $u = $st->fetch() ?: null;
+                // เปลี่ยนรหัสผ่านหลังจาก session นี้เข้าสู่ระบบ → ออกจากระบบ (อุปกรณ์อื่นที่ยังค้างอยู่)
+                if ($u && $u['password_changed_at'] && strtotime($u['password_changed_at']) > (int) ($_SESSION['auth_at'] ?? 0)) {
+                    $u = null;
+                }
+                if ($u) {
+                    unset($u['password_changed_at']);
+                    self::$user = $u;
+                } else {
+                    unset($_SESSION['user_id'], $_SESSION['auth_at']);
+                }
+            }
+        }
+        return self::$user;
+    }
+
+    /**
+     * 3 ฝั่งของเว็บ (แสดงกำกับชื่อทุกหน้า)
+     *  - ลูกค้า: มาหานักบัญชี ซื้อไฟล์ คำนวณภาษี
+     *  - นักบัญชี: ลงโปรไฟล์สำนักงานเพื่อหาลูกค้า และลงขายไฟล์ได้
+     *  - แอดมิน: เจ้าของเว็บ ดูแลระบบ และลงขายไฟล์ของเราเอง
+     */
+    public const SIDES = [
+        'customer'   => ['label' => 'ลูกค้า', 'desc' => 'ลูกค้า — หานักบัญชี ซื้อไฟล์บัญชี และคำนวณภาษี'],
+        'accountant' => ['label' => 'นักบัญชี', 'desc' => 'นักบัญชี — ยืนยันตัวตนแล้ว ลงโปรไฟล์หางาน / หาลูกค้า และลงขายไฟล์บัญชีได้'],
+        'admin'      => ['label' => 'แอดมิน', 'desc' => 'แอดมิน (เจ้าของเว็บไซต์) — ดูแลระบบ ตรวจสินค้า และขายไฟล์ของเว็บ'],
+    ];
+
+    /** role ในฐานข้อมูล → ฝั่ง (role 'seller' แบบเก่าที่ไม่มีโปรไฟล์นักบัญชี นับเป็นลูกค้า) */
+    public static function side(array $user): string
+    {
+        return match ($user['role'] ?? 'buyer') {
+            'admin' => 'admin',
+            'accountant' => 'accountant',
+            default => 'customer',
+        };
+    }
+
+    /** ลงขายไฟล์ได้เฉพาะแอดมิน (เว็บขายเอง) และนักบัญชีที่ลงโปรไฟล์แล้ว */
+    public static function canSell(array $user): bool
+    {
+        // แอดมิน = เว็บขายเอง / คนอื่นต้องกรอกข้อมูลยืนยันตัวตน (ผู้ให้บริการ) ก่อน
+        $side = self::side($user);
+        if ($side === 'admin') return true;
+        return $side === 'accountant' && Providers::exists((int) $user['id']);
+    }
+
+    public static function sideLabel(array $user): string
+    {
+        return self::SIDES[self::side($user)]['label'];
+    }
+
+    public static function id(): ?int
+    {
+        $u = self::user();
+        return $u ? (int) $u['id'] : null;
+    }
+
+    public static function login(int $userId): void
+    {
+        session_regenerate_id(true);
+        $_SESSION['user_id'] = $userId;
+        $_SESSION['auth_at'] = time();
+        self::$loaded = false;
+    }
+
+    public static function logout(): void
+    {
+        $_SESSION = [];
+        session_regenerate_id(true);
+        self::$user = null;
+        self::$loaded = true;
+    }
+
+    /** คืน user id ถ้าอีเมลและรหัสผ่านถูก */
+    /** สมัครด้วยชื่อผู้ใช้ (ไม่มีอีเมล) → เก็บในช่องอีเมลเป็น ชื่อผู้ใช้@noemail.invalid (โดเมน .invalid ส่งเมลไม่ได้แน่นอน) */
+    public const NO_EMAIL_DOMAIN = 'noemail.invalid';
+
+    /** ช่องเข้าสู่ระบบรับได้ทั้งอีเมลและชื่อผู้ใช้ */
+    public static function loginToEmail(string $login): string
+    {
+        $login = mb_strtolower(trim($login));
+        return str_contains($login, '@') ? $login : $login . '@' . self::NO_EMAIL_DOMAIN;
+    }
+
+    public static function hasEmail(string $email): bool
+    {
+        return !str_ends_with(mb_strtolower($email), '@' . self::NO_EMAIL_DOMAIN);
+    }
+
+    /** ชื่อที่ใช้เข้าสู่ระบบ: อีเมลจริง หรือชื่อผู้ใช้ */
+    public static function loginName(string $email): string
+    {
+        return self::hasEmail($email) ? $email : substr($email, 0, -strlen('@' . self::NO_EMAIL_DOMAIN));
+    }
+
+    public static function attempt(string $email, string $password): ?int
+    {
+        $st = Database::pdo()->prepare('SELECT id, password_hash FROM users WHERE email = ? AND deleted_at IS NULL');
+        $st->execute([self::loginToEmail($email)]);
+        $row = $st->fetch();
+        // ตรวจรหัสผ่านทุกครั้งแม้ไม่พบอีเมล เพื่อไม่ให้เดาได้จากเวลาตอบกลับ
+        $hash = $row['password_hash'] ?? password_hash('dummy-password', PASSWORD_DEFAULT);
+        if (!password_verify($password, $hash) || !$row) {
+            return null;
+        }
+        if (password_needs_rehash($row['password_hash'], PASSWORD_DEFAULT)) {
+            Database::pdo()->prepare('UPDATE users SET password_hash = ? WHERE id = ?')
+                ->execute([password_hash($password, PASSWORD_DEFAULT), $row['id']]);
+        }
+        return (int) $row['id'];
+    }
+
+    /** เพดานการล็อกอินผิด: ต่อชื่อบัญชี / ต่อ IP ภายในช่วงเวลา (วินาที) */
+    public const THROTTLE_PER_LOGIN = 5;
+    public const THROTTLE_PER_IP    = 20;
+    public const THROTTLE_WINDOW    = 900;
+
+    /** จำนวนนาทีที่ต้องรอ ถ้าถูกล็อก; null = ล็อกอินได้ */
+    public static function loginLockedMinutes(string $login, string $ip): ?int
+    {
+        $st = Database::pdo()->prepare(
+            'SELECT
+               (SELECT COUNT(*) FROM login_attempts WHERE login = :l AND created_at > NOW() - INTERVAL :w1 SECOND) AS by_login,
+               (SELECT COUNT(*) FROM login_attempts WHERE ip = :ip AND created_at > NOW() - INTERVAL :w2 SECOND) AS by_ip');
+        $st->execute([':l' => self::loginToEmail($login), ':ip' => $ip, ':w1' => self::THROTTLE_WINDOW, ':w2' => self::THROTTLE_WINDOW]);
+        $c = $st->fetch();
+        if ($c['by_login'] < self::THROTTLE_PER_LOGIN && $c['by_ip'] < self::THROTTLE_PER_IP) return null;
+        return (int) ceil(self::THROTTLE_WINDOW / 60);
+    }
+
+    public static function recordLoginFailure(string $login, string $ip): void
+    {
+        $pdo = Database::pdo();
+        $pdo->prepare('INSERT INTO login_attempts (ip, login) VALUES (?, ?)')
+            ->execute([$ip, mb_substr(self::loginToEmail($login), 0, 191)]);
+        if (random_int(1, 50) === 1) {   // เก็บกวาดแถวเก่าเป็นครั้งคราว
+            $pdo->exec('DELETE FROM login_attempts WHERE created_at < NOW() - INTERVAL 1 DAY');
+        }
+    }
+
+    public static function clearLoginFailures(string $login): void
+    {
+        Database::pdo()->prepare('DELETE FROM login_attempts WHERE login = ?')->execute([self::loginToEmail($login)]);
+    }
+
+    /** ตรวจรหัสผ่านของผู้ใช้ที่ล็อกอินอยู่ (ใช้ก่อนเปลี่ยนรหัสผ่าน) */
+    public static function verifyPassword(int $userId, string $password): bool
+    {
+        $st = Database::pdo()->prepare('SELECT password_hash FROM users WHERE id = ?');
+        $st->execute([$userId]);
+        $hash = $st->fetchColumn();
+        return $hash !== false && password_verify($password, (string) $hash);
+    }
+
+    /**
+     * ตั้งรหัสผ่านใหม่: session อื่นทั้งหมดของบัญชีนี้จะถูกออกจากระบบ และลิงก์รีเซ็ตที่ค้างอยู่ใช้ไม่ได้
+     * ผู้เรียกต้อง Auth::login() ใหม่ถ้าต้องการให้ session ปัจจุบันอยู่ต่อ
+     */
+    public static function setPassword(int $userId, string $newPassword): void
+    {
+        $pdo = Database::pdo();
+        // เวลาจากฝั่ง PHP (ใช้เทียบกับ $_SESSION['auth_at'] ซึ่งเป็นเวลา PHP เหมือนกัน)
+        $pdo->prepare('UPDATE users SET password_hash = ?, password_changed_at = ? WHERE id = ?')
+            ->execute([password_hash($newPassword, PASSWORD_DEFAULT), date('Y-m-d H:i:s'), $userId]);
+        $pdo->prepare('UPDATE password_resets SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL')->execute([$userId]);
+    }
+
+    public static function register(string $email, string $password, string $name, string $role): int
+    {
+        $st = Database::pdo()->prepare('INSERT INTO users (email, password_hash, display_name, role) VALUES (?, ?, ?, ?)');
+        $st->execute([mb_strtolower($email), password_hash($password, PASSWORD_DEFAULT), $name, $role]);
+        return (int) Database::pdo()->lastInsertId();
+    }
+
+    public static function emailExists(string $email): bool
+    {
+        $st = Database::pdo()->prepare('SELECT 1 FROM users WHERE email = ?');
+        $st->execute([mb_strtolower($email)]);
+        return (bool) $st->fetchColumn();
+    }
+
+    public static function requireLogin(): array
+    {
+        $u = self::user();
+        if (!$u) {
+            flash('info', 'กรุณาเข้าสู่ระบบก่อน');
+            redirect(url('login.php') . '?next=' . rawurlencode($_SERVER['REQUEST_URI'] ?? ''));
+        }
+        return $u;
+    }
+}

@@ -1,0 +1,17 @@
+# คีย์ลับและข้อมูลที่ผู้ใช้อัปโหลด
+config/local.php
+storage/products/
+storage/mail/
+storage/*.lock
+public/uploads/products/
+storage/backups/
+storage/logs/
+.env
+*.local.php
+
+# ของที่สร้างใหม่ได้
+node_modules/
+*.log
+.vscode/
+.idea/
+Thumbs.db

@@ -1,0 +1,86 @@
+<?php
+declare(strict_types=1);
+require __DIR__ . '/../../src/bootstrap.php';
+
+// แอดมิน: ผู้ใช้ทั้งหมด — ค้นหา / กรองตามฝั่ง แล้วกดดูข้อมูลทั้งหมดของแต่ละคน
+$me = Auth::requireLogin();
+if ($me['role'] !== 'admin') not_found();
+$pdo = Database::pdo();
+
+$q = str_limit(input('q'), 100);
+$side = in_array(input('side'), ['customer', 'accountant', 'admin', 'deleted'], true) ? input('side') : '';
+$page = max(1, (int) input('page', '1'));
+$per = 50;
+
+$where = ['1=1'];
+$args = [];
+if ($q !== '') {
+    $like = '%' . addcslashes(mb_strtolower($q), '%_\\') . '%';
+    $where[] = '(LOWER(u.email) LIKE ? OR LOWER(u.display_name) LIKE ? OR p.national_id LIKE ? OR CONCAT(p.first_name, " ", p.last_name) LIKE ? OR a.office_name LIKE ?)';
+    array_push($args, $like, $like, $like, $like, $like);
+}
+// บัญชีที่ผู้ใช้ลบเอง (ข้อมูลส่วนตัวถูกล้างแล้ว) แยกไว้ในตัวกรอง "ลบบัญชีแล้ว"
+$where[] = $side === 'deleted' ? 'u.deleted_at IS NOT NULL' : 'u.deleted_at IS NULL';
+if ($side === 'admin') $where[] = "u.role = 'admin'";
+if ($side === 'accountant') $where[] = "u.role = 'accountant'";
+if ($side === 'customer') $where[] = "u.role NOT IN ('admin', 'accountant')";
+$from = 'FROM users u LEFT JOIN provider_profiles p ON p.user_id = u.id LEFT JOIN accountant_profiles a ON a.user_id = u.id WHERE ' . implode(' AND ', $where);
+
+$st = $pdo->prepare("SELECT COUNT(*) $from");
+$st->execute($args);
+$total = (int) $st->fetchColumn();
+$pages = max(1, (int) ceil($total / $per));
+$st = $pdo->prepare("SELECT u.id, u.email, u.display_name, u.role, u.created_at, u.deleted_at,
+        p.title pv_title, p.first_name pv_first, p.last_name pv_last, p.work_type pv_work,
+        a.office_name, a.slug,
+        (SELECT COUNT(*) FROM products x WHERE x.seller_id = u.id) n_products,
+        (SELECT COUNT(*) FROM orders o WHERE o.buyer_id = u.id AND o.status = 'paid') n_orders
+    $from ORDER BY u.id DESC LIMIT $per OFFSET " . (($page - 1) * $per));
+$st->execute($args);
+$rows = $st->fetchAll();
+$counts = $pdo->query("SELECT
+    SUM(role = 'admin' AND deleted_at IS NULL) admin, SUM(role = 'accountant' AND deleted_at IS NULL) accountant,
+    SUM(role NOT IN ('admin', 'accountant') AND deleted_at IS NULL) customer, SUM(deleted_at IS NULL) total, SUM(deleted_at IS NOT NULL) deleted FROM users")->fetch();
+$link = fn(array $over) => url('admin/users.php') . '?' . http_build_query(array_filter($over + ['q' => $q, 'side' => $side]));
+
+$pageTitle = 'ผู้ใช้ทั้งหมด';
+$activeNav = 'admin';
+require APP_ROOT . '/src/views/layout_top.php';
+?>
+<div class="adm-head"><div>
+  <h2>ผู้ใช้ทั้งหมด</h2>
+  <p>ค้นหาด้วยชื่อ ชื่อผู้ใช้/อีเมล ชื่อจริง เลขบัตรประชาชน หรือชื่อสำนักงาน — กดที่ชื่อเพื่อดูข้อมูลทั้งหมดของผู้ใช้คนนั้น</p>
+</div></div>
+
+<form method="get" class="adm-search">
+  <?php if ($side): ?><input type="hidden" name="side" value="<?= e($side) ?>"><?php endif; ?>
+  <input type="search" name="q" value="<?= e($q) ?>" placeholder="ค้นหาผู้ใช้…" aria-label="ค้นหาผู้ใช้">
+  <button class="btn btn-primary btn-sm">ค้นหา</button>
+</form>
+<div class="adm-filters">
+  <?php foreach (['' => ['ทั้งหมด', $counts['total']], 'customer' => ['ลูกค้า', $counts['customer']], 'accountant' => ['นักบัญชี', $counts['accountant']], 'admin' => ['แอดมิน', $counts['admin']], 'deleted' => ['ลบบัญชีแล้ว', $counts['deleted']]] as $k => [$label, $n]): ?>
+    <a href="<?= e($link(['side' => $k, 'page' => null])) ?>" class="chip <?= $side === $k ? 'active' : '' ?>"><?= e($label) ?> <?= number_format((int) $n) ?></a>
+  <?php endforeach; ?>
+</div>
+
+<?php if (!$rows): ?><div class="adm-empty"><p>ไม่พบผู้ใช้ตามเงื่อนไขนี้</p></div><?php else: ?>
+<div class="adm-table table-wrap"><table class="data">
+  <thead><tr><th>ผู้ใช้</th><th>ฝั่ง</th><th>ข้อมูลผู้ให้บริการ</th><th>สำนักงานในทำเนียบ</th><th class="num">สินค้า</th><th class="num">ซื้อแล้ว</th><th>สมัครเมื่อ</th></tr></thead>
+  <tbody><?php foreach ($rows as $r): $rs = Auth::side($r); ?>
+    <tr>
+      <td><a href="<?= e(url('admin/user.php?id=' . (int) $r['id'])) ?>"><strong><?= e($r['display_name']) ?></strong></a>
+        <div class="muted small"><?= e(Auth::hasEmail($r['email']) ? $r['email'] : 'ชื่อผู้ใช้: ' . Auth::loginName($r['email'])) ?></div></td>
+      <td><?php if ($r['deleted_at']): ?><span class="badge">ลบแล้ว <?= e(thai_date($r['deleted_at'])) ?></span><?php else: ?><span class="role-chip role-<?= e($rs) ?>"><?= e(Auth::SIDES[$rs]['label']) ?></span><?php endif; ?></td>
+      <td><?php if ($r['pv_first'] !== null): ?><?= e($r['pv_title'] . $r['pv_first'] . ' ' . $r['pv_last']) ?><div><span class="work-badge work-<?= e($r['pv_work']) ?>"><?= e(Providers::workLabel($r['pv_work'])) ?></span></div><?php else: ?><span class="muted small">—</span><?php endif; ?></td>
+      <td><?= $r['office_name'] !== null ? '<a href="' . e(url('accountant.php?slug=' . rawurlencode($r['slug']))) . '" target="_blank">' . e($r['office_name']) . '</a>' : '<span class="muted small">—</span>' ?></td>
+      <td class="num"><?= (int) $r['n_products'] ?: '—' ?></td>
+      <td class="num"><?= (int) $r['n_orders'] ?: '—' ?></td>
+      <td class="small"><?= e(thai_date($r['created_at'])) ?></td>
+    </tr>
+  <?php endforeach; ?></tbody>
+</table></div>
+<?php if ($pages > 1): ?>
+  <nav class="pager" aria-label="หน้า"><?php for ($i = 1; $i <= $pages; $i++): ?><a href="<?= e($link(['page' => $i > 1 ? $i : null])) ?>" class="<?= $i === $page ? 'active' : '' ?>"><?= $i ?></a><?php endfor; ?></nav>
+<?php endif; ?>
+<?php endif; ?>
+<?php require APP_ROOT . '/src/views/layout_bottom.php'; ?>

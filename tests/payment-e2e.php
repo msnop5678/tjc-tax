@@ -1,0 +1,189 @@
+<?php
+// ทดสอบการรับชำระเงินผ่าน Opn Payments กับเซิร์ฟเวอร์ Opn ปลอม
+// เปิดเว็บด้วย php -S (พอร์ต 8090) พร้อมตั้งค่า PAYMENT_PROVIDER=omise โดยไม่กระทบ Apache
+// รัน: php tests/payment-e2e.php
+declare(strict_types=1);
+define('BASE', 'http://127.0.0.1:8090/acct_market/');
+const FAKE = 'http://127.0.0.1:8765';
+require __DIR__ . '/../src/bootstrap.php';
+require __DIR__ . '/lib-http.php';
+require __DIR__ . '/../tools/lib-cleanup.php';
+
+$pdo = Database::pdo();
+$stamp = time() . mt_rand(100, 999);
+$stateFile = sys_get_temp_dir() . "/fake-omise-$stamp.json";
+$env = [
+    'PAYMENT_PROVIDER' => 'omise', 'OMISE_PUBLIC_KEY' => 'pkey_test_fake', 'OMISE_SECRET_KEY' => 'skey_test_fake',
+    'OMISE_API_BASE' => FAKE, 'SITE_URL' => 'http://127.0.0.1:8090', 'FAKE_OMISE_STATE' => $stateFile,
+    'SystemRoot' => getenv('SystemRoot'), 'TEMP' => sys_get_temp_dir(), 'TMP' => sys_get_temp_dir(), 'PATH' => getenv('PATH'),
+];
+$procs = [];
+foreach ([['127.0.0.1:8765', __DIR__ . '/fake-omise.php'], ['127.0.0.1:8090', __DIR__ . '/app-router.php']] as [$addr, $router]) {
+    $procs[] = proc_open([PHP_BINARY, '-S', $addr, $router], [1 => ['file', 'NUL', 'w'], 2 => ['file', 'NUL', 'w']], $pipes, dirname(__DIR__), $env);
+}
+for ($i = 0; $i < 50; $i++) { if (@file_get_contents(BASE . 'index.php') !== false && @fsockopen('127.0.0.1', 8765)) break; usleep(100000); }
+
+$testUsers = [];
+$mailMark = outbox_mark();
+$fake = fn(string $path) => json_decode((string) @file_get_contents(FAKE . $path), true);
+function register_user(Client $c, string $email): int
+{
+    global $pdo, $testUsers;
+    $c->get('register.php');
+    $c->post('register.php', ['display_name' => 'ผู้ซื้อ', 'email' => $email, 'password' => 'password123', 'password_confirm' => 'password123', 'accept' => 1]);
+    $id = (int) $pdo->query('SELECT id FROM users WHERE email = ' . $pdo->quote($email))->fetchColumn();
+    $testUsers[] = $id;
+    return $id;
+}
+/** ซื้อสินค้า 1 ชิ้นจนถึงหน้าชำระเงิน คืน order */
+function new_order(Client $c, array $product): array
+{
+    global $pdo;
+    $u = 'product.php?slug=' . rawurlencode($product['slug']);
+    $c->get($u);
+    $c->post($u, ['action' => 'buy_now']);
+    $c->follow();
+    $c->post('checkout.php', ['accept' => 1]);
+    preg_match('/order=([A-Z0-9-]+)/', (string) $c->location, $m);
+    $c->follow();
+    return $pdo->query('SELECT * FROM orders WHERE order_no = ' . $pdo->quote($m[1] ?? ''))->fetch();
+}
+$status = fn(array $o) => $pdo->query("SELECT status FROM orders WHERE id = {$o['id']}")->fetchColumn();
+$attempt = fn(array $o) => $pdo->query("SELECT * FROM payment_attempts WHERE order_id = {$o['id']} ORDER BY id DESC LIMIT 1")->fetch();
+
+try {
+    $products = $pdo->query("SELECT * FROM products WHERE status = 'approved' AND price_satang >= 2000 ORDER BY id LIMIT 4")->fetchAll();
+    $b = new Client();
+    $buyerId = register_user($b, "pay$stamp@example.com");
+
+    echo "หน้าชำระเงิน\n";
+    $o1 = new_order($b, $products[0]);
+    check('หน้าชำระเงินแสดง PromptPay และบัตร', $b->status === 200 && str_contains($b->body, 'PromptPay QR') && str_contains($b->body, 'บัตรเครดิต / เดบิต') && noPhpErrors($b));
+    check('โหลด omise.js และใช้ public key (ไม่มี secret key ในหน้า)', str_contains($b->body, 'cdn.omise.co/omise.js') && str_contains($b->body, 'pkey_test_fake') && !str_contains($b->body, 'skey_'));
+    check('แสดงป้ายโหมดทดสอบ', str_contains($b->body, 'โหมดทดสอบของ Opn'));
+
+    echo "PromptPay\n";
+    $b->post('pay.php?order=' . $o1['order_no'], ['action' => 'promptpay']);
+    $b->follow();
+    $a1 = $attempt($o1);
+    check('สร้าง QR → บันทึก attempt สถานะ pending', $a1 && $a1['status'] === 'pending' && $a1['method'] === 'promptpay' && str_starts_with($a1['charge_id'], 'chrg_test_'));
+    $ch = $fake('/_test/get/' . $a1['charge_id']);
+    check('ส่งยอดเงิน (สตางค์) และเลขคำสั่งซื้อไปที่ Opn ถูกต้อง', (int) $ch['amount'] === (int) $o1['total_satang'] && $ch['metadata']['order_id'] === (string) $o1['id'] && $ch['currency'] === 'thb');
+    check('return_uri ชี้กลับมาที่เว็บเรา', str_starts_with($ch['return_uri'], 'http://127.0.0.1:8090/acct_market/pay-return.php?order='));
+    check('แสดงรูป QR และกำลังรอการชำระ', str_contains($b->body, 'class="qr-img"') && str_contains($b->body, 'รอการชำระเงิน'));
+    $b->post('pay.php?order=' . $o1['order_no'], ['action' => 'promptpay']);
+    check('กดสร้าง QR ซ้ำ → ใช้ QR เดิม ไม่สร้าง charge ใหม่', (int) $pdo->query("SELECT COUNT(*) FROM payment_attempts WHERE order_id = {$o1['id']}")->fetchColumn() === 1);
+    $b->get('pay-status.php?order=' . $o1['order_no']);
+    check('pay-status ตอบ pending', json_decode($b->body, true)['status'] === 'pending');
+
+    $g = new Client();
+    $fakeEvent = json_encode(['object' => 'event', 'id' => "evnt_test_fake$stamp", 'key' => 'charge.complete',
+        'data' => ['object' => 'charge', 'id' => $a1['charge_id'], 'status' => 'successful', 'paid' => true, 'amount' => $o1['total_satang']]]);
+    $g->postRaw('webhooks/omise.php', $fakeEvent);
+    check('webhook ปลอมอ้างว่าจ่ายแล้ว แต่ Opn ยังไม่ได้รับเงิน → ไม่เชื่อ ยังไม่จ่าย', $g->status === 200 && $status($o1) === 'pending');
+
+    $b->get('pay.php?order=' . $o1['order_no']);
+    $b->post('pay.php?order=' . $o1['order_no'], ['action' => 'test_mark_paid']);
+    check('ลูกค้าสแกนจ่าย (โหมดทดสอบ) → คำสั่งซื้อ paid', $status($o1) === 'paid');
+    check('attempt = successful + payments บันทึก charge id', $attempt($o1)['status'] === 'successful'
+        && $pdo->query("SELECT provider_ref FROM payments WHERE order_id = {$o1['id']}")->fetchColumn() === $a1['charge_id']);
+    check('ได้สิทธิ์ดาวน์โหลด + อีเมลใบเสร็จ', Shop::owns($buyerId, (int) $products[0]['id'])
+        && (int) $pdo->query("SELECT COUNT(*) FROM email_outbox WHERE id > $mailMark AND template = 'order_paid_buyer' AND to_email = 'pay$stamp@example.com'")->fetchColumn() === 1);
+    $b->get('pay-status.php?order=' . $o1['order_no']);
+    $st = json_decode($b->body, true);
+    check('pay-status ตอบ paid พร้อมลิงก์ไปหน้าไฟล์ของฉัน', $st['status'] === 'paid' && str_contains($st['redirect'], 'purchases.php'));
+
+    $evt = json_encode(['object' => 'event', 'id' => "evnt_test_real$stamp", 'key' => 'charge.complete', 'data' => ['object' => 'charge', 'id' => $a1['charge_id']]]);
+    $g->postRaw('webhooks/omise.php', $evt);
+    check('webhook จริงมาหลังจ่ายแล้ว → ไม่ทำซ้ำ', str_contains($g->body, 'synced: successful') && (int) $pdo->query("SELECT COUNT(*) FROM payments WHERE order_id = {$o1['id']}")->fetchColumn() === 1);
+    $g->postRaw('webhooks/omise.php', $evt);
+    check('event เดิมส่งซ้ำ → ข้าม', str_contains($g->body, 'duplicate event'));
+    $g->get('webhooks/omise.php');
+    check('webhook รับแค่ POST', $g->status === 405);
+    $g->postRaw('webhooks/omise.php', 'not json');
+    check('webhook ข้อมูลเสีย → ไม่ error', $g->status === 200 && str_contains($g->body, 'ignored'));
+
+    echo "QR หมดอายุ\n";
+    $o2 = new_order($b, $products[1]);
+    $b->post('pay.php?order=' . $o2['order_no'], ['action' => 'promptpay']);
+    $a2 = $attempt($o2);
+    $fake('/_test/expire/' . $a2['charge_id']);
+    sleep(3);   // pay-status ถาม Opn ไม่เกิน 1 ครั้ง / 3 วินาที
+    $b->get('pay-status.php?order=' . $o2['order_no']);
+    check('QR หมดอายุ → pay-status ตอบ expired', json_decode($b->body, true)['status'] === 'expired' && $attempt($o2)['status'] === 'expired');
+    $b->get('pay.php?order=' . $o2['order_no']);
+    check('หน้าชำระเงินให้สร้าง QR ใหม่ได้', str_contains($b->body, 'สร้าง QR สำหรับชำระเงิน'));
+
+    echo "บัตร\n";
+    $b->post('pay.php?order=' . $o2['order_no'], ['action' => 'card', 'omiseToken' => 'tokn_test_declined']);
+    $b->follow();
+    check('บัตรถูกปฏิเสธ → แจ้งเหตุผลภาษาไทย คำสั่งซื้อยังรอชำระ', str_contains($b->body, 'ยอดเงินในบัตรไม่พอ') && $status($o2) === 'pending');
+    $b->post('pay.php?order=' . $o2['order_no'], ['action' => 'card', 'omiseToken' => 'tokn_test_500']);
+    $b->follow();
+    check('Opn ขัดข้อง → แจ้งข้อความ ไม่ error', $b->status === 200 && str_contains($b->body, 'การชำระเงินไม่สำเร็จ') && noPhpErrors($b) && $status($o2) === 'pending');
+    $b->post('pay.php?order=' . $o2['order_no'], ['action' => 'card', 'omiseToken' => '"><script>']);
+    $b->follow();
+    check('token รูปแบบผิด → ปฏิเสธ', $status($o2) === 'pending' && !str_contains($b->body, '"><script>'));
+    $b->post('pay.php?order=' . $o2['order_no'], ['action' => 'card', 'omiseToken' => 'tokn_test_ok']);
+    check('บัตรผ่าน → ไปหน้าไฟล์ของฉัน คำสั่งซื้อ paid', str_contains((string) $b->location, 'purchases.php') && $status($o2) === 'paid');
+
+    $o3 = new_order($b, $products[2]);
+    $b->post('pay.php?order=' . $o3['order_no'], ['action' => 'card', 'omiseToken' => 'tokn_test_3ds']);
+    check('บัตรที่ต้องยืนยัน OTP → ส่งไปหน้า 3-D Secure ของธนาคาร', str_starts_with((string) $b->location, FAKE . '/3ds/chrg_test_'));
+    check('ระหว่างรอ OTP ยังไม่ถือว่าจ่าย', $status($o3) === 'pending');
+    $b->follow();     // ธนาคารยืนยันแล้วพากลับ pay-return.php
+    check('ยืนยัน OTP แล้วกลับมาที่ pay-return', str_contains((string) $b->location, 'pay-return.php'));
+    $b->follow();
+    check('pay-return ตรวจกับ Opn → paid → ไปหน้าไฟล์ของฉัน', $status($o3) === 'paid' && str_contains((string) $b->location, 'purchases.php'));
+
+    echo "ความปลอดภัย / กรณีผิดปกติ\n";
+    $o4 = new_order($b, $products[3]);
+    $b->post('pay.php?order=' . $o4['order_no'], ['action' => 'promptpay']);
+    $a4 = $attempt($o4);
+    $fake('/_test/tamper/' . $a4['charge_id'] . '?amount=2000');
+    $b->get('pay.php?order=' . $o4['order_no']);
+    $b->post('pay.php?order=' . $o4['order_no'], ['action' => 'test_mark_paid']);
+    check('ยอดที่ Opn ได้รับไม่ตรงกับคำสั่งซื้อ → ไม่ถือว่าจ่าย', $status($o4) === 'pending' && str_contains((string) $attempt($o4)['failure_message'], 'ยอดเงินไม่ตรง'));
+
+    $b->get('pay.php?order=' . $o4['order_no']);
+    $b->post('pay.php?order=' . $o4['order_no'], ['action' => 'promptpay']);
+    $qr = $attempt($o4);
+    $b->get('pay.php?order=' . $o4['order_no']);
+    $b->post('pay.php?order=' . $o4['order_no'], ['action' => 'card', 'omiseToken' => 'tokn_test_ok']);
+    check('มี QR ค้างอยู่ แล้วจ่ายด้วยบัตร → paid', $status($o4) === 'paid');
+    (new OmiseClient(['public_key' => 'pkey_test_fake', 'secret_key' => 'skey_test_fake', 'api_base' => FAKE, 'timeout' => 5]))->markAsPaid($qr['charge_id']);
+    $g->postRaw('webhooks/omise.php', json_encode(['object' => 'event', 'id' => "evnt_dup$stamp", 'key' => 'charge.complete', 'data' => ['object' => 'charge', 'id' => $qr['charge_id']]]));
+    $dup = $pdo->query('SELECT * FROM payment_attempts WHERE charge_id = ' . $pdo->quote($qr['charge_id']))->fetch();
+    check('ลูกค้าสแกน QR เก่าจ่ายซ้ำ → ทำเครื่องหมาย "ต้องคืนเงิน"', $dup['status'] === 'duplicate' && str_contains($dup['failure_message'], 'คืนเงิน'));
+    check('จ่ายซ้ำไม่สร้างยอดขาย/สิทธิ์ซ้ำ', (int) $pdo->query("SELECT COUNT(*) FROM payments WHERE order_id = {$o4['id']}")->fetchColumn() === 1);
+
+    $admin = new Client();
+    $adminId = register_user($admin, "padmin$stamp@example.com");
+    $pdo->exec("UPDATE users SET role = 'admin' WHERE id = $adminId");
+    $admin->get('admin/?tab=orders');
+    check('แอดมินเห็นแจ้งเตือนรายการที่ต้องคืนเงิน', str_contains($admin->body, 'มีรายการที่ต้องคืนเงิน') && str_contains($admin->body, $qr['charge_id']) && noPhpErrors($admin));
+
+    $other = new Client();
+    register_user($other, "other$stamp@example.com");
+    $other->get('pay-status.php?order=' . $o1['order_no']);
+    check('คนอื่นเช็กสถานะคำสั่งซื้อของเราไม่ได้', $other->status === 404);
+    $other->get('pay-return.php?order=' . $o1['order_no']);
+    check('คนอื่นเปิด pay-return ของเราไม่ได้', $other->status === 404);
+
+    $badKey = new OmiseClient(['public_key' => 'pkey_x', 'secret_key' => 'bad', 'api_base' => FAKE, 'timeout' => 5]);
+    try { $badKey->retrieveCharge($qr['charge_id']); $authErr = false; } catch (OmiseApiError $ex) { $authErr = $ex->omiseCode === 'authentication_failure'; }
+    check('คีย์ผิด → OmiseApiError authentication_failure', $authErr);
+    $liveKey = new OmiseClient(['public_key' => 'pkey_x', 'secret_key' => 'skey_live_x', 'api_base' => FAKE, 'timeout' => 5]);
+    try { $liveKey->markAsPaid($qr['charge_id']); $blocked = false; } catch (RuntimeException) { $blocked = true; }
+    check('คีย์จริง (live) ใช้ปุ่มจำลองจ่ายไม่ได้', $blocked);
+    [, $perr] = Shop::validateProduct(['title' => 'ทดสอบราคา', 'category_id' => 1, 'description' => str_repeat('ก', 40), 'price' => '15', 'license_type' => 'single_business']);
+    check('ราคาสินค้าต่ำกว่า 20 บาทถูกปฏิเสธ (ขั้นต่ำของ Opn)', isset($perr['price']));
+} finally {
+    foreach ($procs as $p) { proc_terminate($p); proc_close($p); }
+    dev_delete_users($testUsers);
+    $pdo->exec("DELETE FROM payment_events WHERE event_id LIKE '%$stamp'");
+    outbox_cleanup($mailMark);
+    @unlink($stateFile);
+    $pdo->exec("UPDATE products p SET sales_count = (SELECT COUNT(*) FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE oi.product_id = p.id AND o.status = 'paid')");
+}
+finish();

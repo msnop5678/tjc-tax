@@ -1,0 +1,297 @@
+// สคริปต์ทั่วไปของทุกหน้า
+// ปุ่ม แสดง/ซ่อน รหัสผ่าน
+document.addEventListener('click', function (ev) {
+  var btn = ev.target.closest && ev.target.closest('.pw-toggle');
+  if (!btn) return;
+  var input = btn.parentNode.querySelector('input');
+  var show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  btn.textContent = show ? 'ซ่อน' : 'แสดง';
+  btn.setAttribute('aria-label', show ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน');
+});
+
+// เมนูด้านซ้าย: จำ/คืนตำแหน่งเลื่อนอยู่ใน src/views/side_nav_scroll.php (ต้องทำทันทีก่อนแสดงผล จึงไม่อยู่ในไฟล์นี้)
+
+// ช่องเลือกธนาคารพร้อมไอคอน: แปลง <select class="bank-select"> เป็นรายการแบบมีไอคอน
+// (select เดิมยังอยู่และเป็นตัวส่งค่าในฟอร์ม ถ้าปิด JavaScript ก็ยังใช้ได้ตามปกติ)
+document.addEventListener('DOMContentLoaded', function () {
+  var uid = 0;
+  function icon(opt) {
+    var d = opt.dataset;
+    if (d.logo) { var img = document.createElement('img'); img.className = 'bank-ico'; img.src = d.logo; img.alt = ''; return img; }
+    var s = document.createElement('span');
+    s.className = 'bank-ico' + (opt.value ? '' : ' is-empty');
+    s.setAttribute('aria-hidden', 'true');
+    if (opt.value) { s.style.background = d.bg; s.style.color = d.fg; s.textContent = d.short; s.dataset.len = String((d.short || '').length); }
+    return s;
+  }
+  function fill(el, opt) {
+    el.textContent = '';
+    el.appendChild(icon(opt));
+    var t = document.createElement('span'); t.className = 'bank-name'; t.textContent = opt.textContent; el.appendChild(t);
+  }
+
+  document.querySelectorAll('select.bank-select').forEach(function (sel) {
+    var id = 'bankpick' + (++uid);
+    var wrap = document.createElement('div'); wrap.className = 'bank-picker';
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'bank-picker-btn';
+    btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', id);
+    var label = sel.closest('label') && sel.closest('label').querySelector('span');
+    if (label) { label.id = label.id || id + '-label'; btn.setAttribute('aria-labelledby', label.id + ' ' + id + '-value'); }
+    var value = document.createElement('span'); value.className = 'bank-picker-value'; value.id = id + '-value';
+    btn.appendChild(value);
+    var list = document.createElement('ul');
+    list.id = id; list.className = 'bank-picker-list'; list.setAttribute('role', 'listbox'); list.tabIndex = -1; list.hidden = true;
+    if (label) list.setAttribute('aria-labelledby', label.id);
+
+    var items = [];
+    Array.prototype.forEach.call(sel.options, function (opt, i) {
+      if (!opt.value) return;                       // "เลือกธนาคาร" ไม่ต้องอยู่ในรายการ
+      var li = document.createElement('li');
+      li.id = id + '-o' + i; li.setAttribute('role', 'option'); li.dataset.index = String(i);
+      fill(li, opt);
+      list.appendChild(li); items.push(li);
+    });
+
+    function sync() {
+      fill(value, sel.options[sel.selectedIndex] || sel.options[0]);
+      items.forEach(function (li) { li.setAttribute('aria-selected', String(+li.dataset.index === sel.selectedIndex)); });
+    }
+    var active = -1;
+    function setActive(n) {
+      if (!items.length) return;
+      active = Math.max(0, Math.min(items.length - 1, n));
+      items.forEach(function (li, k) { li.classList.toggle('is-active', k === active); });
+      list.setAttribute('aria-activedescendant', items[active].id);
+      items[active].scrollIntoView({ block: 'nearest' });
+    }
+    function open() {
+      list.hidden = false; btn.setAttribute('aria-expanded', 'true'); wrap.classList.add('is-open');
+      var cur = items.findIndex(function (li) { return +li.dataset.index === sel.selectedIndex; });
+      setActive(cur < 0 ? 0 : cur); list.focus();
+    }
+    function close(focusBtn) {
+      list.hidden = true; btn.setAttribute('aria-expanded', 'false'); wrap.classList.remove('is-open');
+      if (focusBtn) btn.focus();
+    }
+    function choose(n) {
+      sel.selectedIndex = +items[n].dataset.index;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      sync(); close(true);
+    }
+
+    btn.addEventListener('click', function (ev) { ev.preventDefault(); list.hidden ? open() : close(true); });
+    btn.addEventListener('keydown', function (ev) {
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); open(); }
+    });
+    list.addEventListener('keydown', function (ev) {
+      if (ev.key === 'ArrowDown') { ev.preventDefault(); setActive(active + 1); }
+      else if (ev.key === 'ArrowUp') { ev.preventDefault(); setActive(active - 1); }
+      else if (ev.key === 'Home') { ev.preventDefault(); setActive(0); }
+      else if (ev.key === 'End') { ev.preventDefault(); setActive(items.length - 1); }
+      else if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); choose(active); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); close(true); }
+      else if (ev.key === 'Tab') { close(false); }
+    });
+    list.addEventListener('click', function (ev) {
+      var li = ev.target.closest('li[role=option]');
+      if (li) choose(items.indexOf(li));
+    });
+    list.addEventListener('mousemove', function (ev) {
+      var li = ev.target.closest('li[role=option]');
+      if (li && items.indexOf(li) !== active) setActive(items.indexOf(li));
+    });
+    document.addEventListener('click', function (ev) { if (!wrap.contains(ev.target) && !list.hidden) close(false); });
+    // คลิกที่ชื่อช่อง (label) → เปิดรายการแทน select ที่ซ่อนอยู่
+    sel.addEventListener('focus', function () { btn.focus(); });
+
+    sel.classList.add('is-enhanced'); sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true');
+    sel.parentNode.insertBefore(wrap, sel.nextSibling);
+    wrap.appendChild(btn); wrap.appendChild(list);
+    sync();
+  });
+});
+
+// แถบความแข็งแรงของรหัสผ่าน (แค่คำแนะนำ ไม่ได้บังคับ)
+document.addEventListener('DOMContentLoaded', function () {
+  var input = document.getElementById('new_password');
+  var bar = document.getElementById('pw-meter-bar');
+  var text = document.getElementById('pw-meter-text');
+  if (!input || !bar || !text) return;
+  var levels = [
+    ['', 'อย่างน้อย 8 ตัวอักษร ผสมตัวพิมพ์ใหญ่ ตัวเลข หรือสัญลักษณ์จะปลอดภัยขึ้น'],
+    ['weak', 'อ่อน — สั้นเกินไปหรือเดาง่าย'],
+    ['fair', 'พอใช้ — ลองเพิ่มความยาวหรือสัญลักษณ์'],
+    ['good', 'ดี'],
+    ['strong', 'แข็งแรงมาก']
+  ];
+  input.addEventListener('input', function () {
+    var v = input.value, score = 0;
+    if (v.length >= 8) score++;
+    if (v.length >= 12) score++;
+    if (/[a-z]/.test(v) && /[A-Z]/.test(v)) score++;
+    if (/\d/.test(v)) score++;
+    if (/[^A-Za-z0-9]/.test(v)) score++;
+    if (/^(.)\1+$/.test(v) || /^(1234|abcd|pass|qwer)/i.test(v)) score = 1;
+    var lvl = v === '' ? 0 : v.length < 8 ? 1 : Math.min(4, Math.max(1, score - 1));
+    bar.className = levels[lvl][0];
+    text.textContent = levels[lvl][1];
+  });
+});
+
+// ฟอร์มข้อมูลผู้ให้บริการ: รหัสไปรษณีย์ → จังหวัด / อำเภอ / ตำบล และตัวอย่างข้อมูลแบบสด
+document.addEventListener('DOMContentLoaded', function () {
+  var form = document.getElementById('provider-form');
+  if (!form) return;
+  var box = form.querySelector('.pv-addr');
+  var zip = form.elements.postcode, prov = form.elements.province, dist = form.elements.district, sub = form.elements.subdistrict;
+  var hint = form.querySelector('.pv-zip-hint');
+  var rows = [], lastZip = null;
+
+  function uniq(a) { return a.filter(function (v, i) { return a.indexOf(v) === i; }); }
+  function fillSelect(sel, values, placeholder) {
+    var keep = sel.value;
+    sel.textContent = '';
+    var o = document.createElement('option'); o.value = ''; o.textContent = placeholder; sel.appendChild(o);
+    values.forEach(function (v) { var op = document.createElement('option'); op.value = v; op.textContent = v; sel.appendChild(op); });
+    sel.value = values.indexOf(keep) >= 0 ? keep : (values.length === 1 ? values[0] : '');
+  }
+  function cascade(from) {
+    if (from <= 0) fillSelect(prov, uniq(rows.map(function (r) { return r.province; })), rows.length ? '— เลือกจังหวัด —' : '— กรอกรหัสไปรษณีย์ก่อน —');
+    var r1 = rows.filter(function (r) { return r.province === prov.value; });
+    if (from <= 1) fillSelect(dist, uniq(r1.map(function (r) { return r.district; })), '— เลือก —');
+    var r2 = r1.filter(function (r) { return r.district === dist.value; });
+    fillSelect(sub, uniq(r2.map(function (r) { return r.subdistrict; })), '— เลือก —');
+    preview();
+  }
+  function lookup() {
+    var z = zip.value.replace(/\D/g, '');
+    if (z === lastZip) return;
+    lastZip = z;
+    if (z.length !== 5) { rows = []; hint.textContent = ''; cascade(0); return; }
+    hint.textContent = 'กำลังค้นหา…';
+    fetch(box.dataset.api + '?zip=' + z).then(function (r) { return r.json(); }).then(function (j) {
+      if (j.zip !== zip.value.replace(/\D/g, '')) return;   // พิมพ์เปลี่ยนไปแล้ว
+      rows = j.items || [];
+      hint.textContent = rows.length ? '' : 'ไม่พบรหัสไปรษณีย์นี้';
+      cascade(0);
+    }).catch(function () { hint.textContent = 'ค้นหาไม่สำเร็จ ลองใหม่อีกครั้ง'; });
+  }
+  zip.addEventListener('input', lookup);
+  prov.addEventListener('change', function () { cascade(1); });
+  dist.addEventListener('change', function () { cascade(2); });
+  sub.addEventListener('change', preview);
+  if (zip.value) {   // โหลดตัวเลือกจริงจากเซิร์ฟเวอร์ ให้ค่าเดิมยังเลือกอยู่
+    var z0 = zip.value.replace(/\D/g, '');
+    fetch(box.dataset.api + '?zip=' + z0).then(function (r) { return r.json(); }).then(function (j) { rows = j.items || []; lastZip = z0; });
+  }
+
+  // ---- ตัวอย่างข้อมูล ----
+  function $(id) { return document.getElementById(id); }
+  function setText(id, t) { var el = $(id); if (el) el.textContent = t; }
+  function maskId(v) {
+    v = v.replace(/\D/g, '');
+    if (!v) return '—';
+    if (v.length < 13) return v.slice(0, 1) + (v.length > 1 ? '-' + v.slice(1, 5) : '') + (v.length > 5 ? '-xxxxx' : '');
+    return v[0] + '-' + v.slice(1, 5) + '-xxxxx-xx-' + v[12];
+  }
+  function preview() {
+    var f = form.elements;
+    var first = f.first_name.value.trim(), last = f.last_name.value.trim();
+    setText('pv-public-name', first ? first + (last ? ' ' + last.charAt(0) + '.' : '') : (document.getElementById('pv-public-name').dataset.fallback || ''));
+    setText('pv-avatar', (first || '?').charAt(0));
+    setText('pv-public-area', prov.value || 'จังหวัด');
+    setText('pv-fullname', (f.title.value + first + ' ' + last).trim() || '—');
+    setText('pv-id', maskId(f.national_id.value));
+    var bkk = prov.value === 'กรุงเทพมหานคร';
+    var parts = [f.address_line.value.trim()];
+    if (sub.value) parts.push((bkk ? 'แขวง' : 'ตำบล') + sub.value);
+    if (dist.value) parts.push((bkk ? 'เขต' : 'อำเภอ') + dist.value);
+    if (prov.value) parts.push((bkk ? '' : 'จังหวัด') + prov.value);
+    if (zip.value) parts.push(zip.value);
+    setText('pv-address', parts.filter(Boolean).join(' ') || '—');
+
+    var work = form.querySelector('input[name=work_type]:checked'), w = $('pv-work');
+    w.textContent = '';
+    var span = document.createElement('span');
+    if (work) { span.className = 'work-badge work-' + work.value; span.textContent = work.dataset.label; }
+    else { span.className = 'muted small'; span.textContent = 'ยังไม่ได้เลือกรูปแบบงาน'; }
+    w.appendChild(span);
+
+    var list = $('pv-positions'); list.textContent = '';
+    var checked = form.querySelectorAll('input[name="positions[]"]:checked');
+    if (!checked.length) { var m = document.createElement('span'); m.className = 'muted small'; m.textContent = 'ยังไม่ได้เลือกตำแหน่ง'; list.appendChild(m); }
+    checked.forEach(function (c) { var s = document.createElement('span'); s.className = 'chip'; s.textContent = c.dataset.label; list.appendChild(s); });
+  }
+  form.addEventListener('input', preview);
+  form.addEventListener('change', preview);
+});
+
+// หน้าแรก: ภาพประกอบ 3D เอียงตามเมาส์แบบนุ่ม ๆ (ค่อย ๆ ไหลเข้าหาตำแหน่งเป้าหมาย) — ปิดเมื่อผู้ใช้ตั้งค่าลดการเคลื่อนไหว
+document.addEventListener('DOMContentLoaded', function () {
+  var art = document.querySelector('.hero-3d');
+  if (!art || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var svg = art.querySelector('svg'), hero = art.closest('.hero') || art;
+  var tx = 0, ty = 0, x = 0, y = 0, raf = 0;
+  function tick() {
+    x += (tx - x) * 0.07; y += (ty - y) * 0.07;
+    svg.style.setProperty('--ry', (x * 9).toFixed(2));
+    svg.style.setProperty('--rx', (-y * 6).toFixed(2));
+    svg.style.setProperty('--px', x.toFixed(3));
+    svg.style.setProperty('--py', y.toFixed(3));
+    raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.002 ? requestAnimationFrame(tick) : 0;
+  }
+  function aim(nx, ny) { tx = Math.max(-1, Math.min(1, nx)); ty = Math.max(-1, Math.min(1, ny)); if (!raf) raf = requestAnimationFrame(tick); }
+  hero.addEventListener('pointermove', function (ev) {
+    if (ev.pointerType !== 'mouse') return;
+    var r = art.getBoundingClientRect();
+    aim((ev.clientX - (r.left + r.width / 2)) / (r.width / 1.2), (ev.clientY - (r.top + r.height / 2)) / (r.height / 1.2));
+  });
+  hero.addEventListener('pointerleave', function () { aim(0, 0); });
+});
+
+// เลื่อนถึงแล้วค่อยโผล่ (.rv) + การ์ดเอียง 3D ตามเมาส์ (.tilt) — ปิดเมื่อผู้ใช้ตั้งค่าลดการเคลื่อนไหว
+(function () {
+  if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.documentElement.classList.add('has-reveal');
+  document.addEventListener('DOMContentLoaded', function () {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('is-in'); io.unobserve(en.target); } });
+    }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
+    document.querySelectorAll('.rv').forEach(function (el) { io.observe(el); });
+    // เล่นจบแล้วปลดอนิเมชันออก (กันเล่นซ้ำเมื่อชิ้นงานมีอนิเมชันอื่นมาแทนชั่วคราว)
+    document.addEventListener('animationend', function (ev) {
+      if (ev.animationName === 'rv-in' && ev.target.classList.contains('rv')) ev.target.classList.add('rv-done');
+    });
+
+    // ตัวเลขนับขึ้นจาก 0 (เช่น จำนวนผลการค้นหา)
+    document.querySelectorAll('.count-up').forEach(function (el) {
+      var to = parseInt(el.dataset.count, 10) || 0, t0 = performance.now(), dur = Math.min(1200, 400 + to * 40);
+      if (to < 2) return;
+      (function step(now) {
+        var k = Math.min(1, (now - t0) / dur);
+        el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))).toLocaleString('th-TH');
+        if (k < 1) requestAnimationFrame(step);
+      })(t0);
+    });
+
+    document.querySelectorAll('.tilt, .tilt-card').forEach(function (card) {
+      var host = card.closest('a') || card;
+      host.addEventListener('pointermove', function (ev) {
+        if (ev.pointerType !== 'mouse') return;
+        var r = card.getBoundingClientRect();
+        var nx = (ev.clientX - r.left) / r.width, ny = (ev.clientY - r.top) / r.height;
+        card.classList.add('is-tilting');
+        card.style.setProperty('--ry', ((nx - 0.5) * 16).toFixed(2));
+        card.style.setProperty('--rx', ((0.5 - ny) * 12).toFixed(2));
+        card.style.setProperty('--gx', (nx * 100).toFixed(1) + '%');
+        card.style.setProperty('--gy', (ny * 100).toFixed(1) + '%');
+      });
+      host.addEventListener('pointerleave', function () {
+        card.classList.remove('is-tilting');
+        card.style.setProperty('--rx', 0); card.style.setProperty('--ry', 0);
+      });
+    });
+  });
+})();

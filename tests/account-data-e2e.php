@@ -1,0 +1,136 @@
+<?php
+// ทดสอบ: ยืนยันอีเมล (ส่งลิงก์, แบนเนอร์, กั้นหน้าผู้ให้บริการ, ลิงก์ใช้ครั้งเดียว, ส่งซ้ำจำกัด)
+//        + ดาวน์โหลดข้อมูล + ลบบัญชี (ล้างข้อมูลส่วนตัว, เก็บเอกสารภาษี, ซ่อนสินค้า, กันลบเมื่อยังมีรายได้ค้าง)
+// รัน: php tests/account-data-e2e.php  (ต้องเปิด Apache + MySQL)
+declare(strict_types=1);
+require __DIR__ . '/../src/bootstrap.php';
+require __DIR__ . '/lib-http.php';
+require __DIR__ . '/../tools/lib-cleanup.php';
+
+$pdo = Database::pdo();
+$stamp = time() . mt_rand(100, 999);
+$mark = outbox_mark();
+$testUsers = [];
+$register = function (Client $c, string $email, string $name) use ($pdo, &$testUsers): int {
+    $c->get('register.php');
+    $c->post('register.php', ['display_name' => $name, 'email' => $email, 'password' => 'password123', 'password_confirm' => 'password123', 'accept' => 1]);
+    $id = (int) $pdo->query('SELECT id FROM users WHERE email = ' . $pdo->quote($email))->fetchColumn();
+    $testUsers[] = $id;
+    return $id;
+};
+$verifyLink = function (string $email) use ($pdo, $mark): ?string {
+    $html = $pdo->query("SELECT html FROM email_outbox WHERE id > $mark AND template = 'verify_email' AND to_email = " . $pdo->quote($email) . ' ORDER BY id DESC LIMIT 1')->fetchColumn();
+    return $html && preg_match('#verify-email\.php\?token=([a-f0-9]{64})#', $html, $m) ? $m[1] : null;
+};
+
+try {
+    echo "ยืนยันอีเมล\n";
+    $u = new Client();
+    $email = "verify$stamp@example.com";
+    $uid = $register($u, $email, 'ทดสอบยืนยัน');
+    $token = $verifyLink($email);
+    check('สมัครด้วยอีเมล → ส่งลิงก์ยืนยัน', $uid > 0 && $token !== null);
+    $u->get('account/');
+    check('ยังไม่ยืนยัน → มีแถบแจ้งเตือน + ปุ่มส่งใหม่', str_contains($u->body, 'กรุณายืนยันอีเมล') && str_contains($u->body, 'ส่งลิงก์ใหม่'));
+    $u->get('account/provider.php');
+    check('ยังไม่ยืนยัน → สมัครเป็นผู้ให้บริการไม่ได้', $u->status === 302 && str_contains((string) $u->location, 'account/'));
+
+    for ($i = 0; $i < 3; $i++) { $u->get('account/'); $u->post('verify-email.php', ['next' => '/acct_market/account/']); }
+    $u->follow();
+    check('ส่งลิงก์ซ้ำเกิน 3 ครั้ง/ชม. → ถูกจำกัด', str_contains($u->body, 'ส่งลิงก์บ่อยเกินไป'));
+    $sent = (int) $pdo->query("SELECT COUNT(*) FROM email_verifications WHERE user_id = $uid")->fetchColumn();
+    check('มี token ไม่เกิน 3 ใน 1 ชม.', $sent === 3, (string) $sent);
+
+    $u->get('verify-email.php?token=' . str_repeat('0', 64));
+    $u->follow();
+    check('token ผิด → แจ้งลิงก์ไม่ถูกต้อง', str_contains($u->body, 'ลิงก์ยืนยันไม่ถูกต้อง'));
+    $latest = $verifyLink($email);
+    $u->get('verify-email.php?token=' . $token);   // ลิงก์แรก (ยังไม่หมดอายุ) ก็ใช้ได้
+    $u->follow();
+    check('กดลิงก์ → ยืนยันสำเร็จ', str_contains($u->body, 'ยืนยันอีเมลเรียบร้อย') && $pdo->query("SELECT email_verified_at FROM users WHERE id = $uid")->fetchColumn() !== null);
+    check('หลังยืนยัน แถบแจ้งเตือนหายไป', !str_contains($u->body, 'กรุณายืนยันอีเมล'));
+    $u->get('verify-email.php?token=' . $latest);
+    $u->follow();
+    check('ลิงก์อื่นของบัญชีเดียวกันใช้ซ้ำไม่ได้', str_contains($u->body, 'ลิงก์ยืนยันไม่ถูกต้อง'));
+    $u->get('account/provider.php');
+    check('ยืนยันแล้ว → เปิดหน้าผู้ให้บริการได้', $u->status === 200 && noPhpErrors($u));
+
+    echo "ดาวน์โหลดข้อมูล\n";
+    $u->get('account/data.php');
+    check('หน้าข้อมูลส่วนตัวโหลดได้', $u->status === 200 && str_contains($u->body, 'ลบบัญชีถาวร') && noPhpErrors($u));
+    $u->get('account/data.php?download=1');
+    $data = json_decode($u->body, true);
+    check('ดาวน์โหลด JSON ได้ + ไม่มีรหัสผ่าน', $u->status === 200 && str_contains((string) $u->header('Content-Disposition'), 'attachment')
+        && ($data['account']['email'] ?? '') === $email && !str_contains($u->body, 'password_hash'));
+
+    echo "ลบบัญชี: กันกรณียังมีรายได้ค้าง\n";
+    $seller = new Client();
+    $sEmail = "delseller$stamp@example.com";
+    $sid = $register($seller, $sEmail, 'ผู้ขายจะลบ');
+    test_make_provider($sid);
+    $pdo->exec("UPDATE users SET role = 'accountant' WHERE id = $sid");
+    $cat = (int) $pdo->query('SELECT id FROM categories LIMIT 1')->fetchColumn();
+    $pdo->prepare("INSERT INTO products (seller_id, category_id, title, slug, description, price_satang, status) VALUES (?, ?, ?, ?, 'x', 10000, 'approved')")
+        ->execute([$sid, $cat, "สินค้าผู้ขายจะลบ $stamp", "del-$stamp"]);
+    $pid = (int) $pdo->lastInsertId();
+    $pdo->prepare("INSERT INTO orders (order_no, buyer_id, total_satang, status, invoice_name, invoice_tax_id, paid_at) VALUES (?, ?, 10000, 'paid', 'ผู้ซื้อ', '0000000000000', NOW())")
+        ->execute(["DEL$stamp", $uid]);
+    $oid = (int) $pdo->lastInsertId();
+    $pdo->prepare('INSERT INTO order_items (order_id, product_id, seller_id, price_satang, commission_satang, seller_net_satang) VALUES (?, ?, ?, 10000, 2000, 8000)')
+        ->execute([$oid, $pid, $sid]);
+    $seller->get('account/data.php');
+    check('ผู้ขายมีรายได้ยังไม่โอน → ลบไม่ได้', str_contains($seller->body, 'ยังลบบัญชีไม่ได้') && !str_contains($seller->body, 'ลบบัญชีถาวร'));
+    $seller->post('account/data.php', ['action' => 'delete', 'password' => 'password123', 'confirm' => 'ลบบัญชี']);
+    check('ส่งฟอร์มลบตรงๆ ก็ถูกปฏิเสธ', $pdo->query("SELECT deleted_at FROM users WHERE id = $sid")->fetchColumn() === null);
+
+    // สมมติโอนครบแล้ว: ผูกรายการขายกับ payout ที่จ่ายแล้ว
+    $pdo->prepare("INSERT INTO payouts (seller_id, period_start, period_end, item_count, gross_satang, wht_rate, wht_satang, net_satang, status, legal_name, tax_id, bank_code, bank_account, paid_at)
+                   VALUES (?, CURDATE(), CURDATE(), 1, 8000, 0, 0, 8000, 'paid', 'ผู้ขาย ทดสอบ', '1234567890121', 'SCB', '1234567890', NOW())")->execute([$sid]);
+    $payId = (int) $pdo->lastInsertId();
+    $oiId = (int) $pdo->query("SELECT id FROM order_items WHERE order_id = $oid")->fetchColumn();
+    $pdo->prepare('INSERT INTO payout_items (payout_id, order_item_id) VALUES (?, ?)')->execute([$payId, $oiId]);
+
+    echo "ลบบัญชี\n";
+    $seller->get('account/data.php');
+    check('โอนครบแล้ว → แสดงฟอร์มลบ', str_contains($seller->body, 'ลบบัญชีถาวร'));
+    $seller->post('account/data.php', ['action' => 'delete', 'password' => 'wrong-pass', 'confirm' => 'ลบ']);
+    check('รหัสผ่านผิด/คำยืนยันผิด → ไม่ลบ', str_contains($seller->body, 'รหัสผ่านไม่ถูกต้อง') && str_contains($seller->body, 'ให้ตรง')
+        && $pdo->query("SELECT deleted_at FROM users WHERE id = $sid")->fetchColumn() === null);
+    $pdo->prepare('DELETE FROM login_attempts WHERE login = ?')->execute([$sEmail]);
+    $seller->get('account/data.php');
+    $seller->post('account/data.php', ['action' => 'delete', 'password' => 'password123', 'confirm' => 'ลบบัญชี']);
+    check('ลบสำเร็จ → ออกจากระบบ กลับหน้าแรก', $seller->status === 302);
+    $row = $pdo->query("SELECT * FROM users WHERE id = $sid")->fetch();
+    check('ล้างอีเมล/ชื่อ + ตั้ง deleted_at', $row['deleted_at'] !== null && $row['email'] !== $sEmail && $row['display_name'] === AccountData::DELETED_NAME && $row['role'] === 'buyer');
+    check('ลบข้อมูลยืนยันตัวตน', !$pdo->query("SELECT 1 FROM provider_profiles WHERE user_id = $sid")->fetchColumn());
+    check('สินค้าถูกซ่อน', $pdo->query("SELECT status FROM products WHERE id = $pid")->fetchColumn() === 'hidden');
+    check('เก็บคำสั่งซื้อ + รายการโอน (สำเนาชื่อ/เลขภาษี) ไว้', (bool) $pdo->query("SELECT 1 FROM order_items WHERE id = $oiId")->fetchColumn()
+        && $pdo->query("SELECT tax_id FROM payouts WHERE id = $payId")->fetchColumn() === '1234567890121');
+    check('ส่งอีเมลยืนยันการลบไปที่อีเมลเดิม', (bool) $pdo->query("SELECT 1 FROM email_outbox WHERE id > $mark AND template = 'account_deleted' AND to_email = " . $pdo->quote($sEmail))->fetchColumn());
+    $seller->get('account/');
+    check('session เดิมใช้ไม่ได้แล้ว', $seller->status === 302 && str_contains((string) $seller->location, 'login.php'));
+    $l = new Client();
+    $l->get('login.php');
+    $l->post('login.php', ['email' => $sEmail, 'password' => 'password123']);
+    check('เข้าสู่ระบบด้วยบัญชีที่ลบแล้วไม่ได้', $l->status === 200 && str_contains($l->body, 'ไม่ถูกต้อง'));
+    $again = new Client();
+    $newId = $register($again, $sEmail, 'สมัครใหม่');
+    check('อีเมลเดิมนำไปสมัครใหม่ได้', $newId > 0 && $newId !== $sid);
+
+    $u->get('account/data.php');
+    check('แอดมิน/ผู้ซื้อทั่วไป: ผู้ซื้อลบได้ (ไม่มีรายได้ค้าง)', str_contains($u->body, 'ลบบัญชีถาวร'));
+    $pdo->exec("UPDATE users SET role = 'admin' WHERE id = $uid");
+    $u->get('account/data.php');
+    check('บัญชีแอดมินลบเองไม่ได้', str_contains($u->body, 'บัญชีแอดมินลบเองไม่ได้'));
+
+    // เก็บกวาดข้อมูลทดสอบที่ลบผ่าน dev_delete_users ไม่ได้ (FK RESTRICT)
+    $pdo->exec("DELETE FROM payout_items WHERE payout_id = $payId");
+    $pdo->exec("DELETE FROM payouts WHERE id = $payId");
+    $pdo->exec("DELETE FROM order_items WHERE order_id = $oid");
+    $pdo->exec("DELETE FROM orders WHERE id = $oid");
+    $pdo->exec("DELETE FROM products WHERE id = $pid");
+} finally {
+    dev_delete_users($testUsers);
+    outbox_cleanup($mark);
+}
+finish();

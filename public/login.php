@@ -1,0 +1,56 @@
+<?php
+declare(strict_types=1);
+require __DIR__ . '/../src/bootstrap.php';
+
+$next = safe_next(input('next'), 'account/');
+if (Auth::user()) redirect($next);
+
+$error = null;
+$email = '';
+
+if (is_post()) {
+    verify_csrf();
+    $email = mb_strtolower(input('email'));
+
+    // จำกัดการเดารหัสผ่าน: นับใน DB ตามชื่อบัญชีและ IP (ลบคุกกี้แล้วก็ยังนับต่อ)
+    $ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+    if ($mins = Auth::loginLockedMinutes($email, $ip)) {
+        $error = "ลองเข้าสู่ระบบผิดหลายครั้งเกินไป กรุณารอประมาณ {$mins} นาที หรือใช้ \"ลืมรหัสผ่าน\"";
+    } else {
+        $id = Auth::attempt($email, (string) ($_POST['password'] ?? ''));
+        if ($id) {
+            Auth::clearLoginFailures($email);
+            Auth::login($id);
+            if ($u = Auth::user()) flash('info', 'เข้าสู่ระบบในฐานะ' . Auth::sideLabel($u) . ' — ' . $u['display_name']);
+            redirect($next);
+        }
+        Auth::recordLoginFailure($email, $ip);
+        $error = 'ชื่อผู้ใช้/อีเมล หรือรหัสผ่านไม่ถูกต้อง';
+    }
+}
+
+$pageTitle = 'เข้าสู่ระบบ';
+require APP_ROOT . '/src/views/layout_top.php';
+?>
+<div class="container narrow">
+  <div class="card auth-card">
+    <h1>เข้าสู่ระบบ</h1>
+    <?php if ($error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endif; ?>
+    <form method="post">
+      <?= csrf_field() ?>
+      <input type="hidden" name="next" value="<?= e($next) ?>">
+      <label class="field">
+        <span>ชื่อผู้ใช้ หรือ อีเมล</span>
+        <input type="text" name="email" value="<?= e($email) ?>" required autocomplete="username" autocapitalize="none" spellcheck="false">
+      </label>
+      <label class="field">
+        <span>รหัสผ่าน</span>
+        <input type="password" name="password" required autocomplete="current-password">
+      </label>
+      <button class="btn btn-primary btn-block">เข้าสู่ระบบ</button>
+    </form>
+    <p class="center small"><a href="<?= e(url('forgot-password.php')) ?>">ลืมรหัสผ่าน?</a></p>
+    <p class="muted small center">ยังไม่มีบัญชี? <a href="<?= e(url('register.php')) ?>">สมัครสมาชิก</a></p>
+  </div>
+</div>
+<?php require APP_ROOT . '/src/views/layout_bottom.php'; ?>

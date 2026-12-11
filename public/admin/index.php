@@ -1,0 +1,307 @@
+<?php
+declare(strict_types=1);
+require __DIR__ . '/../../src/bootstrap.php';
+
+$me = Auth::requireLogin();
+if ($me['role'] !== 'admin') not_found();
+$pdo = Database::pdo();
+
+if (is_post()) {
+    verify_csrf();
+    $act = input('action');
+    $id = (int) input('id');
+    switch ($act) {
+        case 'approve':
+            if (Shop::approve($id, (int) $me['id'])) {
+                Notify::productReviewed($id, true);
+                flash('success', 'อนุมัติสินค้าแล้ว');
+            } elseif (Scanner::hasInfected($id)) {
+                flash('error', 'อนุมัติไม่ได้: ตรวจพบมัลแวร์ในไฟล์ของสินค้านี้ — กรุณาปฏิเสธพร้อมแจ้งเหตุผลให้ผู้ขาย');
+            } else {
+                flash('info', 'สินค้านี้ถูกจัดการไปแล้ว');
+            }
+            break;
+        case 'reject':
+            $reason = str_limit(input('reason'), 500);
+            if ($reason === '') { flash('error', 'กรุณาระบุเหตุผลที่ไม่อนุมัติ'); break; }
+            if (Shop::reject($id, $reason, (int) $me['id'])) Notify::productReviewed($id, false, $reason);
+            flash('success', 'ไม่อนุมัติสินค้าแล้ว');
+            break;
+        case 'verify_seller':
+            $pdo->prepare('UPDATE seller_accounts SET verified = 1 - verified WHERE user_id = ?')->execute([$id]);
+            break;
+        case 'verify_accountant':
+            $pdo->prepare('UPDATE accountant_profiles SET is_verified = 1 - is_verified WHERE id = ?')->execute([$id]);
+            break;
+        case 'mail_retry':
+            $pdo->prepare("UPDATE email_outbox SET status = 'queued', attempts = 0, send_after = NOW(), last_error = NULL WHERE id = ? AND status = 'failed'")->execute([$id]);
+            Mail::deliver($id);
+            break;
+        case 'mail_process':
+            $r = Mail::processQueue();
+            flash('info', "ส่งสำเร็จ {$r['sent']} ฉบับ" . ($r['failed'] ? ", ไม่สำเร็จ {$r['failed']} ฉบับ" : ''));
+            break;
+        case 'order_refund':
+            $err = Shop::refundOrder($id);
+            flash($err ? 'error' : 'success', $err ?? 'บันทึกคืนเงินแล้ว ยกเลิกสิทธิ์ดาวน์โหลดและไม่นับเป็นรายได้ผู้ขาย');
+            break;
+        case 'attempt_refunded':
+            $pdo->prepare("UPDATE payment_attempts SET status = 'refunded' WHERE id = ? AND status = 'duplicate'")->execute([$id]);
+            flash('success', 'บันทึกว่าคืนเงินรายการจ่ายซ้ำแล้ว');
+            break;
+        case 'plan':
+            if (in_array(input('plan'), ['free', 'pro', 'premium'], true)) {
+                $pdo->prepare('UPDATE accountant_profiles SET plan = ? WHERE id = ?')->execute([input('plan'), $id]);
+            }
+            break;
+    }
+    redirect(url('admin/') . '?tab=' . rawurlencode(input('tab', 'products')));
+}
+
+$tab = in_array(input('tab'), ['products', 'sellers', 'accountants', 'orders', 'emails'], true) ? input('tab') : 'overview';
+$mailStats = $pdo->query("SELECT status, COUNT(*) n FROM email_outbox GROUP BY status")->fetchAll(PDO::FETCH_KEY_PAIR);
+$pending = Shop::pendingProducts();
+$stats = $pdo->query("SELECT
+    (SELECT COUNT(*) FROM users) users,
+    (SELECT COUNT(*) FROM accountant_profiles) accountants,
+    (SELECT COUNT(*) FROM products WHERE status = 'approved') products,
+    (SELECT COUNT(*) FROM orders WHERE status = 'paid') orders,
+    (SELECT COALESCE(SUM(total_satang), 0) FROM orders WHERE status = 'paid') gmv,
+    (SELECT COALESCE(SUM(oi.commission_satang), 0) FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE o.status = 'paid') revenue")->fetch();
+$statusTh = ['pending' => 'รอชำระ', 'paid' => 'ชำระแล้ว', 'cancelled' => 'ยกเลิก', 'refunded' => 'คืนเงินแล้ว', 'failed' => 'ไม่สำเร็จ'];
+
+$pageTitle = 'ผู้ดูแลระบบ';
+$activeNav = 'admin';
+require APP_ROOT . '/src/views/layout_top.php';
+?>
+<section class="page-hero admin-hero<?= $tab === 'overview' ? ' admin-hero-sm' : '' ?>">
+  <div class="container">
+    <h1>ผู้ดูแลระบบ</h1>
+    <p>สวัสดี <?= e($me['display_name']) ?> · ตรวจสินค้า ยืนยันตัวตนผู้ขายและสำนักงาน ดูแลคำสั่งซื้อและอีเมลของเว็บไซต์</p>
+  </div>
+</section>
+<div class="container">
+  <?php if ($tab !== 'overview'): ?>
+  <div class="dash-stats">
+    <a class="dash-stat <?= $pending ? 'is-hot' : '' ?>" href="?tab=products"><span class="ds-label">สินค้ารอตรวจ</span><span class="ds-num"><?= count($pending) ?></span><span class="ds-sub"><?= $pending ? 'รอการอนุมัติจากคุณ' : 'ตรวจครบแล้ว' ?></span></a>
+    <a class="dash-stat" href="<?= e(url('admin/users.php')) ?>"><span class="ds-label">ผู้ใช้ทั้งหมด</span><span class="ds-num"><?= number_format((int) $stats['users']) ?></span><span class="ds-sub">ดูข้อมูลทุกคน →</span></a>
+    <a class="dash-stat" href="?tab=accountants"><span class="ds-label">สำนักงานบัญชี</span><span class="ds-num"><?= number_format((int) $stats['accountants']) ?></span><span class="ds-sub">ในทำเนียบนักบัญชี</span></a>
+    <a class="dash-stat" href="<?= e(url('admin/products.php')) ?>"><span class="ds-label">สินค้าวางขาย</span><span class="ds-num"><?= number_format((int) $stats['products']) ?></span><span class="ds-sub">อนุมัติแล้ว</span></a>
+    <a class="dash-stat" href="?tab=orders"><span class="ds-label">ยอดขายรวม (บาท)</span><span class="ds-num"><?= number_format($stats['gmv'] / 100) ?></span><span class="ds-sub"><?= number_format((int) $stats['orders']) ?> คำสั่งซื้อ · ค่าธรรมเนียม ฿<?= number_format($stats['revenue'] / 100, 2) ?></span></a>
+  </div>
+  <?php endif; ?>
+
+  <?php if ($tab === 'overview'):
+      $ov = $pdo->query("SELECT
+          (SELECT COUNT(*) FROM users WHERE role NOT IN ('admin', 'accountant')) customers,
+          (SELECT COUNT(*) FROM users WHERE role = 'accountant') accountants,
+          (SELECT COUNT(*) FROM users WHERE role = 'admin') admins,
+          (SELECT COUNT(*) FROM users WHERE created_at >= CURDATE() - INTERVAL 7 DAY) new_users,
+          (SELECT COUNT(*) FROM provider_profiles) providers,
+          (SELECT COUNT(*) FROM provider_profiles WHERE work_type IN ('freelance', 'both')) freelancers,
+          (SELECT COUNT(*) FROM provider_profiles WHERE work_type IN ('fulltime', 'both')) fulltimers,
+          (SELECT COUNT(*) FROM accountant_profiles) offices,
+          (SELECT COUNT(*) FROM accountant_profiles WHERE is_verified = 1) offices_verified,
+          (SELECT COUNT(*) FROM leads) leads,
+          (SELECT COUNT(*) FROM leads WHERE status = 'new') leads_new,
+          (SELECT COUNT(*) FROM reviews) reviews,
+          (SELECT COUNT(*) FROM products) products_all,
+          (SELECT COUNT(*) FROM products WHERE status = 'hidden') products_hidden,
+          (SELECT COUNT(*) FROM orders) orders_all,
+          (SELECT COUNT(*) FROM orders WHERE status = 'refunded') orders_refunded,
+          (SELECT COALESCE(SUM(oi.seller_net_satang), 0) FROM order_items oi JOIN orders o ON o.id = oi.order_id JOIN users s ON s.id = oi.seller_id
+              WHERE o.status = 'paid' AND s.role <> 'admin' AND NOT EXISTS (SELECT 1 FROM payout_items pi WHERE pi.order_item_id = oi.id)) unpaid_sellers,
+          (SELECT COALESCE(SUM(net_satang), 0) FROM payouts WHERE status = 'paid') paid_sellers")->fetch();
+      $recentUsers = $pdo->query('SELECT id, email, display_name, role, created_at FROM users ORDER BY id DESC LIMIT 8')->fetchAll();
+      $recentOrders = $pdo->query('SELECT o.order_no, o.total_satang, o.status, o.created_at, u.id uid, u.display_name FROM orders o JOIN users u ON u.id = o.buyer_id ORDER BY o.id DESC LIMIT 8')->fetchAll();
+      $recentLeads = $pdo->query('SELECT l.name, l.source, l.status, l.created_at, a.office_name, a.user_id FROM leads l JOIN accountant_profiles a ON a.id = l.accountant_id ORDER BY l.id DESC LIMIT 8')->fetchAll();
+      $n = fn($v) => number_format((int) $v); ?>
+    <div class="adm-head"><div><h2>ภาพรวมทั้งระบบ</h2><p>ตัวเลขทั้งหมดของเว็บไซต์ — กดการ์ดเพื่อดูรายละเอียด</p></div></div>
+    <div class="ov-grid">
+      <a class="ov-card" href="<?= e(url('admin/users.php')) ?>"><span class="ov-label">ผู้ใช้</span><strong><?= $n($stats['users']) ?></strong>
+        <span class="ov-sub">ลูกค้า <?= $n($ov['customers']) ?> · นักบัญชี <?= $n($ov['accountants']) ?> · แอดมิน <?= $n($ov['admins']) ?><br>สมัครใหม่ 7 วัน: <?= $n($ov['new_users']) ?></span></a>
+      <a class="ov-card" href="<?= e(url('admin/users.php?side=accountant')) ?>"><span class="ov-label">ผู้ให้บริการ (ยืนยันตัวตน)</span><strong><?= $n($ov['providers']) ?></strong>
+        <span class="ov-sub">รับฟรีแลนซ์ <?= $n($ov['freelancers']) ?> · หางานประจำ <?= $n($ov['fulltimers']) ?></span></a>
+      <a class="ov-card" href="?tab=accountants"><span class="ov-label">สำนักงานในทำเนียบ</span><strong><?= $n($ov['offices']) ?></strong>
+        <span class="ov-sub">ยืนยันแล้ว <?= $n($ov['offices_verified']) ?> · รีวิว <?= $n($ov['reviews']) ?></span></a>
+      <div class="ov-card"><span class="ov-label">คำขอติดต่อนักบัญชี</span><strong><?= $n($ov['leads']) ?></strong>
+        <span class="ov-sub">ยังไม่ได้ติดต่อกลับ <?= $n($ov['leads_new']) ?></span></div>
+      <a class="ov-card" href="<?= e(url('admin/products.php')) ?>"><span class="ov-label">สินค้า</span><strong><?= $n($ov['products_all']) ?></strong>
+        <span class="ov-sub">วางขาย <?= $n($stats['products']) ?> · รอตรวจ <?= count($pending) ?> · ซ่อน <?= $n($ov['products_hidden']) ?></span></a>
+      <a class="ov-card" href="?tab=orders"><span class="ov-label">คำสั่งซื้อ</span><strong><?= $n($ov['orders_all']) ?></strong>
+        <span class="ov-sub">ชำระแล้ว <?= $n($stats['orders']) ?> · คืนเงิน <?= $n($ov['orders_refunded']) ?></span></a>
+      <a class="ov-card" href="?tab=orders"><span class="ov-label">ยอดขาย / รายได้เว็บ (บาท)</span><strong><?= number_format($stats['gmv'] / 100, 2) ?></strong>
+        <span class="ov-sub">ค่าธรรมเนียม + สินค้าของเว็บ ฿<?= number_format($stats['revenue'] / 100, 2) ?></span></a>
+      <a class="ov-card" href="<?= e(url('admin/payouts.php')) ?>"><span class="ov-label">ค้างโอนให้ผู้ขาย (บาท)</span><strong><?= number_format($ov['unpaid_sellers'] / 100, 2) ?></strong>
+        <span class="ov-sub">โอนแล้วทั้งหมด ฿<?= number_format($ov['paid_sellers'] / 100, 2) ?></span></a>
+    </div>
+
+    <div class="ov-cols">
+      <section>
+        <h3 class="uv-h">สมัครล่าสุด <a class="small" href="<?= e(url('admin/users.php')) ?>">ดูทั้งหมด →</a></h3>
+        <div class="adm-table table-wrap"><table class="data"><tbody>
+          <?php foreach ($recentUsers as $r): $rs = Auth::side($r); ?>
+            <tr><td><a href="<?= e(url('admin/user.php?id=' . (int) $r['id'])) ?>"><?= e($r['display_name']) ?></a><div class="muted small"><?= e(Auth::loginName($r['email'])) ?></div></td>
+              <td><span class="role-chip role-<?= e($rs) ?>"><?= e(Auth::SIDES[$rs]['label']) ?></span></td><td class="small"><?= e(thai_date($r['created_at'])) ?></td></tr>
+          <?php endforeach; ?>
+        </tbody></table></div>
+      </section>
+      <section>
+        <h3 class="uv-h">คำสั่งซื้อล่าสุด <a class="small" href="?tab=orders">ดูทั้งหมด →</a></h3>
+        <?php if (!$recentOrders): ?><p class="muted">ยังไม่มี</p><?php else: ?>
+        <div class="adm-table table-wrap"><table class="data"><tbody>
+          <?php foreach ($recentOrders as $r): ?>
+            <tr><td class="mono small"><?= e($r['order_no']) ?><div><a href="<?= e(url('admin/user.php?id=' . (int) $r['uid'])) ?>"><?= e($r['display_name']) ?></a></div></td>
+              <td class="num"><?= e(Shop::baht($r['total_satang'])) ?></td><td><span class="badge status-<?= e($r['status']) ?>"><?= e($statusTh[$r['status']] ?? $r['status']) ?></span></td></tr>
+          <?php endforeach; ?>
+        </tbody></table></div>
+        <?php endif; ?>
+      </section>
+      <section>
+        <h3 class="uv-h">คำขอติดต่อล่าสุด</h3>
+        <?php if (!$recentLeads): ?><p class="muted">ยังไม่มี</p><?php else: ?>
+        <div class="adm-table table-wrap"><table class="data"><tbody>
+          <?php foreach ($recentLeads as $r): ?>
+            <tr><td><?= e($r['name']) ?> <span class="muted small">→</span> <a href="<?= e(url('admin/user.php?id=' . (int) $r['user_id'])) ?>"><?= e($r['office_name']) ?></a>
+              <div class="muted small"><?= $r['source'] === 'tax_calculator' ? 'มาจากโปรแกรมคำนวณภาษี' : 'จากทำเนียบ' ?> · <?= e(thai_date($r['created_at'])) ?></div></td>
+              <td class="small"><?= e(['new' => 'ใหม่', 'contacted' => 'ติดต่อแล้ว', 'closed' => 'ปิดงาน'][$r['status']] ?? $r['status']) ?></td></tr>
+          <?php endforeach; ?>
+        </tbody></table></div>
+        <?php endif; ?>
+      </section>
+    </div>
+
+  <?php elseif ($tab === 'products'): ?>
+    <div class="adm-head"><div><h2>สินค้ารอตรวจ</h2><p>ตรวจไฟล์และรายละเอียดก่อนเผยแพร่ ผู้ขายจะได้รับอีเมลแจ้งผลทุกครั้ง</p></div></div>
+    <?php if (!$pending): ?>
+      <div class="adm-empty"><span class="dash-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 12l5 5L20 7"/></svg></span><p>ไม่มีสินค้ารอตรวจ</p></div>
+    <?php endif; ?>
+    <?php foreach ($pending as $p): $f = Database::pdo()->query('SELECT * FROM product_files WHERE product_id = ' . (int) $p['id'] . ' ORDER BY version DESC LIMIT 1')->fetch(); ?>
+      <div class="adm-review">
+        <span class="recent-ext"><?= e(strtoupper($f ? (pathinfo((string) $f['file_name'], PATHINFO_EXTENSION) ?: 'FILE') : '—')) ?></span>
+        <div class="adm-review-body">
+          <a class="adm-review-title" href="<?= e(url('product.php?slug=' . rawurlencode($p['slug']))) ?>" target="_blank"><?= e($p['title']) ?></a>
+          <div class="adm-meta"><span><?= e($p['category_name'] ?? '-') ?></span><span class="adm-price"><?= e(Shop::baht($p['price_satang'])) ?></span><span>ส่งเมื่อ <?= e($p['submitted_at'] ? thai_date($p['submitted_at']) : '-') ?></span></div>
+          <div class="small">ผู้ขาย: <strong><?= e($p['seller_name']) ?></strong> <span class="muted">(<?= e($p['seller_email']) ?>)</span> <?= $p['seller_verified'] ? '<span class="badge live">ตรวจแล้ว</span>' : '<span class="badge">ยังไม่ตรวจ</span>' ?></div>
+          <?php if ($f): ?>
+            <div class="small">ไฟล์: <a href="<?= e(url('download.php?product=' . (int) $p['id'])) ?>"><?= e($f['file_name']) ?></a> · <?= e(Uploads::humanSize((int) $f['size_bytes'])) ?> · <?= e((string) $f['mime']) ?>
+              <?php if ($p['has_macro']): ?><span class="badge status-rejected">มี Macro — ตรวจโค้ด VBA ก่อนอนุมัติ</span><?php endif; ?>
+              <span class="badge status-<?= $f['scan_status'] === 'infected' ? 'rejected' : ($f['scan_status'] === 'clean' ? 'approved' : 'pending') ?>">สแกนไวรัส: <?= e(Scanner::STATUS_TH[$f['scan_status']] ?? $f['scan_status']) ?><?= $f['scan_status'] === 'infected' && $f['scan_detail'] ? ' (' . e($f['scan_detail']) . ')' : '' ?></span>
+              <?php if ($f['scan_status'] === 'pending' && !Scanner::enabled()): ?><span class="muted">— ยังไม่ได้ติดตั้ง ClamAV ควรเปิดไฟล์ตรวจเองในเครื่องที่มีแอนตี้ไวรัส</span><?php endif; ?></div>
+            <div class="muted small mono adm-hash">SHA-256: <?= e((string) $f['sha256']) ?></div>
+          <?php endif; ?>
+          <div class="admin-actions">
+            <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $p['id'] ?>"><button class="btn btn-primary" name="action" value="approve">อนุมัติ</button></form>
+            <form method="post" class="reject-form"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
+              <input type="text" name="reason" placeholder="เหตุผลที่ไม่อนุมัติ (ผู้ขายจะเห็น)" maxlength="500" required>
+              <button class="btn btn-ghost" name="action" value="reject">ไม่อนุมัติ</button></form>
+          </div>
+        </div>
+      </div>
+    <?php endforeach; ?>
+
+  <?php elseif ($tab === 'sellers'): $rows = $pdo->query('SELECT s.*, u.email, u.display_name FROM seller_accounts s JOIN users u ON u.id = s.user_id ORDER BY s.created_at DESC LIMIT 200')->fetchAll(); ?>
+    <div class="adm-head"><div><h2>ผู้ขาย</h2><p>ตรวจชื่อบัญชีธนาคารให้ตรงกับชื่อและเลขผู้เสียภาษีก่อนยืนยัน — ระบบจะโอนรายได้ให้เฉพาะผู้ขายที่ยืนยันแล้ว</p></div></div>
+    <?php if (!$rows): ?><div class="adm-empty"><p>ยังไม่มีผู้ขายลงทะเบียนบัญชีรับเงิน</p></div><?php else: ?>
+    <div class="adm-table table-wrap"><table class="data">
+      <thead><tr><th>ผู้ขาย</th><th>ชื่อตามบัญชี</th><th>เลขผู้เสียภาษี</th><th>บัญชี</th><th>สถานะ</th></tr></thead>
+      <tbody><?php foreach ($rows as $r): ?>
+        <tr><td><strong><?= e($r['display_name']) ?></strong><div class="muted small"><?= e($r['email']) ?></div></td><td><?= e($r['legal_name']) ?></td>
+          <td class="mono"><?= e($r['tax_id']) ?></td><td><?= Shop::bankBadge((string) $r['bank_code']) ?><div class="mono small adm-acct"><?= e($r['bank_account']) ?></div></td>
+          <td><form method="post"><?= csrf_field() ?><input type="hidden" name="tab" value="sellers"><input type="hidden" name="id" value="<?= (int) $r['user_id'] ?>">
+            <button class="btn btn-sm <?= $r['verified'] ? 'btn-verified' : 'btn-outline' ?>" name="action" value="verify_seller"><?= $r['verified'] ? '✓ ตรวจแล้ว' : 'ยืนยันตัวตน' ?></button></form></td></tr>
+      <?php endforeach; ?></tbody></table></div>
+    <?php endif; ?>
+
+  <?php elseif ($tab === 'accountants'): $rows = $pdo->query('SELECT a.*, u.email, p.title pv_title, p.first_name pv_first, p.last_name pv_last, p.national_id pv_id, p.province pv_province, p.work_type pv_work FROM accountant_profiles a JOIN users u ON u.id = a.user_id LEFT JOIN provider_profiles p ON p.user_id = a.user_id ORDER BY a.created_at DESC LIMIT 300')->fetchAll(); ?>
+    <div class="adm-head"><div><h2>สำนักงานบัญชี</h2><p>ตรวจชื่อ-เลขบัตรประชาชนของผู้ให้บริการ และเลขใบอนุญาต CPA / TA ก่อนกดยืนยัน สำนักงานที่ยืนยันแล้วจะมีป้าย "ยืนยันตัวตน" ในทำเนียบ และป้าย CPA / TA จะแสดงเฉพาะสำนักงานที่ยืนยันแล้ว (ตรวจ CPA กับสภาวิชาชีพบัญชี, TA กับกรมสรรพากร) · ถ้าเจ้าของแก้เลขใบอนุญาตภายหลัง สถานะจะกลับเป็นรอตรวจ</p></div></div>
+    <?php if (!$rows): ?><div class="adm-empty"><p>ยังไม่มีสำนักงานบัญชี</p></div><?php else: ?>
+    <div class="adm-table table-wrap"><table class="data">
+      <thead><tr><th>สำนักงาน</th><th>ผู้ให้บริการ (ไม่เปิดเผย)</th><th>จังหวัด</th><th>CPA / TA</th><th>แพ็กเกจ</th><th>ยืนยันตัวตน</th></tr></thead>
+      <tbody><?php foreach ($rows as $r): ?>
+        <tr><td><a href="<?= e(url('accountant.php?slug=' . rawurlencode($r['slug']))) ?>" target="_blank"><strong><?= e($r['office_name']) ?></strong></a><div class="muted small"><?= e($r['email']) ?></div></td>
+          <td><?php if ($r['pv_id']): ?><strong><?= e($r['pv_title'] . $r['pv_first'] . ' ' . $r['pv_last']) ?></strong><div class="small mono"><?= e($r['pv_id']) ?></div><span class="work-badge work-<?= e($r['pv_work']) ?>"><?= e(Providers::workLabel($r['pv_work'])) ?></span><?php else: ?><span class="muted small">ยังไม่กรอก</span><?php endif; ?></td>
+          <td><?= e($r['province']) ?></td><td class="small mono"><?= e($r['license_cpa'] ?: '-') ?> / <?= e($r['license_ta'] ?: '-') ?></td>
+          <td><form method="post"><?= csrf_field() ?><input type="hidden" name="tab" value="accountants"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><input type="hidden" name="action" value="plan">
+            <select name="plan" class="adm-select" onchange="this.form.submit()"><?php foreach (['free', 'pro', 'premium'] as $pl): ?><option <?= $pl === $r['plan'] ? 'selected' : '' ?>><?= $pl ?></option><?php endforeach; ?></select></form></td>
+          <td><form method="post"><?= csrf_field() ?><input type="hidden" name="tab" value="accountants"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
+            <button class="btn btn-sm <?= $r['is_verified'] ? 'btn-verified' : 'btn-outline' ?>" name="action" value="verify_accountant"><?= $r['is_verified'] ? '✓ ยืนยันแล้ว' : 'ยืนยันตัวตน' ?></button></form></td></tr>
+      <?php endforeach; ?></tbody></table></div>
+    <?php endif; ?>
+
+  <?php elseif ($tab === 'emails'):
+      $mf = in_array(input('status'), ['queued', 'sending', 'sent', 'failed'], true) ? input('status') : null;
+      $st = $pdo->prepare('SELECT id, to_email, template, subject, status, attempts, last_error, created_at, sent_at FROM email_outbox' . ($mf ? ' WHERE status = ?' : '') . ' ORDER BY id DESC LIMIT 200');
+      $st->execute($mf ? [$mf] : []);
+      $rows = $st->fetchAll();
+      $view = (int) input('view');
+      $driver = $GLOBALS['config']['mail']['driver']; ?>
+    <div class="adm-head">
+      <div><h2>อีเมล</h2>
+        <p>วิธีส่ง: <strong><?= e($driver) ?></strong><?= $driver === 'log' ? ' — โหมดทดสอบ ไม่ได้ส่งอีเมลจริง (ดูเนื้อหาได้ที่นี่ และไฟล์ใน storage/mail/)' : ' — ส่งผ่าน ' . e($GLOBALS['config']['mail']['smtp']['host']) ?>
+          · จาก <?= e($GLOBALS['config']['mail']['from_email']) ?></p></div>
+      <form method="post"><?= csrf_field() ?><input type="hidden" name="tab" value="emails">
+        <button class="btn btn-outline" name="action" value="mail_process">ส่งอีเมลที่ค้างในคิวตอนนี้</button></form>
+    </div>
+    <div class="adm-filters">
+      <a href="?tab=emails" class="chip <?= $mf ? '' : 'active' ?>">ทั้งหมด</a>
+      <?php foreach (['queued' => 'รอส่ง', 'sent' => 'ส่งแล้ว', 'failed' => 'ล้มเหลว'] as $k => $label): ?>
+        <a href="?tab=emails&status=<?= $k ?>" class="chip <?= $mf === $k ? 'active' : '' ?> <?= $k === 'failed' && !empty($mailStats['failed']) ? 'is-alert' : '' ?>"><?= $label ?> <?= (int) ($mailStats[$k] ?? 0) ?></a>
+      <?php endforeach; ?>
+    </div>
+    <?php if ($view): ?>
+      <div class="adm-preview"><iframe class="mail-preview" src="<?= e(url('admin/email.php?id=' . $view)) ?>" title="ตัวอย่างอีเมล" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe></div>
+    <?php endif; ?>
+    <?php if (!$rows): ?><div class="adm-empty"><p>ไม่มีอีเมล</p></div><?php else: ?>
+    <div class="adm-table table-wrap"><table class="data">
+      <thead><tr><th>#</th><th>ถึง</th><th>เรื่อง</th><th>สถานะ</th><th>เวลา</th><th></th></tr></thead>
+      <tbody><?php foreach ($rows as $r): ?>
+        <tr class="<?= $view === (int) $r['id'] ? 'hit' : '' ?>">
+          <td class="muted"><?= (int) $r['id'] ?></td><td class="small"><?= e($r['to_email']) ?></td>
+          <td><?= e($r['subject']) ?><div class="muted small"><?= e($r['template']) ?></div>
+            <?php if ($r['last_error']): ?><div class="error small"><?= e($r['last_error']) ?></div><?php endif; ?></td>
+          <td><span class="badge status-<?= e(['sent' => 'paid', 'queued' => 'pending', 'sending' => 'pending', 'failed' => 'failed'][$r['status']]) ?>"><?= e($r['status']) ?></span>
+            <?php if ($r['attempts'] > 1): ?><div class="muted small">ลอง <?= (int) $r['attempts'] ?> ครั้ง</div><?php endif; ?></td>
+          <td class="small"><?= e(date('d/m H:i', strtotime($r['sent_at'] ?? $r['created_at']))) ?></td>
+          <td class="actions"><a href="?tab=emails<?= $mf ? '&status=' . $mf : '' ?>&view=<?= (int) $r['id'] ?>">ดู</a>
+            <?php if ($r['status'] === 'failed'): ?>
+              <form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="tab" value="emails"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
+                <button class="linklike" name="action" value="mail_retry">ส่งใหม่</button></form>
+            <?php endif; ?></td>
+        </tr>
+      <?php endforeach; ?></tbody></table></div>
+    <?php endif; ?>
+
+  <?php else:
+      $dups = $pdo->query("SELECT a.*, o.order_no FROM payment_attempts a JOIN orders o ON o.id = a.order_id WHERE a.status = 'duplicate' ORDER BY a.id DESC")->fetchAll();
+      $rows = $pdo->query("SELECT o.*, u.email,
+            (SELECT COUNT(*) FROM payout_items pi JOIN order_items oi ON oi.id = pi.order_item_id WHERE oi.order_id = o.id) AS in_payout,
+            (SELECT GROUP_CONCAT(CONCAT(a.method, ' ', a.status, ' ', a.charge_id) ORDER BY a.id SEPARATOR '\n') FROM payment_attempts a WHERE a.order_id = o.id) AS attempts,
+            (SELECT CONCAT(p.provider, ' ', COALESCE(p.method, ''), ' ', COALESCE(p.provider_ref, '')) FROM payments p WHERE p.order_id = o.id AND p.status = 'successful' LIMIT 1) AS paid_by
+          FROM orders o JOIN users u ON u.id = o.buyer_id ORDER BY o.id DESC LIMIT 200")->fetchAll(); ?>
+    <div class="adm-head"><div><h2>คำสั่งซื้อ</h2><p>200 รายการล่าสุด — การคืนเงินทำที่ Opn Dashboard ก่อน แล้วจึงกดบันทึกคืนเงินที่นี่</p></div></div>
+    <?php if ($dups): ?>
+      <div class="alert alert-error"><strong>มีรายการที่ต้องคืนเงิน <?= count($dups) ?> รายการ</strong> (ลูกค้าจ่ายซ้ำ หรือจ่ายหลังยกเลิกคำสั่งซื้อ) — คืนเงินได้ที่ Opn Dashboard → Charges
+        <?php foreach ($dups as $d): ?><br><?= e($d['order_no']) ?> · <?= e(Shop::baht($d['amount_satang'])) ?> · <span class="mono"><?= e($d['charge_id']) ?></span>
+          <form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="tab" value="orders"><input type="hidden" name="id" value="<?= (int) $d['id'] ?>">
+            <button class="linklike" name="action" value="attempt_refunded" onclick="return confirm('คืนเงินรายการนี้ใน Opn Dashboard แล้ว?')">คืนเงินแล้ว</button></form><?php endforeach; ?></div>
+    <?php endif; ?>
+    <?php if (!$rows): ?><div class="adm-empty"><p>ยังไม่มีคำสั่งซื้อ</p></div><?php else: ?>
+    <div class="adm-table table-wrap"><table class="data">
+      <thead><tr><th>เลขที่</th><th>ผู้ซื้อ</th><th class="num">ยอด (บาท)</th><th>สถานะ</th><th>การชำระเงิน</th><th>วันที่</th><th>ใบกำกับ</th></tr></thead>
+      <tbody><?php foreach ($rows as $r): ?>
+        <tr><td class="mono"><?= e($r['order_no']) ?><?php if (in_array($r['status'], ['paid', 'refunded'], true)): ?><div><a class="small" href="<?= e(url('account/receipt.php?order=' . rawurlencode($r['order_no']))) ?>" target="_blank" rel="noopener">ใบเสร็จ</a></div><?php endif; ?></td><td class="small"><?= e($r['email']) ?></td><td class="num"><strong><?= number_format($r['total_satang'] / 100, 2) ?></strong></td>
+          <td><span class="badge status-<?= e($r['status']) ?>" title="<?= e($r['status']) ?>"><?= e($statusTh[$r['status']] ?? $r['status']) ?></span>
+            <?php if ($r['status'] === 'paid' && (int) $r['total_satang'] > 0): ?>
+              <?php if ((int) $r['in_payout']): ?><div class="muted small">โอนให้ผู้ขายแล้ว</div>
+              <?php else: ?><form method="post"><?= csrf_field() ?><input type="hidden" name="tab" value="orders"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
+                <button class="linklike small" name="action" value="order_refund" onclick="return confirm('คืนเงินลูกค้าใน Opn Dashboard แล้ว? ระบบจะยกเลิกสิทธิ์ดาวน์โหลดของคำสั่งซื้อนี้')">บันทึกคืนเงิน</button></form><?php endif; ?>
+            <?php endif; ?></td>
+          <td class="small"><?= $r['paid_by'] ? e($r['paid_by']) : '' ?><?php if ($r['attempts']): ?><div class="muted mono prewrap"><?= e($r['attempts']) ?></div><?php endif; ?></td>
+          <td class="small"><?= e(thai_date($r['created_at'])) ?></td>
+          <td class="small"><?= $r['invoice_tax_id'] ? e($r['invoice_name']) . '<br>' . e($r['invoice_tax_id']) : '-' ?></td></tr>
+      <?php endforeach; ?></tbody></table></div>
+    <?php endif; ?>
+  <?php endif; ?>
+</div>
+<?php require APP_ROOT . '/src/views/layout_bottom.php'; ?>

@@ -1,0 +1,144 @@
+<?php
+// ตัวช่วยทดสอบผ่าน HTTP จริง (Apache ต้องเปิดอยู่)
+declare(strict_types=1);
+
+if (!defined('BASE')) define('BASE', 'http://localhost/acct_market/');
+$GLOBALS['passed'] = 0;
+$GLOBALS['failed'] = 0;
+
+final class Client
+{
+    private string $jar;
+    public string $body = '';
+    public string $headers = '';
+    public int $status = 0;
+    public ?string $location = null;
+
+    public function __construct() { $this->jar = tempnam(sys_get_temp_dir(), 'jar'); }
+
+    public function get(string $path): self { return $this->req('GET', $path); }
+
+    public function post(string $path, array $data, bool $withCsrf = true): self
+    {
+        if ($withCsrf) $data['_csrf'] = $this->csrf();
+        return $this->req('POST', $path, http_build_query($data));
+    }
+
+    /** POST ข้อมูลดิบ (เช่น JSON ของ webhook) */
+    public function postRaw(string $path, string $body): self
+    {
+        return $this->req('POST', $path, $body);
+    }
+
+    /** multipart: $files = ['field' => '/path'] หรือ ['images[0]' => '/path'] */
+    public function postMultipart(string $path, array $data, array $files): self
+    {
+        $data['_csrf'] = $this->csrf();
+        $flat = [];
+        $walk = function ($prefix, $v) use (&$walk, &$flat) {
+            if (is_array($v)) { foreach ($v as $k => $vv) $walk($prefix . '[' . $k . ']', $vv); }
+            else $flat[$prefix] = (string) $v;
+        };
+        foreach ($data as $k => $v) $walk($k, $v);
+        foreach ($files as $field => [$p, $name]) $flat[$field] = new CURLFile($p, 'application/octet-stream', $name);
+        return $this->req('POST', $path, $flat);
+    }
+
+    public function csrf(): string
+    {
+        preg_match('/name="_csrf" value="([a-f0-9]+)"/', $this->body, $m);
+        return $m[1] ?? '';
+    }
+
+    public function header(string $name): ?string
+    {
+        return preg_match('/^' . preg_quote($name, '/') . ':\s*(.+)$/mi', $this->headers, $m) ? trim($m[1]) : null;
+    }
+
+    private function req(string $method, string $path, string|array|null $data = null): self
+    {
+        $ch = curl_init(str_starts_with($path, 'http') ? $path : BASE . ltrim($path, '/'));
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true, CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_COOKIEJAR => $this->jar, CURLOPT_COOKIEFILE => $this->jar,
+        ]);
+        if ($method === 'POST') {
+            curl_setopt($ch, CURLOPT_POST, true);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
+        }
+        $raw = curl_exec($ch);
+        $this->status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        $hs = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
+        $this->headers = substr($raw, 0, $hs);
+        $this->body = substr($raw, $hs);
+        $this->location = $this->header('Location');
+        return $this;
+    }
+
+    public function follow(): self
+    {
+        if (!$this->location) return $this;
+        if (preg_match('#^https?://#', $this->location)) return $this->get($this->location);
+        $p = parse_url(BASE);
+        return $this->get($p['scheme'] . '://' . $p['host'] . (isset($p['port']) ? ':' . $p['port'] : '') . $this->location);
+    }
+}
+
+function check(string $name, bool $ok, string $detail = ''): void
+{
+    if ($ok) { $GLOBALS['passed']++; echo "  ✓ $name\n"; }
+    else { $GLOBALS['failed']++; echo "  ✗ $name" . ($detail !== '' ? " — $detail" : '') . "\n"; }
+}
+
+function noPhpErrors(Client $c): bool
+{
+    return !preg_match('/(Warning|Fatal error|Deprecated|Notice|Uncaught)\b.*?(on line|in [A-Z]:)/s', $c->body);
+}
+
+/** จำ id อีเมลล่าสุดตอนเริ่มทดสอบ แล้วลบอีเมลที่เกิดระหว่างทดสอบตอนจบ */
+function outbox_mark(): int
+{
+    return (int) Database::pdo()->query('SELECT COALESCE(MAX(id), 0) FROM email_outbox')->fetchColumn();
+}
+
+function outbox_cleanup(int $sinceId): void
+{
+    $pdo = Database::pdo();
+    foreach ($pdo->query("SELECT id, template FROM email_outbox WHERE id > $sinceId")->fetchAll() as $row) {
+        @unlink(APP_ROOT . '/storage/mail/' . sprintf('%06d', $row['id']) . '-' . $row['template'] . '.eml');
+    }
+    $pdo->exec("DELETE FROM email_outbox WHERE id > $sinceId");
+}
+
+/** เลขบัตรประชาชนสมมติ (ขึ้นต้น 9, ผ่าน checksum) */
+function test_national_id(): string
+{
+    $id = '9' . str_pad((string) random_int(0, 99999999999), 11, '0', STR_PAD_LEFT);
+    $sum = 0;
+    for ($i = 0; $i < 12; $i++) $sum += (int) $id[$i] * (13 - $i);
+    return $id . ((11 - $sum % 11) % 10);
+}
+
+/** ทำให้ผู้ใช้เป็นนักบัญชีที่ยืนยันตัวตนแล้ว (= กรอกฟอร์มผู้ให้บริการ) โดยไม่ผ่านหน้าเว็บ */
+function test_make_provider(int $userId, string $work = 'freelance'): void
+{
+    $addr = Database::pdo()->query("SELECT * FROM th_addresses WHERE postcode = '10110' LIMIT 1")->fetch();
+    $pos = (int) Database::pdo()->query('SELECT id FROM positions ORDER BY sort LIMIT 1')->fetchColumn();
+    Providers::save($userId, [
+        'title' => 'นาย', 'first_name' => 'ทดสอบ', 'last_name' => 'ระบบ', 'national_id' => test_national_id(),
+        'address_line' => '1/1 ถนนทดสอบ', 'subdistrict' => $addr['subdistrict'], 'district' => $addr['district'],
+        'province' => $addr['province'], 'postcode' => $addr['postcode'], 'work_type' => $work,
+    ], [$pos]);
+}
+
+/** จำลองการกดลิงก์ยืนยันอีเมล (ต้องยืนยันก่อนเข้าฟอร์มผู้ให้บริการ) */
+function test_verify_email(string $email): void
+{
+    Database::pdo()->prepare('UPDATE users SET email_verified_at = NOW() WHERE email = ?')->execute([mb_strtolower($email)]);
+}
+
+function finish(): never
+{
+    echo "\n{$GLOBALS['passed']} ผ่าน, {$GLOBALS['failed']} ไม่ผ่าน\n";
+    exit($GLOBALS['failed'] ? 1 : 0);
+}
