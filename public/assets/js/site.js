@@ -37,7 +37,17 @@ document.addEventListener('click', function (ev) {
 }, true);
 document.addEventListener('change', function (ev) {
   var el = ev.target;
-  if (el.matches && el.matches('[data-autosubmit]') && el.form) { if (el.form.requestSubmit) el.form.requestSubmit(); else el.form.submit(); }
+  if (el.matches && el.matches('[data-autosubmit]') && el.form) {
+    var send = function () { if (el.form.requestSubmit) el.form.requestSubmit(); else el.form.submit(); };
+    // data-confirm-change="… {from} … {to}": ถามยืนยันก่อน ยกเลิก = คืนค่าเดิม (data-current)
+    if (el.dataset.confirmChange) {
+      var label = function (v) { var o = Array.prototype.find.call(el.options || [], function (x) { return x.value === v; }); return o ? o.textContent.trim() : v; };
+      var msg = el.dataset.confirmChange.replace('{from}', label(el.dataset.current || '')).replace('{to}', label(el.value));
+      tjcConfirm(msg, el.dataset.confirmTitle, el.dataset.confirmOk).then(function (yes) {
+        if (yes) { el.dataset.current = el.value; send(); } else { el.value = el.dataset.current || el.value; }
+      });
+    } else send();
+  }
   if (el.matches && el.matches('[data-toggle]')) {
     var box = document.getElementById(el.dataset.toggle);
     if (box) box.hidden = !el.checked;
@@ -385,6 +395,8 @@ function tjcToast(type, message) {
 
 function tjcHide(el) { el.classList.add('is-leaving'); setTimeout(function () { el.remove(); }, 250); }
 function tjcAutoHide(el) { if (!el.classList.contains('alert-error')) setTimeout(function () { if (el.isConnected) tjcHide(el); }, 6000); }
+// ย้ายกล่องแจ้งเตือนไปไว้ใต้ body — ไม่ให้หายตอนเปลี่ยนเนื้อหาแบบไม่โหลดหน้า
+(function () { var ts = document.getElementById('toast-stack'); if (ts && document.body) document.body.appendChild(ts); })();
 document.querySelectorAll('#toast-stack .alert').forEach(tjcAutoHide);
 document.addEventListener('click', function (e) { var x = e.target.closest && e.target.closest('.alert-x'); if (x) tjcHide(x.closest('.alert')); });
 
@@ -404,6 +416,7 @@ function tjcSwap(html, url) {
   var neu = doc.querySelector('.acc-main'), cur = document.querySelector('.acc-main');
   if (!neu || !cur) { window.location.href = url || window.location.href; return; }
   cur.innerHTML = neu.innerHTML;
+  cur.querySelectorAll('#toast-stack').forEach(function (x) { x.remove(); });   // ตัวซ้ำจากหน้าใหม่ (ข้อความถูกแปลงเป็นป๊อปอัปด้านล่างแล้ว)
   var side = doc.querySelector('.acc-side'), curSide = document.querySelector('.acc-side');
   if (side && curSide) curSide.innerHTML = side.innerHTML;   // ตัวเลขงานค้างในเมนูซ้าย
   doc.querySelectorAll('#toast-stack .alert').forEach(function (a) {

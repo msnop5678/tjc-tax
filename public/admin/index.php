@@ -55,6 +55,9 @@ if (is_post()) {
         case 'plan':
             if (in_array(input('plan'), ['free', 'pro', 'premium'], true)) {
                 $pdo->prepare('UPDATE accountant_profiles SET plan = ? WHERE id = ?')->execute([input('plan'), $id]);
+                $on = $pdo->prepare('SELECT office_name FROM accountant_profiles WHERE id = ?');
+                $on->execute([$id]);
+                flash('success', 'เปลี่ยนแพ็กเกจของ “' . $on->fetchColumn() . '” เป็น ' . input('plan') . ' แล้ว');
             }
             break;
     }
@@ -306,7 +309,8 @@ require APP_ROOT . '/src/views/layout_top.php';
           <td><?php if ($r['pv_id']): ?><strong><?= e($r['pv_title'] . $r['pv_first'] . ' ' . $r['pv_last']) ?></strong><div class="small mono"><?= e($r['pv_id']) ?></div><span class="work-badge work-<?= e($r['pv_work']) ?>"><?= e(Providers::workLabel($r['pv_work'])) ?></span><?php else: ?><span class="muted small">ยังไม่กรอก</span><?php endif; ?></td>
           <td><?= e($r['province']) ?></td><td class="small mono"><?= e($r['license_cpa'] ?: '-') ?> / <?= e($r['license_ta'] ?: '-') ?></td>
           <td><form method="post"><?= csrf_field() ?><input type="hidden" name="tab" value="accountants"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><input type="hidden" name="action" value="plan">
-            <select name="plan" class="adm-select" data-autosubmit><?php foreach (['free', 'pro', 'premium'] as $pl): ?><option <?= $pl === $r['plan'] ? 'selected' : '' ?>><?= $pl ?></option><?php endforeach; ?></select></form></td>
+            <select name="plan" class="adm-select" data-autosubmit data-current="<?= e($r['plan']) ?>" aria-label="แพ็กเกจของ <?= e($r['office_name']) ?>"
+              data-confirm-change="เปลี่ยนแพ็กเกจของ “<?= e($r['office_name']) ?>” จาก {from} เป็น {to}?" data-confirm-title="เปลี่ยนแพ็กเกจ" data-confirm-ok="เปลี่ยนแพ็กเกจ"><?php foreach (['free', 'pro', 'premium'] as $pl): ?><option <?= $pl === $r['plan'] ? 'selected' : '' ?>><?= $pl ?></option><?php endforeach; ?></select></form></td>
           <td><form method="post"><?= csrf_field() ?><input type="hidden" name="tab" value="accountants"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
             <button class="btn btn-sm <?= $r['is_verified'] ? 'btn-verified' : 'btn-outline' ?>" name="action" value="verify_accountant"><?= $r['is_verified'] ? '✓ ยืนยันแล้ว' : 'ยืนยันตัวตน' ?></button></form></td></tr>
       <?php endforeach; ?></tbody></table></div>
