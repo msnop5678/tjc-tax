@@ -12,11 +12,15 @@ final class Auth
             self::$loaded = true;
             $id = $_SESSION['user_id'] ?? null;
             if ($id) {
-                $st = Database::pdo()->prepare('SELECT id, email, display_name, phone, role, email_verified_at, password_changed_at FROM users WHERE id = ? AND deleted_at IS NULL');
+                $st = Database::pdo()->prepare('SELECT id, email, display_name, phone, role, email_verified_at, password_changed_at, totp_enabled_at FROM users WHERE id = ? AND deleted_at IS NULL');
                 $st->execute([$id]);
                 $u = $st->fetch() ?: null;
                 // เปลี่ยนรหัสผ่านหลังจาก session นี้เข้าสู่ระบบ → ออกจากระบบ (อุปกรณ์อื่นที่ยังค้างอยู่)
                 if ($u && $u['password_changed_at'] && strtotime($u['password_changed_at']) > (int) ($_SESSION['auth_at'] ?? 0)) {
+                    $u = null;
+                }
+                // เปิด 2FA แล้ว แต่ session นี้ไม่ได้ผ่านการกรอกรหัส 6 หลัก (เช่น อุปกรณ์ที่ค้างไว้ก่อนเปิด) → ออกจากระบบ
+                if ($u && $u['totp_enabled_at'] && empty($_SESSION['mfa'])) {
                     $u = null;
                 }
                 if ($u) {
@@ -72,12 +76,25 @@ final class Auth
         return $u ? (int) $u['id'] : null;
     }
 
-    public static function login(int $userId): void
+    /** $mfa: true = เพิ่งผ่านรหัส 6 หลัก, false = ยังไม่ผ่าน, null = คงค่าเดิมของ session (login ซ้ำในเซสชันเดิม) */
+    public static function login(int $userId, ?bool $mfa = null): void
     {
+        $mfa ??= !empty($_SESSION['mfa']) && (int) ($_SESSION['user_id'] ?? 0) === $userId;
         session_regenerate_id(true);
+        unset($_SESSION['2fa_pending']);
         $_SESSION['user_id'] = $userId;
         $_SESSION['auth_at'] = time();
+        $_SESSION['mfa'] = $mfa;
         self::$loaded = false;
+    }
+
+    /** แอดมินเข้าสู่ระบบ → บันทึกลง admin_audit_log (เรียกหลัง login สำเร็จ) */
+    public static function logAdminLogin(): void
+    {
+        $u = self::user();
+        if ($u && $u['role'] === 'admin') {
+            AdminLog::record((int) $u['id'], 'login.php', 'login', null, empty($_SESSION['mfa']) ? 'รหัสผ่าน' : 'รหัสผ่าน + รหัส 6 หลัก');
+        }
     }
 
     public static function logout(): void
@@ -202,6 +219,24 @@ final class Auth
         if (!$u) {
             flash('info', 'กรุณาเข้าสู่ระบบก่อน');
             redirect(url('login.php') . '?next=' . rawurlencode($_SERVER['REQUEST_URI'] ?? ''));
+        }
+        return $u;
+    }
+
+    /**
+     * ทุกหน้าแอดมิน: ต้องเป็นแอดมิน, เปิด 2FA แล้ว (ถ้าบังคับ) และทุกคำสั่ง POST ถูกบันทึกลง admin_audit_log
+     */
+    public static function requireAdmin(): array
+    {
+        $u = self::requireLogin();
+        if ($u['role'] !== 'admin') not_found();
+        if (!$u['totp_enabled_at'] && TwoFactor::requiredFor($u)) {
+            flash('info', 'บัญชีแอดมินต้องเปิด "ยืนยันตัวตน 2 ขั้น" ก่อนใช้งานหน้าแอดมิน');
+            redirect(url('account/security.php'));
+        }
+        if (is_post()) {
+            verify_csrf();
+            AdminLog::fromRequest((int) $u['id']);
         }
         return $u;
     }

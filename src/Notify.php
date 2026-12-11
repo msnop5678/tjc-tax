@@ -75,6 +75,18 @@ final class Notify
         });
     }
 
+    public static function twoFactorChanged(int $userId, bool $enabled, string $ip): void
+    {
+        self::safely('two-factor-changed', function () use ($userId, $enabled, $ip) {
+            if (!$u = self::user($userId)) return;
+            Mail::queue($u['email'], $u['display_name'], 'two_factor_changed', [
+                'enabled'   => $enabled,
+                'changedAt' => thai_date(date('Y-m-d')) . ' เวลา ' . date('H:i') . ' น.',
+                'ip'        => $ip !== '' ? $ip : '-',
+            ]);
+        });
+    }
+
     public static function payoutPaid(int $payoutId): void
     {
         self::safely('payout-paid', function () use ($payoutId) {

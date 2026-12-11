@@ -2,8 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';
 
-$me = Auth::requireLogin();
-if ($me['role'] !== 'admin') not_found();
+$me = Auth::requireAdmin();
 $pdo = Database::pdo();
 
 if (is_post()) {

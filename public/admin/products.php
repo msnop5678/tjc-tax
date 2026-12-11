@@ -3,8 +3,7 @@ declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';
 
 // แอดมิน: สินค้าทั้งหมดทุกสถานะ — ค้นหา กรอง เรียงลำดับ และจัดการ (ระงับ / ตีกลับ / เปิดขาย) ได้จากแต่ละแถว
-$me = Auth::requireLogin();
-if ($me['role'] !== 'admin') not_found();
+$me = Auth::requireAdmin();
 $pdo = Database::pdo();
 
 $categories = Shop::categories();

@@ -3,8 +3,7 @@ declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';
 
 // แอดมิน: ผู้ใช้ทั้งหมด — ค้นหา / กรองตามฝั่ง แล้วกดดูข้อมูลทั้งหมดของแต่ละคน
-$me = Auth::requireLogin();
-if ($me['role'] !== 'admin') not_found();
+$me = Auth::requireAdmin();
 $pdo = Database::pdo();
 
 $q = str_limit(input('q'), 100);

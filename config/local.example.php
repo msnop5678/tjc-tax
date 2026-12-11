@@ -7,6 +7,7 @@ return [
     // 'debug' => false,            // ระบบจริง: ซ่อนรายละเอียด error แสดงหน้า 500 แทน
     // 'force_https' => true,       // หลังติดตั้ง SSL แล้ว
     // 'analytics' => ['ga_id' => 'G-XXXXXXXXXX'],   // analytics.google.com → Admin → Data streams
+    // 'alerts' => ['email' => 'you@yourdomain.com'],  // รับแจ้งเตือนเมื่อเว็บมี error (ว่าง = แอดมินทุกคน)
 
     'payment' => [
         'provider' => 'omise',

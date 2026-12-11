@@ -2,8 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';
 
-$me = Auth::requireLogin();
-if ($me['role'] !== 'admin') not_found();
+$me = Auth::requireAdmin();
 $cfg = $GLOBALS['config']['payout'];
 $banks = Shop::banks();
 $m = fn(int $s) => number_format($s / 100, 2);
@@ -43,6 +42,7 @@ if (is_post()) {
 // ---------------- ดาวน์โหลดไฟล์ ----------------
 $export = input('export');
 if ($export === 'bank' && $batchId && Payouts::batch($batchId)) {
+    AdminLog::record((int) $me['id'], AdminLog::page(), 'export_bank', (string) $batchId);
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="payout-batch-' . $batchId . '.csv"');
     echo Payouts::bankCsv($batchId);
@@ -50,6 +50,7 @@ if ($export === 'bank' && $batchId && Payouts::batch($batchId)) {
 }
 if (in_array($export, ['pnd3', 'pnd53'], true)) {
     $rep = Payouts::whtReport($month);
+    AdminLog::record((int) $me['id'], AdminLog::page(), 'export_' . $export, $month);
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="' . $export . '-' . $month . '.csv"');
     echo Payouts::whtCsv($rep[$export], $export === 'pnd3' ? 'ภ.ง.ด.3' : 'ภ.ง.ด.53');

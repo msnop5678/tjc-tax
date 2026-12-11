@@ -17,6 +17,7 @@ $accIcons = [
     'seller.php'    => '<path d="M3 10l9-6 9 6M5 10v9M19 10v9M9 10v9M15 10v9M3 21h18"/>',
     'name.php'      => '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
     'password.php'  => '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    'security.php'  => '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4M9.5 10l2 2 3.5-4"/>',
     'email.php'     => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
     'data.php'      => '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M12 9v5M9.5 11.5L12 14l2.5-2.5"/>',
 ];
@@ -37,7 +38,7 @@ if ($accSide === 'customer') {
         $accGroups['ร้านไฟล์'] += ['sales.php' => 'รายการขาย', 'payouts.php' => 'การโอนรายได้', 'seller.php' => 'บัญชีรับเงิน'];
     }
 }
-$accGroups['ตั้งค่าบัญชี'] = ['name.php' => 'ชื่อที่แสดง', 'email.php' => Auth::hasEmail($me['email']) ? 'เปลี่ยนอีเมล' : 'เพิ่มอีเมล', 'password.php' => 'เปลี่ยนรหัสผ่าน', 'data.php' => 'ข้อมูลส่วนตัว / ลบบัญชี'];
+$accGroups['ตั้งค่าบัญชี'] = ['name.php' => 'ชื่อที่แสดง', 'email.php' => Auth::hasEmail($me['email']) ? 'เปลี่ยนอีเมล' : 'เพิ่มอีเมล', 'password.php' => 'เปลี่ยนรหัสผ่าน', 'security.php' => 'ยืนยันตัวตน 2 ขั้น', 'data.php' => 'ข้อมูลส่วนตัว / ลบบัญชี'];
 ?>
 <aside class="acc-side">
   <div class="acc-side-user">

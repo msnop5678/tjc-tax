@@ -20,6 +20,9 @@ $config = [
         // false = สมัครด้วยชื่อผู้ใช้ + รหัสผ่าน ไม่ต้องกรอกอีเมล (สะดวกตอนทดสอบ)
         // true  = สมัครด้วยอีเมล (ใช้รับแจ้งเตือนและกู้รหัสผ่าน) — ควรเปิดก่อนขึ้นระบบจริง
         'register_with_email' => false,
+        // แอดมินต้องเปิดยืนยันตัวตน 2 ขั้น (แอป Authenticator) ก่อนเข้าหน้าแอดมิน
+        // null = อัตโนมัติ: บังคับเมื่อ debug = false (ระบบจริง) / true, false = กำหนดเอง
+        'admin_2fa_required' => getenv('ADMIN_2FA') !== false ? getenv('ADMIN_2FA') === '1' : null,
     ],
     'mail' => [
         // log  = ไม่ส่งจริง บันทึกไว้ดูในหน้าแอดมิน > อีเมล และไฟล์ storage/mail/*.eml (ใช้ตอนพัฒนา)
@@ -105,6 +108,16 @@ $config = [
         //                                        false = ออก "ใบเสร็จรับเงิน" อย่างเดียว
         'vat_registered' => getenv('COMPANY_VAT') === '1',
         'vat_rate'       => 7,
+    ],
+    // แจ้งเตือนเมื่อเว็บมี error (ทำงานเฉพาะ debug = false) — บันทึกที่ storage/logs/errors-YYYY-MM.log เสมอ
+    'alerts' => [
+        // อีเมลผู้รับ (คั่นด้วย ,) ว่าง = ส่งถึงแอดมินทุกคน
+        'email'            => getenv('ALERT_EMAIL') ?: '',
+        // error เดิม (ไฟล์+บรรทัดเดียวกัน) แจ้งซ้ำได้ทุกกี่นาที / รวมทุกเรื่องไม่เกินกี่ฉบับต่อชั่วโมง
+        'repeat_minutes'   => 60,
+        'max_per_hour'     => 10,
+        // health.php: ถือว่ามีปัญหาเมื่ออีเมลค้างคิวนานเกินกี่นาที (cron send-mail ไม่ทำงาน)
+        'mail_stuck_minutes' => 30,
     ],
 ];
 

@@ -21,7 +21,7 @@ public/      ← ตั้งให้เป็น document root ของโด
 src/         โค้ดระบบ
 config/      config.php (ค่าตั้งต้น) + local.php (ค่าจริงและคีย์ลับ ต้องสร้างเอง ห้ามขึ้น Git)
 database/    schema.sql, seed.sql, migrations/, data/
-storage/     ไฟล์สินค้าที่ขาย, อีเมล, ไฟล์สำรอง ← PHP ต้องเขียนได้ และต้องอยู่นอก public
+storage/     ไฟล์สินค้าที่ขาย, อีเมล, ไฟล์สำรอง, log error ← PHP ต้องเขียนได้ และต้องอยู่นอก public
 tools/       สคริปต์สำหรับรันจาก command line
 tests/       ชุดทดสอบ
 ```
@@ -37,7 +37,7 @@ PHP ต้องเขียนโฟลเดอร์ `storage/` และ `pu
 
 ```bash
 mysql -u root -e "CREATE DATABASE acct_market CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
-mysql -u root --default-character-set=utf8mb4 acct_market < database/schema.sql      # โครงสร้างทั้งหมด (รวม migration 002–016 แล้ว)
+mysql -u root --default-character-set=utf8mb4 acct_market < database/schema.sql      # โครงสร้างทั้งหมด (รวม migration 002–017 แล้ว)
 mysql -u root --default-character-set=utf8mb4 acct_market < database/seed.sql        # ข้อมูลตั้งต้น + อัตราภาษีปี 2568
 mysql -u root --default-character-set=utf8mb4 acct_market < database/migrations/010_tax_2569.sql
 mysql -u root --default-character-set=utf8mb4 acct_market < database/migrations/011_tax_2569_more.sql
@@ -72,6 +72,8 @@ migration ส่วนใหญ่ใช้ `IF NOT EXISTS` จึงรัน�
 | `company.*` (`COMPANY_NAME`, `COMPANY_TAX_ID`, `COMPANY_ADDRESS`, `COMPANY_EMAIL`, `COMPANY_VAT`) | หัวใบเสร็จ หัว 50 ทวิ และหน้านโยบาย `vat_registered=true` เมื่อจด VAT แล้ว (ใบเสร็จจะกลายเป็นใบกำกับภาษี) |
 | `payout.*` | อัตราหัก ณ ที่จ่าย (`wht_rate`) และจำนวนวันกันเงินก่อนโอน (`hold_days`) **ต้องให้ผู้ทำบัญชียืนยันอัตรา** |
 | `scanner.*` (`SCANNER_DRIVER`, `CLAMD_HOST`, `CLAMD_PORT`) | สแกนไวรัส ดูข้อ 6 |
+| `alerts.email` (`ALERT_EMAIL`) | อีเมลที่รับแจ้งเตือนเมื่อเว็บมี error (คั่นหลายอีเมลด้วย `,`) ถ้าว่าง ระบบจะส่งถึงแอดมินทุกคน ดูข้อ 7 |
+| `auth.admin_2fa_required` (`ADMIN_2FA`) | บังคับแอดมินใช้ยืนยันตัวตน 2 ขั้น ค่าเริ่มต้นจะเปิดเองเมื่อ `debug = false` **ไม่ควรปิด** |
 | `analytics.ga_id` (`GA_MEASUREMENT_ID`) | Google Analytics (ไม่บังคับ) จะมีแบนเนอร์ขอความยินยอมคุกกี้ขึ้นให้เอง |
 
 ทดสอบอีเมลหลังตั้งค่า: `php tools/test-mail.php you@yourdomain.com`
@@ -116,11 +118,38 @@ sudo systemctl enable --now clamav-freshclam clamav-daemon
 
 หลังติดตั้ง ให้รัน `php tools/scan-files.php` หนึ่งครั้ง เพื่อสแกนไฟล์เก่าที่ค้างสถานะ "ยังไม่สแกน"
 
-## 7. รายการตรวจก่อนเปิดใช้จริง
+## 7. ความปลอดภัยของแอดมิน และการเฝ้าดูระบบ
+
+### ยืนยันตัวตน 2 ขั้น (บังคับสำหรับแอดมิน)
+- เมื่อ `debug = false` แอดมินต้องเปิดยืนยันตัวตน 2 ขั้นก่อน จึงจะเข้าหน้าแอดมินได้ ตั้งค่าที่ **บัญชีของฉัน → ยืนยันตัวตน 2 ขั้น** โดยใช้แอป Google Authenticator หรือ Microsoft Authenticator (ผู้ใช้ทั่วไปเปิดเองได้ แต่ไม่บังคับ)
+- **เวลาบนเซิร์ฟเวอร์ต้องตรง** (เปิด NTP) ถ้าคลาดเกิน 30 วินาที รหัส 6 หลักจะใช้ไม่ได้
+- **ถ้าโทรศัพท์หาย** ให้รัน `php tools/reset-2fa.php <อีเมลแอดมิน>` บนเซิร์ฟเวอร์ แล้วตั้งค่าใหม่ ระบบจะส่งอีเมลแจ้งเจ้าของบัญชีและบันทึกไว้ทุกครั้ง
+
+### บันทึกการกระทำของแอดมิน
+ดูได้ที่ **หลังบ้าน → ระบบ → บันทึกการกระทำแอดมิน** ระบบบันทึกเรื่องต่อไปนี้ พร้อมเวลา, IP และข้อมูลที่แอดมินกรอก (ยกเว้นรหัสผ่าน)
+- ทุกคำสั่งในหน้าแอดมิน (อนุมัติสินค้า, โอนเงิน, คืนเงิน ฯลฯ)
+- การดาวน์โหลดไฟล์โอนเงินและไฟล์ ภ.ง.ด.
+- การเข้าสู่ระบบของแอดมิน
+
+### แจ้งเตือนเมื่อเว็บมีปัญหา
+- **error ในเว็บ** (ผู้ใช้เห็นหน้า "ระบบขัดข้อง" พร้อมรหัสอ้างอิง 8 ตัว): ระบบบันทึกรายละเอียดเต็มลง `storage/logs/errors-YYYY-MM.log` และส่งอีเมลหา `ALERT_EMAIL` error เดิมแจ้งซ้ำไม่เกินชั่วโมงละ 1 ครั้ง และรวมไม่เกิน 10 ฉบับต่อชั่วโมง ถ้าฐานข้อมูลล่ม ระบบจะส่งอีเมลตรงโดยไม่ผ่านคิว สคริปต์ที่ตั้งเวลารันไว้ (ข้อ 5) ถ้าล้มก็แจ้งแบบเดียวกัน
+- **เว็บล่ม / cron หยุด:** สมัคร [UptimeRobot](https://uptimerobot.com) (ใช้ฟรีได้) แล้วสร้าง monitor แบบ HTTP(s) ให้ตรวจ `https://โดเมน/health.php` ทุก 5 นาที โดยตั้งให้แจ้งเตือนทางอีเมลหรือ LINE
+  - ปกติจะตอบ `200 OK`
+  - ถ้ามีปัญหาจะตอบ `503 FAIL: ...` พร้อมรหัสปัญหา:
+    - `db` = ฐานข้อมูลล่ม
+    - `mail_queue` = อีเมลค้างคิวเกิน 30 นาที (cron `send-mail.php` ไม่ทำงาน)
+    - `storage` = เขียนไฟล์ไม่ได้
+    - `disk` = พื้นที่ดิสก์เหลือน้อยกว่า 500 MB
+- ทดสอบว่าอีเมลแจ้งเตือนส่งถึงจริง: ตั้ง `ALERT_EMAIL` แล้วรัน `php tools/test-mail.php <อีเมลนั้น>`
+
+## 8. รายการตรวจก่อนเปิดใช้จริง
 
 - [ ] `debug = false`, `force_https = true`, `register_with_email = true`
 - [ ] ใช้คีย์ Opn จริง และตั้ง webhook แล้ว ทดลองซื้อจริง 1 รายการ (พร้อมเพย์ 20 บาท) แล้วคืนเงิน
 - [ ] ส่งอีเมลจริงได้ (`tools/test-mail.php`) และอีเมลไม่ตกไปอยู่ในสแปม
+- [ ] แอดมินทุกคนเปิดยืนยันตัวตน 2 ขั้นแล้ว (หน้าบันทึกการกระทำแอดมินต้องไม่มีคำเตือนสีแดง)
+- [ ] ตั้ง `ALERT_EMAIL` และ monitor `health.php` ใน UptimeRobot แล้ว
+- [ ] อัปโหลดโค้ดจาก Git (`git clone` / `git pull`) โดยไม่มี `config/local.php` อยู่ใน repository
 - [ ] ใส่ข้อมูลบริษัทครบ (เปิดหน้าใบเสร็จแล้วต้องไม่มีคำเตือนสีแดง) และตั้ง `vat_registered` ให้ตรงกับความจริง
 - [ ] ผู้ทำบัญชียืนยันอัตราหัก ณ ที่จ่ายของผู้ขาย (`payout.wht_rate`) แล้ว
 - [ ] ให้นักกฎหมายตรวจหน้า `privacy.php` และ `terms.php` แล้ว
@@ -129,7 +158,7 @@ sudo systemctl enable --now clamav-freshclam clamav-daemon
 - [ ] ส่ง `https://โดเมน/sitemap.xml` ใน Google Search Console
 - [ ] (ถ้าใช้) ใส่ `GA_MEASUREMENT_ID` แล้วแบนเนอร์คุกกี้ขึ้น
 
-## 8. ชุดทดสอบ
+## 9. ชุดทดสอบ
 
 ต้องเปิด Apache และฐานข้อมูลไว้ และมีข้อมูลตัวอย่าง (`php tools/seed-demo.php`) **ให้รันบนเครื่องพัฒนาเท่านั้น ห้ามรันบนระบบจริง** เพราะชุดทดสอบจะสร้างและลบผู้ใช้ทดสอบเอง
 

@@ -6,6 +6,11 @@ $path = rawurldecode(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
 if (!str_starts_with($path, '/acct_market/')) { http_response_code(404); return true; }
 $rel = substr($path, strlen('/acct_market'));
 if (str_contains($rel, '..')) { http_response_code(400); return true; }
+// เฉพาะชุดทดสอบ (APP_TEST_HOOKS=1): หน้าที่จงใจ throw เพื่อทดสอบหน้า 500 + แจ้งเตือน — Apache ไม่มีเส้นทางนี้
+if (getenv('APP_TEST_HOOKS') === '1' && $rel === '/__test_throw.php') {
+    require dirname(__DIR__) . '/src/bootstrap.php';
+    throw new RuntimeException('ทดสอบแจ้งเตือน error ' . ($_GET['n'] ?? ''));
+}
 $file = $public . $rel;
 if (is_dir($file)) $file = rtrim($file, '/') . '/index.php';
 if (!is_file($file)) { http_response_code(404); echo 'not found'; return true; }

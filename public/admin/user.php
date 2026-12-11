@@ -3,8 +3,7 @@ declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';
 
 // แอดมิน: ข้อมูลทั้งหมดของผู้ใช้ 1 คน (บัญชี, ข้อมูลผู้ให้บริการ, สำนักงาน, บัญชีรับเงิน, สินค้า, การซื้อ, การขาย, คำขอติดต่อ, รีวิว)
-$me = Auth::requireLogin();
-if ($me['role'] !== 'admin') not_found();
+$me = Auth::requireAdmin();
 $pdo = Database::pdo();
 $uid = (int) input('id');
 $st = $pdo->prepare('SELECT * FROM users WHERE id = ?');
@@ -51,6 +50,7 @@ require APP_ROOT . '/src/views/layout_top.php';
       <dt>เข้าสู่ระบบด้วย</dt><dd class="mono"><?= e(Auth::loginName($u['email'])) ?></dd>
       <dt>เบอร์โทร</dt><dd><?= $u['phone'] ? e($u['phone']) : $dash ?></dd>
       <dt>บทบาทในระบบ</dt><dd class="mono"><?= e($u['role']) ?></dd>
+      <dt>ยืนยันตัวตน 2 ขั้น</dt><dd><?= $u['totp_enabled_at'] ? '<span class="badge live">เปิด</span> ตั้งแต่ ' . e(thai_date($u['totp_enabled_at'])) : '<span class="badge">ปิด</span>' ?></dd>
       <dt>ยืนยันอีเมล</dt><dd><?= !Auth::hasEmail($u['email']) ? $dash : ($u['email_verified_at'] ? e(thai_date($u['email_verified_at'])) : '<span class="badge">ยังไม่ยืนยัน</span>') ?></dd>
       <dt>เปลี่ยนรหัสผ่านล่าสุด</dt><dd><?= $u['password_changed_at'] ? e(thai_date($u['password_changed_at'])) : $dash ?></dd>
     </dl>

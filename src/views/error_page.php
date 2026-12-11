@@ -19,6 +19,7 @@ try {
       <p class="muted">ลิงก์อาจไม่ถูกต้อง หรือหน้านี้ถูกย้ายหรือลบไปแล้ว</p>
     <?php else: ?>
       <p class="muted">ขออภัย เกิดข้อผิดพลาดที่ฝั่งเรา ทีมงานได้รับแจ้งแล้ว กรุณาลองใหม่อีกครั้งในอีกสักครู่</p>
+      <?php if (!empty($GLOBALS['error_ref'])): ?><p class="muted small">รหัสอ้างอิง: <code><?= e($GLOBALS['error_ref']) ?></code> (แจ้งรหัสนี้เมื่อติดต่อเรา)</p><?php endif; ?>
     <?php endif; ?>
     <p>
       <a class="btn btn-primary" href="<?= e(url('')) ?>">กลับหน้าแรก</a>

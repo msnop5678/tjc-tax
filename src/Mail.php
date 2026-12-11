@@ -85,6 +85,14 @@ final class Mail
         }
     }
 
+    /** ส่งทันทีโดยไม่ผ่านคิวในฐานข้อมูล (ใช้แจ้ง error ตอนฐานข้อมูลล่ม) — throw ถ้าส่งไม่ได้ */
+    public static function sendDirect(string $toEmail, string $toName, string $template, array $vars = []): void
+    {
+        [$subject, $html, $text] = self::render($template, $vars + ['toName' => $toName]);
+        self::transport(['id' => (int) (microtime(true) * 1000) % 1000000, 'template' => $template, 'to_email' => $toEmail, 'to_name' => $toName,
+                         'subject' => $subject, 'html' => $html, 'text_body' => $text]);
+    }
+
     /** ส่งอีเมลที่ค้างในคิว (เรียกจาก cron / Task Scheduler) */
     public static function processQueue(int $limit = 50): array
     {

@@ -12,6 +12,9 @@ require_once APP_ROOT . '/src/Database.php';
 require_once APP_ROOT . '/src/TaxRules.php';
 require_once APP_ROOT . '/src/helpers.php';
 require_once APP_ROOT . '/src/Auth.php';
+require_once APP_ROOT . '/src/TwoFactor.php';
+require_once APP_ROOT . '/src/AdminLog.php';
+require_once APP_ROOT . '/src/ErrorAlert.php';
 require_once APP_ROOT . '/src/Accountants.php';
 require_once APP_ROOT . '/src/Providers.php';
 require_once APP_ROOT . '/src/Uploads.php';
@@ -51,14 +54,24 @@ if (PHP_SAPI !== 'cli') {
         set_exception_handler(function (Throwable $ex): void {
             error_log('[uncaught] ' . $ex);
             while (ob_get_level()) ob_end_clean();
+            $GLOBALS['error_ref'] = ErrorAlert::report($ex);   // log + อีเมลแจ้งแอดมิน
             if (!headers_sent()) error_page(500);
             echo '<p>ระบบขัดข้องชั่วคราว กรุณาลองใหม่อีกครั้ง</p>';
         });
+        // error ร้ายแรงที่ไม่ผ่าน exception handler (หน่วยความจำหมด, หมดเวลา)
+        register_shutdown_function(fn() => ErrorAlert::fatalFromShutdown());
     }
     unset($cfg, $isHttps);
+} elseif (!$GLOBALS['config']['debug']) {
+    // สคริปต์ที่ตั้งเวลารัน (send-mail, backup, scan-files) ล้ม → แจ้งแอดมินเหมือนหน้าเว็บ
+    set_exception_handler(function (Throwable $ex): void {
+        fwrite(STDERR, '[error] ' . $ex->getMessage() . ' @ ' . $ex->getFile() . ':' . $ex->getLine() . "\n");
+        ErrorAlert::report($ex);
+        exit(1);
+    });
 }
 
-if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
+if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE && !defined('NO_SESSION')) {
     session_name('acct_sid');
     session_set_cookie_params([
         'lifetime' => 0,
