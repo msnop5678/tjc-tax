@@ -148,7 +148,7 @@ require APP_ROOT . '/src/views/layout_top.php';
     </div>
 
     <script src="<?= e($GLOBALS['config']['payment']['omise']['js_url']) ?>"></script>
-    <script>
+    <script<?= nonce_attr() ?>>
     (function () {
       var btn = document.getElementById('card-btn'), form = document.getElementById('card-form');
       if (window.OmiseCard) {
@@ -205,7 +205,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 
   <?php if ($order['status'] === 'pending'): ?>
     <form method="post" class="center"><?= csrf_field() ?><input type="hidden" name="action" value="cancel">
-      <button class="linklike" onclick="return confirm('ยกเลิกคำสั่งซื้อนี้?')">ยกเลิกคำสั่งซื้อ</button></form>
+      <button class="linklike" data-confirm="ยกเลิกคำสั่งซื้อนี้?">ยกเลิกคำสั่งซื้อ</button></form>
   <?php endif; ?>
 </div>
 <?php require APP_ROOT . '/src/views/layout_bottom.php'; ?>

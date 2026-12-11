@@ -1,5 +1,5 @@
 <?php /** วางต่อท้าย </aside> ของเมนูด้านซ้าย: คืนตำแหน่งเลื่อนเมนูทันทีก่อนแสดงผล (ถ้ารอ site.js ที่ defer จะเห็นเมนูกระตุก) */ ?>
-<script>
+<script<?= nonce_attr() ?>>
 (function () {
   var nav = document.currentScript.previousElementSibling.querySelector('.account-nav');
   if (!nav) return;

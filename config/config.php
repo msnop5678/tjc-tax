@@ -11,6 +11,8 @@ $config = [
     'debug' => getenv('APP_DEBUG') !== false ? getenv('APP_DEBUG') === '1' : true,
     // true = บังคับ https:// (เปิดเมื่อติดตั้ง SSL บนเซิร์ฟเวอร์จริงแล้ว) + ส่ง HSTS
     'force_https' => getenv('FORCE_HTTPS') === '1',
+    // Content-Security-Policy: enforce (บังคับ) / report (แค่แจ้งใน console เบราว์เซอร์) / off
+    'csp' => getenv('CSP_MODE') ?: 'enforce',
     // Google Analytics 4: ใส่ Measurement ID (G-XXXXXXXXXX) เพื่อเปิดใช้ — ว่าง = ไม่มี GA และไม่มีแบนเนอร์คุกกี้
     // GA จะโหลดเฉพาะหลังผู้ใช้กด "ยอมรับ" ในแบนเนอร์เท่านั้น (PDPA)
     'analytics' => [

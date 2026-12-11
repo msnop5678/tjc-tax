@@ -81,6 +81,62 @@ function verify_csrf(): void
     }
 }
 
+/**
+ * เข้าผ่าน https หรือไม่ — รวมกรณีอยู่หลัง proxy / Cloudflare / load balancer ที่ส่ง X-Forwarded-Proto หรือ CF-Visitor มา
+ * (header เหล่านี้ปลอมได้ จึงใช้แค่กับเรื่องที่ปลอมแล้วไม่ได้ประโยชน์: ตั้งคุกกี้ Secure, HSTS, redirect)
+ */
+function is_https(): bool
+{
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') return true;
+    if (strtolower(trim(explode(',', (string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))[0])) === 'https') return true;
+    return str_contains((string) ($_SERVER['HTTP_CF_VISITOR'] ?? ''), '"https"');
+}
+
+/** nonce ของ Content-Security-Policy (1 ค่าต่อ 1 request) — ใส่ใน <script> ที่เขียนในหน้า */
+function csp_nonce(): string
+{
+    static $n = null;
+    return $n ??= rtrim(strtr(base64_encode(random_bytes(18)), '+/', '-_'), '=');
+}
+
+function nonce_attr(): string
+{
+    return ' nonce="' . csp_nonce() . '"';
+}
+
+/**
+ * Content-Security-Policy: สคริปต์ต้องมาจากเว็บเรา / มี nonce / มาจากผู้ให้บริการที่อนุญาตเท่านั้น
+ * → ถ้ามีช่องโหว่ XSS สคริปต์ที่ผู้ไม่หวังดีฝังเข้ามาจะไม่ทำงาน
+ * style ยังอนุญาต inline (หน้าเว็บใช้ style="" หลายจุด และความเสี่ยงต่ำกว่าสคริปต์มาก)
+ */
+function csp_header(array $cfg): string
+{
+    $origin = function (?string $url): string {
+        $p = parse_url((string) $url);
+        return isset($p['scheme'], $p['host']) ? $p['scheme'] . '://' . $p['host'] . (isset($p['port']) ? ':' . $p['port'] : '') : '';
+    };
+    $opnJs = $origin($cfg['payment']['omise']['js_url'] ?? '');   // หน้าต่างกรอกบัตร (OmiseCard) เป็น iframe จาก cdn.omise.co
+    $ga = ($cfg['analytics']['ga_id'] ?? '') !== '';
+    $src = [
+        'default-src'     => ["'self'"],
+        'script-src'      => ["'self'", "'nonce-" . csp_nonce() . "'", $opnJs, $ga ? 'https://www.googletagmanager.com' : ''],
+        'style-src'       => ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+        'font-src'        => ["'self'", 'https://fonts.gstatic.com', 'data:'],
+        'img-src'         => ["'self'", 'data:', 'https:'],    // QR พร้อมเพย์จาก Opn, รูปของ GA
+        'connect-src'     => ["'self'", $ga ? 'https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com' : ''],
+        'frame-src'       => [$opnJs ?: "'none'"],
+        'frame-ancestors' => ["'self'"],
+        'object-src'      => ["'none'"],
+        'base-uri'        => ["'self'"],
+        // ไม่จำกัด form-action: หลังจ่ายด้วยบัตรต้อง redirect ไปหน้า 3-D Secure ของธนาคาร (หลายโดเมน)
+    ];
+    $out = [];
+    foreach ($src as $k => $v) $out[] = $k . ' ' . implode(' ', array_filter($v));
+    if (!empty($cfg['force_https'])) $out[] = 'upgrade-insecure-requests';
+    $out[] = 'report-uri ' . rtrim((string) $cfg['base_url'], '/') . '/csp-report.php';   // ดูได้ที่ storage/logs/csp-YYYY-MM.log
+    return implode('; ', $out);
+}
+
 function is_post(): bool
 {
     return ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';

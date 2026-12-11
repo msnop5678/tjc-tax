@@ -222,7 +222,7 @@ require APP_ROOT . '/src/views/layout_top.php';
           <td><?php if ($r['pv_id']): ?><strong><?= e($r['pv_title'] . $r['pv_first'] . ' ' . $r['pv_last']) ?></strong><div class="small mono"><?= e($r['pv_id']) ?></div><span class="work-badge work-<?= e($r['pv_work']) ?>"><?= e(Providers::workLabel($r['pv_work'])) ?></span><?php else: ?><span class="muted small">ยังไม่กรอก</span><?php endif; ?></td>
           <td><?= e($r['province']) ?></td><td class="small mono"><?= e($r['license_cpa'] ?: '-') ?> / <?= e($r['license_ta'] ?: '-') ?></td>
           <td><form method="post"><?= csrf_field() ?><input type="hidden" name="tab" value="accountants"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><input type="hidden" name="action" value="plan">
-            <select name="plan" class="adm-select" onchange="this.form.submit()"><?php foreach (['free', 'pro', 'premium'] as $pl): ?><option <?= $pl === $r['plan'] ? 'selected' : '' ?>><?= $pl ?></option><?php endforeach; ?></select></form></td>
+            <select name="plan" class="adm-select" data-autosubmit><?php foreach (['free', 'pro', 'premium'] as $pl): ?><option <?= $pl === $r['plan'] ? 'selected' : '' ?>><?= $pl ?></option><?php endforeach; ?></select></form></td>
           <td><form method="post"><?= csrf_field() ?><input type="hidden" name="tab" value="accountants"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
             <button class="btn btn-sm <?= $r['is_verified'] ? 'btn-verified' : 'btn-outline' ?>" name="action" value="verify_accountant"><?= $r['is_verified'] ? '✓ ยืนยันแล้ว' : 'ยืนยันตัวตน' ?></button></form></td></tr>
       <?php endforeach; ?></tbody></table></div>
@@ -283,7 +283,7 @@ require APP_ROOT . '/src/views/layout_top.php';
       <div class="alert alert-error"><strong>มีรายการที่ต้องคืนเงิน <?= count($dups) ?> รายการ</strong> (ลูกค้าจ่ายซ้ำ หรือจ่ายหลังยกเลิกคำสั่งซื้อ) — คืนเงินได้ที่ Opn Dashboard → Charges
         <?php foreach ($dups as $d): ?><br><?= e($d['order_no']) ?> · <?= e(Shop::baht($d['amount_satang'])) ?> · <span class="mono"><?= e($d['charge_id']) ?></span>
           <form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="tab" value="orders"><input type="hidden" name="id" value="<?= (int) $d['id'] ?>">
-            <button class="linklike" name="action" value="attempt_refunded" onclick="return confirm('คืนเงินรายการนี้ใน Opn Dashboard แล้ว?')">คืนเงินแล้ว</button></form><?php endforeach; ?></div>
+            <button class="linklike" name="action" value="attempt_refunded" data-confirm="คืนเงินรายการนี้ใน Opn Dashboard แล้ว?">คืนเงินแล้ว</button></form><?php endforeach; ?></div>
     <?php endif; ?>
     <?php if (!$rows): ?><div class="adm-empty"><p>ยังไม่มีคำสั่งซื้อ</p></div><?php else: ?>
     <div class="adm-table table-wrap"><table class="data">
@@ -294,7 +294,7 @@ require APP_ROOT . '/src/views/layout_top.php';
             <?php if ($r['status'] === 'paid' && (int) $r['total_satang'] > 0): ?>
               <?php if ((int) $r['in_payout']): ?><div class="muted small">โอนให้ผู้ขายแล้ว</div>
               <?php else: ?><form method="post"><?= csrf_field() ?><input type="hidden" name="tab" value="orders"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
-                <button class="linklike small" name="action" value="order_refund" onclick="return confirm('คืนเงินลูกค้าใน Opn Dashboard แล้ว? ระบบจะยกเลิกสิทธิ์ดาวน์โหลดของคำสั่งซื้อนี้')">บันทึกคืนเงิน</button></form><?php endif; ?>
+                <button class="linklike small" name="action" value="order_refund" data-confirm="คืนเงินลูกค้าใน Opn Dashboard แล้ว? ระบบจะยกเลิกสิทธิ์ดาวน์โหลดของคำสั่งซื้อนี้">บันทึกคืนเงิน</button></form><?php endif; ?>
             <?php endif; ?></td>
           <td class="small"><?= $r['paid_by'] ? e($r['paid_by']) : '' ?><?php if ($r['attempts']): ?><div class="muted mono prewrap"><?= e($r['attempts']) ?></div><?php endif; ?></td>
           <td class="small"><?= e(thai_date($r['created_at'])) ?></td>

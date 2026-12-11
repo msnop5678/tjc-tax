@@ -159,6 +159,43 @@ try {
     $pdo->exec("INSERT INTO email_outbox (to_email, to_name, template, subject, html, text_body, send_after) VALUES ('stuck$stamp@example.com', 'x', 'welcome', 'x', 'x', 'x', NOW() - INTERVAL 2 HOUR)");
     $h = (new Client())->get('health.php');
     check('อีเมลค้างคิว (cron ไม่ทำงาน) → 503 FAIL: mail_queue', $h->status === 503 && str_contains($h->body, 'mail_queue'), $h->status . ' ' . $h->body);
+
+    echo "คุกกี้หลัง proxy / Content-Security-Policy\n";
+    $raw = function (string $path, array $headers = []): array {
+        $ch = curl_init(BASE . $path);
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true, CURLOPT_HTTPHEADER => $headers]);
+        $r = (string) curl_exec($ch);
+        $hs = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
+        return [substr($r, 0, $hs), substr($r, $hs)];
+    };
+    [$h] = $raw('login.php', ['X-Forwarded-Proto: https']);
+    check('หลัง proxy/Cloudflare (X-Forwarded-Proto: https) → คุกกี้ session เป็น Secure', (bool) preg_match('/^Set-Cookie: acct_sid=[^\r\n]*;\s*secure/mi', $h));
+    [$h] = $raw('login.php', ['CF-Visitor: {"scheme":"https"}']);
+    check('Cloudflare (CF-Visitor) → คุกกี้ Secure', (bool) preg_match('/^Set-Cookie: acct_sid=[^\r\n]*;\s*secure/mi', $h));
+    [$h] = $raw('login.php');
+    check('http ธรรมดา → ไม่ตั้ง Secure (ไม่งั้นล็อกอินไม่ได้)', (bool) preg_match('/^Set-Cookie: acct_sid=/mi', $h) && !preg_match('/^Set-Cookie: acct_sid=[^\r\n]*secure/mi', $h));
+    [$h, $b] = $raw('tax-calculator.php');
+    preg_match('/^Content-Security-Policy: ([^\r\n]+)/mi', $h, $cm);
+    $csp = $cm[1] ?? '';
+    preg_match("/'nonce-([\\w-]+)'/", $csp, $nm);
+    check('ส่ง CSP: สคริปต์เฉพาะเว็บเรา + nonce, ไม่มี unsafe-inline/eval ใน script-src', $csp !== '' && preg_match("/script-src [^;]*'self'/", $csp) && !preg_match("/script-src [^;]*unsafe-/", $csp) && str_contains($csp, "object-src 'none'"), $csp);
+    check('<script> ในหน้ามี nonce ตรงกับ header', isset($nm[1]) && str_contains($b, '<script nonce="' . $nm[1] . '">window.TAX_RULES'));
+    [, $b2] = $raw('tax-calculator.php');
+    check('nonce เปลี่ยนทุก request', isset($nm[1]) && !str_contains($b2, $nm[1]));
+    check('อนุญาตหน้าต่างชำระด้วยบัตรของ Opn (script + frame)', str_contains($csp, 'script-src') && preg_match('#script-src [^;]*https://cdn\.omise\.co#', $csp) && preg_match('#frame-src https://cdn\.omise\.co#', $csp));
+    check('มี report-uri ไปที่ csp-report.php', str_contains($csp, 'report-uri /acct_market/csp-report.php'));
+    $ch = curl_init(BASE . 'csp-report.php');
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true, CURLOPT_HTTPHEADER => ['Content-Type: application/csp-report'],
+        CURLOPT_POSTFIELDS => json_encode(['csp-report' => ['document-uri' => "http://x/t$stamp", 'violated-directive' => 'script-src-elem', 'blocked-uri' => 'inline']])]);
+    curl_exec($ch);
+    check('รับรายงาน CSP → 204 + บันทึกลง log', curl_getinfo($ch, CURLINFO_RESPONSE_CODE) === 204 && str_contains((string) @file_get_contents("$logDir/csp-" . date('Y-m') . '.log'), "t$stamp"));
+    // ทุกหน้า/มุมมอง: ห้ามมี onclick= ฯลฯ หรือ <script> ที่ไม่มี nonce (CSP จะบล็อก → ปุ่มใช้ไม่ได้)
+    $bad = [];
+    foreach (array_merge(glob(APP_ROOT . '/public/{,account/,admin/}*.php', GLOB_BRACE), glob(APP_ROOT . '/src/views/*.php')) as $f) {
+        $src = (string) file_get_contents($f);
+        if (preg_match('/\son(click|change|submit|input|load|error|key\w+|mouse\w+|focus|blur)\s*=/i', $src) || preg_match('/<script(?![^>]*(\ssrc=|nonce_attr|nonce=))[^>]*>/i', $src)) $bad[] = basename($f);
+    }
+    check('ไม่มี inline event handler / <script> ไม่มี nonce ในหน้าเว็บ', !$bad, implode(', ', $bad));
 } finally {
     proc_terminate($proc);
     proc_close($proc);

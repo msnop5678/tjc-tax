@@ -25,7 +25,7 @@ $incomeRows = [
     5 => 'การจ่ายเงินได้ที่ต้องหักภาษี ณ ที่จ่าย ตามคำสั่งกรมสรรพากรที่ออกตามมาตรา 3 เตรส เช่น รางวัล ส่วนลดหรือประโยชน์ใดๆ เนื่องจากการส่งเสริมการขาย ค่าจ้างทำของ ค่าโฆษณา ค่าเช่า ค่าขนส่ง ค่าบริการ ฯลฯ',
     6 => 'อื่นๆ (ระบุ)',
 ];
-header('Content-Security-Policy: default-src \'none\'; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'');
+header('Content-Security-Policy: default-src \'none\'; style-src \'unsafe-inline\'; script-src \'nonce-' . csp_nonce() . '\'');
 ?>
 <!doctype html>
 <html lang="th">
@@ -36,7 +36,7 @@ header('Content-Security-Policy: default-src \'none\'; style-src \'unsafe-inline
 <?php require APP_ROOT . '/src/views/print_doc_style.php'; ?>
 </head>
 <body>
-<div class="toolbar"><button onclick="window.print()">พิมพ์ / บันทึกเป็น PDF</button></div>
+<div class="toolbar"><button type="button" data-print>พิมพ์ / บันทึกเป็น PDF</button></div>
 <div class="sheet">
   <?php if (!Payouts::companyConfigured()): ?>
     <div class="warn">ยังไม่ได้ตั้งค่าข้อมูลบริษัทผู้หักภาษี (config/local.php → company) เอกสารนี้ยังใช้จริงไม่ได้</div>

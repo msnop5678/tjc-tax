@@ -72,6 +72,7 @@ migration ส่วนใหญ่ใช้ `IF NOT EXISTS` จึงรัน�
 | `company.*` (`COMPANY_NAME`, `COMPANY_TAX_ID`, `COMPANY_ADDRESS`, `COMPANY_EMAIL`, `COMPANY_VAT`) | หัวใบเสร็จ หัว 50 ทวิ และหน้านโยบาย `vat_registered=true` เมื่อจด VAT แล้ว (ใบเสร็จจะกลายเป็นใบกำกับภาษี) |
 | `payout.*` | อัตราหัก ณ ที่จ่าย (`wht_rate`) และจำนวนวันกันเงินก่อนโอน (`hold_days`) **ต้องให้ผู้ทำบัญชียืนยันอัตรา** |
 | `scanner.*` (`SCANNER_DRIVER`, `CLAMD_HOST`, `CLAMD_PORT`) | สแกนไวรัส ดูข้อ 6 |
+| `csp` (`CSP_MODE`) | Content-Security-Policy: `enforce` (ค่าเริ่มต้น) / `report` / `off` ถ้าเพิ่มบริการภายนอกที่โหลดสคริปต์หรือ iframe (เช่น แชต, แผนที่) ต้องเพิ่มโดเมนนั้นใน `csp_header()` ใน `src/helpers.php` ไม่อย่างนั้นเบราว์เซอร์จะบล็อก ดูสิ่งที่ถูกบล็อกได้ที่ `storage/logs/csp-YYYY-MM.log` |
 | `alerts.email` (`ALERT_EMAIL`) | อีเมลที่รับแจ้งเตือนเมื่อเว็บมี error (คั่นหลายอีเมลด้วย `,`) ถ้าว่าง ระบบจะส่งถึงแอดมินทุกคน ดูข้อ 7 |
 | `auth.admin_2fa_required` (`ADMIN_2FA`) | บังคับแอดมินใช้ยืนยันตัวตน 2 ขั้น ค่าเริ่มต้นจะเปิดเองเมื่อ `debug = false` **ไม่ควรปิด** |
 | `analytics.ga_id` (`GA_MEASUREMENT_ID`) | Google Analytics (ไม่บังคับ) จะมีแบนเนอร์ขอความยินยอมคุกกี้ขึ้นให้เอง |
@@ -145,7 +146,8 @@ sudo systemctl enable --now clamav-freshclam clamav-daemon
 ## 8. รายการตรวจก่อนเปิดใช้จริง
 
 - [ ] `debug = false`, `force_https = true`, `register_with_email = true`
-- [ ] ใช้คีย์ Opn จริง และตั้ง webhook แล้ว ทดลองซื้อจริง 1 รายการ (พร้อมเพย์ 20 บาท) แล้วคืนเงิน
+- [ ] ใช้คีย์ Opn จริง และตั้ง webhook แล้ว ทดลองซื้อจริง 1 รายการ (พร้อมเพย์ 20 บาท) แล้วคืนเงิน และทดลองจ่ายด้วยบัตรให้หน้าต่างกรอกบัตรเปิดได้ (ตรวจว่า `storage/logs/csp-*.log` ไม่มีรายการใหม่)
+- [ ] ถ้าใช้ Cloudflare: ตั้ง SSL/TLS เป็น **Full (strict)** (ระบบอ่าน `X-Forwarded-Proto` / `CF-Visitor` เพื่อตั้งคุกกี้ Secure ให้เอง)
 - [ ] ส่งอีเมลจริงได้ (`tools/test-mail.php`) และอีเมลไม่ตกไปอยู่ในสแปม
 - [ ] แอดมินทุกคนเปิดยืนยันตัวตน 2 ขั้นแล้ว (หน้าบันทึกการกระทำแอดมินต้องไม่มีคำเตือนสีแดง)
 - [ ] ตั้ง `ALERT_EMAIL` และ monitor `health.php` ใน UptimeRobot แล้ว

@@ -53,7 +53,7 @@ require APP_ROOT . '/src/views/layout_top.php';
           <?= csrf_field() ?>
           <input type="hidden" name="lead_id" value="<?= (int) $l['id'] ?>">
           <input type="hidden" name="filter" value="<?= e((string) $filter) ?>">
-          <select name="status" onchange="this.form.submit()" aria-label="สถานะ">
+          <select name="status" data-autosubmit aria-label="สถานะ">
             <?php foreach ($statusLabels as $k => $label): ?><option value="<?= e($k) ?>" <?= $k === $l['status'] ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
           </select>
           <noscript><button class="btn btn-ghost">บันทึก</button></noscript>

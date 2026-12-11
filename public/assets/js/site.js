@@ -10,6 +10,34 @@ document.addEventListener('click', function (ev) {
   btn.setAttribute('aria-label', show ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน');
 });
 
+// แทน onclick/onchange ในหน้า (Content-Security-Policy ไม่อนุญาตสคริปต์ที่เขียนใน attribute)
+//   data-confirm="ข้อความ"   ถามยืนยันก่อนกดปุ่ม/ลิงก์
+//   data-autosubmit          เปลี่ยนค่าแล้วส่งฟอร์มทันที
+//   data-print               ปุ่มพิมพ์หน้า
+//   data-toggle="id"         checkbox ซ่อน/แสดงกล่อง id
+//   data-gallery="id"        ปุ่มรูปย่อ → เปลี่ยนรูปใหญ่ (ใช้ data-src)
+//   form[data-nosubmit]      ฟอร์มที่คำนวณในหน้า ไม่ส่งไปเซิร์ฟเวอร์
+document.addEventListener('click', function (ev) {
+  var t = ev.target.closest ? ev.target : null;
+  if (!t) return;
+  var c = t.closest('[data-confirm]');
+  if (c && !window.confirm(c.dataset.confirm)) { ev.preventDefault(); ev.stopImmediatePropagation(); return; }
+  if (t.closest('[data-print]')) { ev.preventDefault(); window.print(); return; }
+  var g = t.closest('[data-gallery]');
+  if (g) { var img = document.getElementById(g.dataset.gallery); if (img) img.src = g.dataset.src; }
+}, true);
+document.addEventListener('change', function (ev) {
+  var el = ev.target;
+  if (el.matches && el.matches('[data-autosubmit]') && el.form) el.form.submit();
+  if (el.matches && el.matches('[data-toggle]')) {
+    var box = document.getElementById(el.dataset.toggle);
+    if (box) box.hidden = !el.checked;
+  }
+});
+document.addEventListener('submit', function (ev) {
+  if (ev.target.matches && ev.target.matches('form[data-nosubmit]')) ev.preventDefault();
+});
+
 // เมนูด้านซ้าย: จำ/คืนตำแหน่งเลื่อนอยู่ใน src/views/side_nav_scroll.php (ต้องทำทันทีก่อนแสดงผล จึงไม่อยู่ในไฟล์นี้)
 
 // ช่องเลือกธนาคารพร้อมไอคอน: แปลง <select class="bank-select"> เป็นรายการแบบมีไอคอน

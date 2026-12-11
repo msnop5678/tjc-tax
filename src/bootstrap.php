@@ -32,8 +32,7 @@ require_once APP_ROOT . '/src/Payouts.php';
 
 if (PHP_SAPI !== 'cli') {
     $cfg = $GLOBALS['config'];
-    $isHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'
-        || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';   // อยู่หลัง proxy / Cloudflare
+    $isHttps = is_https();   // รวมกรณีอยู่หลัง proxy / Cloudflare
 
     // บังคับ HTTPS (ยกเว้น webhook ที่ผู้ให้บริการยิงมา — ไม่ตาม redirect)
     if ($cfg['force_https'] && !$isHttps && !str_contains($_SERVER['SCRIPT_NAME'] ?? '', '/webhooks/')) {
@@ -47,6 +46,9 @@ if (PHP_SAPI !== 'cli') {
     header('Referrer-Policy: strict-origin-when-cross-origin');
     header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
     if ($isHttps && $cfg['force_https']) header('Strict-Transport-Security: max-age=31536000');
+    // enforce = บังคับ / report = แค่แจ้งใน console ของเบราว์เซอร์ (ใช้ไล่หาจุดที่ติด) / off = ปิด
+    if ($cfg['csp'] === 'enforce') header('Content-Security-Policy: ' . csp_header($cfg));
+    elseif ($cfg['csp'] === 'report') header('Content-Security-Policy-Report-Only: ' . csp_header($cfg));
 
     // ระบบจริง: ซ่อนรายละเอียด error แล้วแสดงหน้า 500 สุภาพ (รายละเอียดไปอยู่ใน error log)
     if (!$cfg['debug']) {
@@ -78,7 +80,7 @@ if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE && !defined('NO_
         'path'     => $GLOBALS['config']['base_url'] . '/',
         'httponly' => true,
         'samesite' => 'Lax',
-        'secure'   => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+        'secure'   => is_https(),   // หลัง Cloudflare/proxy ด้วย (เดิมดูแค่ $_SERVER['HTTPS'] → คุกกี้ไม่ Secure)
     ]);
     session_start();
 }

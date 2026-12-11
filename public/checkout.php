@@ -57,7 +57,7 @@ require APP_ROOT . '/src/views/layout_top.php';
   <form method="post" class="card" novalidate>
     <?= csrf_field() ?>
     <?php if ($total > 0): ?>
-      <label class="check"><input type="checkbox" name="want_invoice" value="1" <?= $inv['want'] ? 'checked' : '' ?> onchange="document.getElementById('inv').hidden=!this.checked">
+      <label class="check"><input type="checkbox" name="want_invoice" value="1" <?= $inv['want'] ? 'checked' : '' ?> data-toggle="inv">
         <span>ต้องการใบเสร็จ/ใบกำกับภาษีในนามกิจการ</span></label>
       <div id="inv" <?= $inv['want'] ? '' : 'hidden' ?>>
         <label class="field"><span>ชื่อบุคคล / ชื่อกิจการ</span><input type="text" name="invoice_name" value="<?= e($inv['name']) ?>" maxlength="200"><?= $err('invoice_name') ?></label>

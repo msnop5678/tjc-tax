@@ -74,7 +74,7 @@ require APP_ROOT . '/src/views/layout_top.php';
         <?php if (count($images) > 1): ?>
           <div class="thumbs">
             <?php foreach ($images as $img): ?>
-              <button type="button" onclick="document.getElementById('gallery-main').src=this.dataset.src" data-src="<?= e(url($img['url'])) ?>"><img src="<?= e(url($img['url'])) ?>" alt="" loading="lazy"></button>
+              <button type="button" data-gallery="gallery-main" data-src="<?= e(url($img['url'])) ?>"><img src="<?= e(url($img['url'])) ?>" alt="" loading="lazy"></button>
             <?php endforeach; ?>
           </div>
         <?php endif; ?>

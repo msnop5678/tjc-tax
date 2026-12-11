@@ -94,7 +94,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 <?php else: ?>
 
 <div class="container calc-layout tc">
-  <form id="tax-form" class="calc-form" autocomplete="off" onsubmit="return false">
+  <form id="tax-form" class="calc-form" autocomplete="off" data-nosubmit>
 
     <fieldset class="card rv" style="--i:1">
       <legend><span class="step-no">1</span>รายได้ทั้งปี</legend>
@@ -240,7 +240,7 @@ require APP_ROOT . '/src/views/layout_top.php';
   </aside>
 </div>
 
-<script>window.TAX_RULES = <?= json_for_script($rules) ?>;</script>
+<script<?= nonce_attr() ?>>window.TAX_RULES = <?= json_for_script($rules) ?>;</script>
 <script src="<?= e(asset('js/tax-engine.js')) ?>"></script>
 <script src="<?= e(asset('js/tax-ui.js')) ?>"></script>
 <?php endif; ?>

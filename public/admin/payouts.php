@@ -107,7 +107,7 @@ require APP_ROOT . '/src/views/layout_top.php';
     <?php if ($ready): ?>
       <form method="post" class="adm-info adm-batch-form"><?= csrf_field() ?>
         <label class="field"><span>หมายเหตุรอบนี้ (ไม่บังคับ)</span><input type="text" name="note" maxlength="500"></label>
-        <button class="btn btn-primary" name="action" value="create_batch" onclick="return confirm('สร้างรอบโอนสำหรับผู้ขาย <?= count($ready) ?> ราย ยอดรวม ฿<?= $m($sum($ready, 'net')) ?> ?')">สร้างรอบโอน (<?= count($ready) ?> ราย)</button>
+        <button class="btn btn-primary" name="action" value="create_batch" data-confirm="สร้างรอบโอนสำหรับผู้ขาย <?= count($ready) ?> ราย ยอดรวม ฿<?= $m($sum($ready, 'net')) ?> ?">สร้างรอบโอน (<?= count($ready) ?> ราย)</button>
         <span class="muted small">ผู้ขายที่ยังมีปัญหาจะยกไปรอบหน้า ยืนยันบัญชีผู้ขายได้ที่ <a href="<?= e(url('admin/?tab=sellers')) ?>">แท็บผู้ขาย</a></span>
       </form>
     <?php endif; ?>
@@ -165,7 +165,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 
 <?php else: $rep = Payouts::whtReport($month); [$y, $mo] = array_map('intval', explode('-', $month)); ?>
   <form class="adm-info" method="get"><input type="hidden" name="view" value="wht">
-    <label class="field"><span>เดือนที่จ่ายเงิน</span><input type="month" name="month" value="<?= e($month) ?>" onchange="this.form.submit()"></label>
+    <label class="field"><span>เดือนที่จ่ายเงิน</span><input type="month" name="month" value="<?= e($month) ?>" data-autosubmit></label>
     <p class="muted small">ยื่นแบบและนำส่งภาษีภายในวันที่ 7 ของเดือนถัดไป (ยื่นทางอินเทอร์เน็ตได้ถึงวันที่ 15) — ภ.ง.ด.3 สำหรับผู้ขายบุคคลธรรมดา, ภ.ง.ด.53 สำหรับนิติบุคคล</p>
   </form>
   <?php foreach (['pnd3' => 'ภ.ง.ด.3 (บุคคลธรรมดา)', 'pnd53' => 'ภ.ง.ด.53 (นิติบุคคล)'] as $k => $label): $rs = $rep[$k]; ?>

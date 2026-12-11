@@ -1,5 +1,6 @@
+<script<?= nonce_attr() ?>>document.addEventListener('click', function (e) { if (e.target.closest('[data-print]')) window.print(); });</script>
 <style>
-  /* เอกสารพิมพ์ A4 (50 ทวิ, ใบเสร็จรับเงิน) — inline เพราะหน้าเหล่านี้ใช้ CSP default-src 'none' */
+  /* เอกสารพิมพ์ A4 (50 ทวิ, ใบเสร็จรับเงิน) — inline เพราะหน้าเหล่านี้ใช้ CSP default-src 'none' (สคริปต์ได้เฉพาะที่มี nonce) */
   @page { size: A4; margin: 12mm; }
   body { font-family: "Sarabun", "TH Sarabun New", Tahoma, sans-serif; font-size: 13px; color: #000; margin: 0; background: #eee; }
   .sheet { width: 186mm; margin: 12px auto; background: #fff; padding: 10mm; box-sizing: border-box; border: 1px solid #ccc; position: relative; }

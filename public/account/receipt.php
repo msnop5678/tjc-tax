@@ -32,7 +32,7 @@ $fmtId = fn(?string $id) => $id && strlen($id) === 13
     ? substr($id, 0, 1) . '-' . substr($id, 1, 4) . '-' . substr($id, 5, 5) . '-' . substr($id, 10, 2) . '-' . substr($id, 12) : (string) $id;
 $m = fn(int $s) => number_format($s / 100, 2);
 $ready = $co['name'] !== '' && $co['address'] !== '' && (!$vat || $co['tax_id'] !== '');
-header('Content-Security-Policy: default-src \'none\'; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'');
+header('Content-Security-Policy: default-src \'none\'; style-src \'unsafe-inline\'; script-src \'nonce-' . csp_nonce() . '\'');
 ?>
 <!doctype html>
 <html lang="th">
@@ -43,7 +43,7 @@ header('Content-Security-Policy: default-src \'none\'; style-src \'unsafe-inline
 <?php require APP_ROOT . '/src/views/print_doc_style.php'; ?>
 </head>
 <body>
-<div class="toolbar"><button onclick="window.print()">พิมพ์ / บันทึกเป็น PDF</button></div>
+<div class="toolbar"><button type="button" data-print>พิมพ์ / บันทึกเป็น PDF</button></div>
 <div class="sheet">
   <?php if (!$ready): ?>
     <div class="warn">ยังไม่ได้ตั้งค่าข้อมูลบริษัท (config/local.php → company: name, address<?= $vat ? ', tax_id' : '' ?>) เอกสารนี้ยังใช้เป็นหลักฐานไม่ได้</div>

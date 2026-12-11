@@ -37,9 +37,9 @@ require APP_ROOT . '/src/views/layout_top.php';
     <input type="search" name="q" value="<?= e($filters['q']) ?>" placeholder="ค้นหาไฟล์ เช่น เงินเดือน, ภ.พ.30, ค่าเสื่อม" aria-label="ค้นหา">
     <span class="toolbar-sep" aria-hidden="true"></span>
     <span class="toolbar-count">พบ <strong><?= number_format($result['total']) ?></strong> ไฟล์</span>
-    <label class="check small"><input type="checkbox" name="free" value="1" <?= $filters['free'] ? 'checked' : '' ?> onchange="this.form.submit()"> ฟรีเท่านั้น</label>
+    <label class="check small"><input type="checkbox" name="free" value="1" <?= $filters['free'] ? 'checked' : '' ?> data-autosubmit> ฟรีเท่านั้น</label>
     <label class="toolbar-sort">เรียงตาม
-      <select name="sort" aria-label="เรียงตาม" onchange="this.form.submit()">
+      <select name="sort" aria-label="เรียงตาม" data-autosubmit>
         <option value="">ขายดี</option>
         <option value="new" <?= $filters['sort'] === 'new' ? 'selected' : '' ?>>มาใหม่</option>
         <option value="rating" <?= $filters['sort'] === 'rating' ? 'selected' : '' ?>>คะแนนรีวิว</option>
