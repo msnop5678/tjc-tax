@@ -44,6 +44,19 @@ function avatar_html(array $user, string $class = 'avatar'): string
     return '<span class="' . e($class) . '" aria-hidden="true">' . e(mb_substr($name, 0, 1)) . '</span>';
 }
 
+/** เฉพาะรูปสินค้าที่ไฟล์มีอยู่จริง — รูปไม่อยู่ใน Git อาจหายจากเครื่องที่ใช้ฐานข้อมูลร่วมกัน */
+function existing_images(array $images): array
+{
+    return array_values(array_filter($images, fn($i) => is_file(APP_ROOT . '/public/' . $i['url'])));
+}
+
+/** รูปชั่วคราวของสินค้าที่ยังไม่มีรูป — shortcut: พึ่งเว็บภายนอก placehold.co, เปลี่ยนเป็นไฟล์ใน assets/img เมื่อมีรูปจริง */
+function product_placeholder_html(array $product, string $size): string
+{
+    $ext = strtoupper($product['file_types'] ?: 'FILE');
+    return '<img src="' . e('https://placehold.co/' . $size . '/ccecff/087fc4?text=' . rawurlencode($ext)) . '" alt="' . e($ext) . '" loading="lazy">';
+}
+
 function json_for_script(mixed $data): string
 {
     return json_encode($data, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);

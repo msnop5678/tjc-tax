@@ -1,13 +1,16 @@
 <?php /** @var array $p */
 $isFree = (int) $p['price_satang'] === 0;
+$cover = $p['cover'] ?? null;
+// ไฟล์รูปแรกหาย → ใช้รูปถัดไปที่ยังมีไฟล์
+if ($cover && !existing_images([['url' => $cover]])) $cover = existing_images(Shop::images((int) $p['id']))[0]['url'] ?? null;
 $isNew = !$isFree && !empty($p['approved_at']) && strtotime($p['approved_at']) > time() - 30 * 86400;
 ?>
 <a class="card prod-card" href="<?= e(url('product.php?slug=' . rawurlencode($p['slug']))) ?>">
   <div class="prod-cover">
-    <?php if (!empty($p['cover'])): ?>
-      <img src="<?= e(url($p['cover'])) ?>" alt="" loading="lazy">
+    <?php if ($cover): ?>
+      <img src="<?= e(url($cover)) ?>" alt="" loading="lazy">
     <?php else: ?>
-      <span class="prod-ext"><?= e(strtoupper($p['file_types'] ?: 'FILE')) ?></span>
+      <?= product_placeholder_html($p, '600x450') ?>
     <?php endif; ?>
     <?php if ($isFree): ?><span class="prod-badge free">ฟรี</span><?php elseif ($isNew): ?><span class="prod-badge new">ใหม่</span><?php endif; ?>
   </div>

@@ -39,7 +39,7 @@ if (is_post()) {
     }
 }
 
-$images = Shop::images($pid);
+$images = existing_images(Shop::images($pid));
 $file = Shop::currentFile($pid);
 $reviews = Shop::reviews($pid);
 $canReview = $owned && !Shop::hasReviewed((int) $me['id'], $pid);
@@ -80,7 +80,7 @@ require APP_ROOT . '/src/views/layout_top.php';
         <?php endif; ?>
         <div class="pd-main-img"><img id="gallery-main" src="<?= e(url($images[0]['url'])) ?>" alt="ภาพตัวอย่าง <?= e($p['title']) ?>"></div>
       <?php else: ?>
-        <div class="pd-main-img prod-cover"><span class="prod-ext"><?= e(strtoupper($p['file_types'] ?: 'FILE')) ?></span></div>
+        <div class="pd-main-img prod-cover"><?= product_placeholder_html($p, '800x800') ?></div>
       <?php endif; ?>
     </div>
 
