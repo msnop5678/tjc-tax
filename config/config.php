@@ -29,7 +29,7 @@ $config = [
         'driver'           => getenv('MAIL_DRIVER') ?: 'log',
         'from_email'       => getenv('MAIL_FROM') ?: 'no-reply@acctmarket.local',
         'from_name'        => getenv('MAIL_FROM_NAME') ?: 'AccSpace',
-        'send_immediately' => true,   // ส่งทันทีตอนเกิดเหตุการณ์ ถ้าไม่สำเร็จ tools/send-mail.php จะลองใหม่
+        'send_immediately' => true,   // ส่งทันทีตอนเกิดเหตุการณ์ ถ้าไม่สำเร็จ tools/cron/send-mail.php จะลองใหม่
         'max_attempts'     => 5,
         'smtp' => [
             'host'       => getenv('SMTP_HOST') ?: 'smtp-relay.brevo.com',
@@ -124,7 +124,7 @@ $config = [
 if (is_file(__DIR__ . '/local.php')) {
     $config = array_replace_recursive($config, require __DIR__ . '/local.php');
 }
-// ชุดทดสอบอัตโนมัติกำลังรัน (tests/lib-http.php สร้างไฟล์นี้) → เก็บอีเมลเป็นไฟล์ ไม่ส่งจริงไปที่อีเมลปลอม
+// ชุดทดสอบอัตโนมัติกำลังรัน (tests/support/lib-http.php สร้างไฟล์นี้) → เก็บอีเมลเป็นไฟล์ ไม่ส่งจริงไปที่อีเมลปลอม
 $testFlag = __DIR__ . '/../storage/testing.flag';
 if (is_file($testFlag) && time() - (int) filemtime($testFlag) < 1800) {
     $config['mail']['driver'] = 'log';

@@ -67,7 +67,7 @@ final class Scanner
         throw new RuntimeException("clamscan exit $code: " . str_limit(trim($out), 200));
     }
 
-    /** สแกนไฟล์ของสินค้าที่ยังไม่ได้สแกน (ใช้ตอนอนุมัติ / รันซ้ำจาก tools/scan-files.php) คืนจำนวนไฟล์ที่พบมัลแวร์ */
+    /** สแกนไฟล์ของสินค้าที่ยังไม่ได้สแกน (ใช้ตอนอนุมัติ / รันซ้ำจาก tools/cron/scan-files.php) คืนจำนวนไฟล์ที่พบมัลแวร์ */
     public static function scanPending(?int $productId = null): array
     {
         $pdo = Database::pdo();

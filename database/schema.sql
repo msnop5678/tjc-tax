@@ -477,7 +477,7 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS password_changed_at DATETIME NULL AFT
 -- ผู้ให้บริการ (นักบัญชี / ฟรีแลนซ์ / หางานฟูลไทม์)
 -- ใครจะลงประกาศหรือลงขายไฟล์ ต้องกรอกข้อมูลยืนยันตัวตนนี้ก่อน
 
--- ที่อยู่ไทย: ตำบล / อำเภอ / จังหวัด / รหัสไปรษณีย์ (นำเข้าด้วย php tools/import-th-address.php)
+-- ที่อยู่ไทย: ตำบล / อำเภอ / จังหวัด / รหัสไปรษณีย์ (นำเข้าด้วย php tools/setup/import-th-address.php)
 CREATE TABLE IF NOT EXISTS th_addresses (
   id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   subdistrict VARCHAR(100) NOT NULL,
