@@ -7,7 +7,6 @@
 .prod-cover { aspect-ratio: 16 / 10; background: linear-gradient(135deg, #e6f2ef, #f3f6f8); display: grid; place-items: center; overflow: hidden; }
 .prod-cover img { width: 100%; height: 100%; object-fit: cover; }
 .prod-cover.lg { aspect-ratio: 16 / 9; border-radius: 8px; }
-.prod-ext { font-weight: 700; font-size: 1.6rem; color: var(--primary); letter-spacing: 2px; }
 .prod-body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 2px; flex: 1; }
 .prod-body h2 { font-size: 1rem; margin: 2px 0; }
 .prod-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 8px; }
@@ -50,7 +49,6 @@
 .prod-card { position: relative; border: 0; border-radius: 0; background: var(--gray-card); box-shadow: none; }
 .prod-card:hover { transform: none; }
 .prod-cover { position: relative; aspect-ratio: 1 / 1; background: linear-gradient(135deg, #f7efe3, #ecdcc2); }
-.prod-ext { color: var(--primary); }
 .prod-body { padding: 16px 16px 26px; gap: 4px; }
 .prod-body h2 { font-size: 1.1rem; font-weight: 600; color: var(--heading); line-height: 1.4; }
 .price-lg.free { color: var(--refund); }
