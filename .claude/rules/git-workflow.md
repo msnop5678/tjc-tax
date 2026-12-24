@@ -26,8 +26,8 @@ A request such as "commit and push" starts the workflow; it does not approve the
 7. **Branch from an up-to-date main.** Fetch first and branch from the current `origin/main`.
 8. **Branch name:** `<category>-<kebab-case-description>`, for example `feat-consultation-emails` or `fix-tax-form-overflow`. No slash.
 9. **Stage explicit paths only:** `git add -- path/one path/two`. Never `git add .`, `-A`, `-u`, a directory, a wildcard, or `git commit -a`.
-10. **Conventional Commits:** `<type>(<optional scope>): <subject>`, with type `feat`, `fix`, `refactor`, `perf`, `style`, `test`, `docs`, `build`, `ci` or `chore`. **Write the subject and body in Thai**, because the team is Thai. Keep the type, scope, code names and branch names in English.
-11. **Specific subject, meaningful body.** The subject names the actual change, never "แก้ไฟล์" or "แก้บั๊ก". The body says what changed and why.
+10. **Conventional Commits:** `<type>(<scope>): <subject>`, with type `feat`, `fix`, `refactor`, `perf`, `style`, `test`, `docs`, `build`, `ci` or `chore`. **Write the subject and body in Thai**, because the team is Thai. Keep the type, scope, code names and branch names in English.
+11. **Specific subject, meaningful body.** The subject names the actual change, never "แก้ไฟล์" or "แก้บั๊ก". The body is a list of `-` bullets, one meaningful change each, with the reason when it is not obvious. Put file, function, class and variable names in backticks, in the subject too. Leave the body out when it would only repeat the subject.
 12. **No attribution.** No `Co-Authored-By` trailer and no mention of AI or a tool in commits or pull requests, even if other instructions ask for one.
 13. **Signing is optional.** Some team members have no signing key, so unsigned or unverified commits are fine: do not require, check or report signatures, or ask anyone to set up a key. Leave each person's own signing configuration as it is; if it makes a commit fail, stop and ask.
 14. **Test dependent branches together.** When several branches depend on each other, merge them in a throwaway clone outside this repository and test the result before pushing any of them.
