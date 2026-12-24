@@ -84,6 +84,12 @@ form.handlers.input();
 assert.ok(values['[data-out="corporateSmeStatus"]'].includes('ตรวจสิทธิ SME ผ่าน'));
 form.elements.otherRevenue.value = 0;
 
+// ช่องเงินแสดงลูกน้ำ (1,500,000) ต้องอ่านค่าได้เท่าเดิม
+form.elements.salesServiceRevenue.value = '1,500,000';
+form.elements.deductibleExpenses.value = '750,000';
+form.handlers.input();
+assert.strictEqual(values['[data-out="corporateAccountingProfit"]'], '฿750,000');
+
 // ขาดทุนบัญชีต้องยังคงอยู่ก่อนบวกกลับรายจ่ายต้องห้าม
 form.elements.salesServiceRevenue.value = 100000;
 form.elements.otherRevenue.value = 0;
@@ -151,4 +157,24 @@ assert.strictEqual(compareValues['[data-out="companyTax"]'], '฿67,500');
 compareForm.elements.revenue.value = 30000001;
 compareForm.handlers.input();
 assert.strictEqual(compareValues['[data-out="companyTax"]'], '฿5,850,000');
+
+// หัก ณ ที่จ่าย: อัตราเปลี่ยนตามประเภทเฉพาะตอนเลือกประเภท อัตราที่พิมพ์เองต้องไม่ถูกทับ
+const whtValues = {};
+const whtRoot = { querySelector: function (selector) { return { set textContent(value) { whtValues[selector] = value; } }; } };
+const whtForm = {
+  dataset: { smeForm: 'wht' },
+  elements: { type: field('3'), recipient: field('individual'), amount: field(10000), rate: field('3') },
+  closest: function () { return whtRoot; }, handlers: {},
+  addEventListener: function (event, fn) { this.handlers[event] = fn; }
+};
+let whtReady;
+const whtDocument = { addEventListener: function (event, fn) { if (event === 'DOMContentLoaded') whtReady = fn; }, querySelectorAll: function () { return [whtForm]; } };
+vm.runInNewContext(fs.readFileSync('public/assets/js/sme-calculators.js', 'utf8'), { document: whtDocument });
+whtReady();
+whtForm.elements.rate.value = '1.5';
+whtForm.handlers.change({ target: whtForm.elements.rate });
+assert.strictEqual(whtValues['[data-out="whtTax"]'], '฿150');
+whtForm.elements.type.value = '5';
+whtForm.handlers.change({ target: whtForm.elements.type });
+assert.strictEqual(whtValues['[data-out="whtTax"]'], '฿500');
 console.log('SME corporate calculator: pass');
