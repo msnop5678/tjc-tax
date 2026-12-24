@@ -50,13 +50,13 @@ Skip if there are no findings to fix. List each proposed fix and wait. Apply onl
 
 ## 5. Gate C: commit
 
-Show the branch, files and complete message of each commit, then wait. The subject and body are in Thai; the type, scope and code names stay in English.
+Show the branch, files and complete message of each commit, then wait. The subject and body are in Thai; the type, scope and code names stay in English. The body is `-` bullets, with code names in backticks.
 
 ```
 feat(consultations): ส่งอีเมลแจ้งลูกค้าเมื่อนักบัญชีรับนัด
 
-เดิมลูกค้าต้องเปิดหน้าเว็บดูเองจึงจะรู้ว่าชำระเงินได้แล้ว
-เพิ่มการส่งอีเมลผ่าน Notify เมื่อสถานะเปลี่ยนเป็น payment_pending
+- ส่งอีเมลผ่าน `Notify` เมื่อสถานะเปลี่ยนเป็น `payment_pending`
+- แก้ปัญหาที่ลูกค้าต้องเปิดหน้าเว็บดูเองจึงจะรู้ว่าชำระเงินได้แล้ว
 ```
 
 After approval:
