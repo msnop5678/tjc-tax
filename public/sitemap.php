@@ -6,7 +6,7 @@ header('Content-Type: application/xml; charset=utf-8');
 
 $pdo  = Database::pdo();
 $urls = [
-    ['', null, '1.0'], ['tax-calculator.php', null, '0.9'], ['accountants.php', null, '0.8'],
+    ['', null, '1.0'], ['tax-calculator.php', null, '0.9'], ['tax-calculator.php?type=business', null, '0.8'], ['accountants.php', null, '0.8'],
     ['shop.php', null, '0.8'], ['about.php', null, '0.3'], ['contact.php', null, '0.3'],['terms.php', null, '0.2'], ['privacy.php', null, '0.2'],
 ];
 foreach ($pdo->query('SELECT slug, updated_at FROM accountant_profiles ORDER BY id') as $r) {

@@ -17,6 +17,7 @@ require_once APP_ROOT . '/src/AdminLog.php';
 require_once APP_ROOT . '/src/Team.php';
 require_once APP_ROOT . '/src/ErrorAlert.php';
 require_once APP_ROOT . '/src/Accountants.php';
+require_once APP_ROOT . '/src/Consultations.php';
 require_once APP_ROOT . '/src/Providers.php';
 require_once APP_ROOT . '/src/Uploads.php';
 require_once APP_ROOT . '/src/Scanner.php';
@@ -29,6 +30,7 @@ require_once APP_ROOT . '/src/EmailVerification.php';
 require_once APP_ROOT . '/src/AccountData.php';
 require_once APP_ROOT . '/src/OmiseClient.php';
 require_once APP_ROOT . '/src/Payments.php';
+require_once APP_ROOT . '/src/ConsultationPayments.php';
 require_once APP_ROOT . '/src/Payouts.php';
 require_once APP_ROOT . '/src/Secret.php';
 

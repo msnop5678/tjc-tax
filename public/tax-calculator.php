@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/../src/bootstrap.php';
 
+
 $rules = null;
 $error = null;
 try {
@@ -93,7 +94,13 @@ require APP_ROOT . '/src/views/layout_top.php';
   <div class="container"><div class="alert alert-error"><?= e($error) ?></div></div>
 <?php else: ?>
 
-<div class="container calc-layout tc">
+<div class="container tax-mode-bar">
+  <div class="tax-type-tabs" role="tablist" aria-label="ประเภทผู้คำนวณ">
+    <button type="button" class="active" data-tax-mode="personal" role="tab" aria-selected="true">คำนวณภาษีบุคคลธรรมดา</button>
+    <button type="button" data-tax-mode="business" role="tab" aria-selected="false">คำนวณสำหรับธุรกิจ SME</button>
+  </div>
+</div>
+<div class="container calc-layout tc" id="tax-personal-panel">
   <form id="tax-form" class="calc-form" autocomplete="off" data-nosubmit>
 
     <fieldset class="card rv" style="--i:1">
@@ -249,9 +256,14 @@ require APP_ROOT . '/src/views/layout_top.php';
   </aside>
 </div>
 
+<div id="tax-business-panel" hidden>
+  <?php require APP_ROOT . '/src/views/sme_calculators.php'; ?>
+</div>
+
 <script<?= nonce_attr() ?>>window.TAX_RULES = <?= json_for_script($rules) ?>;</script>
 <script src="<?= e(asset('js/tax-engine.js')) ?>"></script>
 <script src="<?= e(asset('js/tax-ui.js')) ?>"></script>
+<script src="<?= e(asset('js/tax-mode.js')) ?>"></script>
 <?php endif; ?>
 
 <?php require APP_ROOT . '/src/views/layout_bottom.php'; ?>

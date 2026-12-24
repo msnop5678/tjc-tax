@@ -106,7 +106,7 @@ final class Payments
     public static function syncCharge(string $chargeId): ?array
     {
         $attempt = self::attemptByCharge($chargeId);
-        if (!$attempt) return null;
+        if (!$attempt) return ConsultationPayments::syncCharge($chargeId);
         if (in_array($attempt['status'], ['successful', 'failed', 'expired', 'duplicate'], true)) return $attempt;
         $charge = self::client()->retrieveCharge($chargeId);
         self::applyCharge($charge, $attempt['method']);

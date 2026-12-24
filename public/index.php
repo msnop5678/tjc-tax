@@ -16,23 +16,23 @@ require APP_ROOT . '/src/views/layout_top.php';
     <div class="hero-art hero-3d" aria-hidden="true">
       <?php
       // ภาพประกอบแบบ 3D: แท่งกราฟมีด้านข้าง/ด้านบน, ใบไม้แต่ละใบแกว่งไม่พร้อมกัน (ค่า --d = หน่วงเวลา, --t = ความยาวรอบ)
-      $bars = [[258, 16, '#e8d3a6'], [280, 28, '#d4b06a'], [302, 38, '#b88e2f'], [324, 24, '#d4b06a'], [346, 46, '#b88e2f']];
+      $bars = [[258, 16, '#a9e5fa'], [280, 28, '#55c7f3'], [302, 38, '#087fc4'], [324, 24, '#55c7f3'], [346, 46, '#087fc4']];
       $leavesBack = [[-62, .55, 0], [-40, .8, .6], [-18, 1, 1.4], [0, 1.15, .3], [22, .95, 1.1], [45, .75, .8], [64, .55, 1.7]];
       $leavesFront = [[-28, .78, .9], [10, .92, .2], [34, .72, 1.5]];
       ?>
       <svg viewBox="0 0 520 380" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <radialGradient id="h3-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f3e2c3"/><stop offset="1" stop-color="#f3e2c3" stop-opacity="0"/></radialGradient>
-          <radialGradient id="h3-floor" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#c9ab7c" stop-opacity=".55"/><stop offset="1" stop-color="#c9ab7c" stop-opacity="0"/></radialGradient>
-          <linearGradient id="h3-desk-top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2c38e"/><stop offset="1" stop-color="#cba567"/></linearGradient>
-          <linearGradient id="h3-desk-front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b38c52"/><stop offset="1" stop-color="#9a7642"/></linearGradient>
-          <linearGradient id="h3-leg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c29c62"/><stop offset="1" stop-color="#94703e"/></linearGradient>
+          <radialGradient id="h3-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ccefff"/><stop offset="1" stop-color="#ccefff" stop-opacity="0"/></radialGradient>
+          <radialGradient id="h3-floor" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#69c8ed" stop-opacity=".55"/><stop offset="1" stop-color="#69c8ed" stop-opacity="0"/></radialGradient>
+          <linearGradient id="h3-desk-top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fddf5"/><stop offset="1" stop-color="#58bce5"/></linearGradient>
+          <linearGradient id="h3-desk-front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#268dc4"/><stop offset="1" stop-color="#12689e"/></linearGradient>
+          <linearGradient id="h3-leg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4aadd7"/><stop offset="1" stop-color="#176c9e"/></linearGradient>
           <linearGradient id="h3-lid" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#565656"/><stop offset="1" stop-color="#262626"/></linearGradient>
-          <linearGradient id="h3-screen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f6efe2"/></linearGradient>
+          <linearGradient id="h3-screen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eaf8ff"/></linearGradient>
           <linearGradient id="h3-base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a6a6a"/><stop offset="1" stop-color="#3c3c3c"/></linearGradient>
-          <linearGradient id="h3-mug" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#f6f0e6"/><stop offset="1" stop-color="#dcd0bb"/></linearGradient>
-          <linearGradient id="h3-pot" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ead8b8"/><stop offset=".5" stop-color="#d9bf95"/><stop offset="1" stop-color="#b8996a"/></linearGradient>
-          <linearGradient id="h3-rim" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f0e0c4"/><stop offset="1" stop-color="#c4a576"/></linearGradient>
+          <linearGradient id="h3-mug" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#eefaff"/><stop offset="1" stop-color="#b9e5f5"/></linearGradient>
+          <linearGradient id="h3-pot" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b9ecfb"/><stop offset=".5" stop-color="#7bd4f1"/><stop offset="1" stop-color="#37a7d4"/></linearGradient>
+          <linearGradient id="h3-rim" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d6f4fd"/><stop offset="1" stop-color="#6bc8e8"/></linearGradient>
           <linearGradient id="h3-leaf-d" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#86a86c"/><stop offset=".5" stop-color="#6f915a"/><stop offset="1" stop-color="#54733f"/></linearGradient>
           <linearGradient id="h3-leaf-l" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b3cd98"/><stop offset=".5" stop-color="#93b479"/><stop offset="1" stop-color="#72945b"/></linearGradient>
           <linearGradient id="h3-glint" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
@@ -47,28 +47,28 @@ require APP_ROOT . '/src/views/layout_top.php';
 
         <!-- เอกสารลอยบนผนัง (ชั้นหลังสุด ขยับมากสุดตามเมาส์) -->
         <g class="h3-lyr" style="--z:-10"><g class="h3-float">
-          <rect x="400" y="66" width="92" height="116" rx="5" fill="#8a6a3a" opacity=".18" filter="url(#h3-soft)"/>
+          <rect x="400" y="66" width="92" height="116" rx="5" fill="#176c9e" opacity=".18" filter="url(#h3-soft)"/>
           <g transform="rotate(4 432 110)">
-            <rect x="392" y="56" width="92" height="116" rx="5" fill="#e6dac4"/>
+            <rect x="392" y="56" width="92" height="116" rx="5" fill="#d5effa"/>
             <rect x="386" y="50" width="92" height="116" rx="5" fill="#fff"/>
-            <rect x="398" y="64" width="68" height="8" rx="2" fill="#e8dcc6"/>
-            <rect x="398" y="80" width="48" height="6" rx="2" fill="#efe6d8"/>
-            <rect x="398" y="92" width="58" height="6" rx="2" fill="#efe6d8"/>
-            <path class="h3-draw" d="M402 150 L418 128 L432 138 L450 114 L466 122" fill="none" stroke="#b88e2f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="100"/>
-            <circle class="h3-dot" cx="466" cy="122" r="4" fill="#b88e2f"/>
+            <rect x="398" y="64" width="68" height="8" rx="2" fill="#d8f1fb"/>
+            <rect x="398" y="80" width="48" height="6" rx="2" fill="#e6f7fd"/>
+            <rect x="398" y="92" width="58" height="6" rx="2" fill="#e6f7fd"/>
+            <path class="h3-draw" d="M402 150 L418 128 L432 138 L450 114 L466 122" fill="none" stroke="#087fc4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="100"/>
+            <circle class="h3-dot" cx="466" cy="122" r="4" fill="#087fc4"/>
           </g>
         </g></g>
 
         <!-- โต๊ะ (ขาหลัง → ท็อป → ขาหน้า) -->
         <g class="h3-lyr" style="--z:-3">
-          <rect x="226" y="236" width="7" height="58" fill="#8d6b3b"/>
-          <rect x="426" y="236" width="7" height="58" fill="#8d6b3b"/>
+          <rect x="226" y="236" width="7" height="58" fill="#176c9e"/>
+          <rect x="426" y="236" width="7" height="58" fill="#176c9e"/>
           <polygon points="206,222 458,222 446,236 194,236" fill="url(#h3-desk-top)"/>
           <rect x="194" y="236" width="252" height="11" rx="2" fill="url(#h3-desk-front)"/>
           <rect x="208" y="247" width="10" height="56" rx="2" fill="url(#h3-leg)"/>
           <rect x="420" y="247" width="10" height="56" rx="2" fill="url(#h3-leg)"/>
-          <ellipse cx="213" cy="304" rx="12" ry="3" fill="#a8885a" opacity=".35"/>
-          <ellipse cx="425" cy="304" rx="12" ry="3" fill="#a8885a" opacity=".35"/>
+          <ellipse cx="213" cy="304" rx="12" ry="3" fill="#459dca" opacity=".35"/>
+          <ellipse cx="425" cy="304" rx="12" ry="3" fill="#459dca" opacity=".35"/>
         </g>
 
         <!-- แล็ปท็อป + กราฟแท่ง 3D -->
@@ -77,7 +77,7 @@ require APP_ROOT . '/src/views/layout_top.php';
           <polygon points="372,130 378,134 378,216 372,214" fill="#1b1b1b"/>
           <rect x="238" y="128" width="134" height="86" rx="6" fill="url(#h3-lid)"/>
           <rect x="246" y="136" width="118" height="70" rx="2" fill="url(#h3-screen)"/>
-          <line x1="252" y1="198" x2="358" y2="198" stroke="#eadfcb" stroke-width="1"/>
+          <line x1="252" y1="198" x2="358" y2="198" stroke="#ccecf8" stroke-width="1"/>
           <?php foreach ($bars as $i => [$x, $h, $c]): $t = 198 - $h; ?>
             <g class="h3-bar" style="--d:<?= $i * .35 ?>s">
               <polygon points="<?= "$x,198 $x,$t " . ($x + 4) . ',' . ($t - 3) . ' ' . ($x + 16) . ',' . ($t - 3) . ' ' . ($x + 16) . ',195 ' . ($x + 12) . ',198' ?>" fill="<?= $c ?>"/>
@@ -94,12 +94,12 @@ require APP_ROOT . '/src/views/layout_top.php';
         <!-- เครื่องคิดเลข (กล่อง 3D) -->
         <g class="h3-lyr" style="--z:-1"><g class="h3-bob">
           <ellipse cx="424" cy="223" rx="24" ry="3.5" fill="#6b5330" opacity=".25"/>
-          <polygon points="403,182 409,176 446,176 440,182" fill="#f5eee2"/>
-          <polygon points="440,182 446,176 446,216 440,222" fill="#d8cab0"/>
+          <polygon points="403,182 409,176 446,176 440,182" fill="#eaf8ff"/>
+          <polygon points="440,182 446,176 446,216 440,222" fill="#bae5f5"/>
           <rect x="402" y="182" width="38" height="40" rx="3" fill="#fff"/>
-          <rect x="407" y="187" width="28" height="9" rx="2" fill="#f1e5cf"/>
-          <g fill="#cdbb98"><circle cx="411" cy="204" r="2.6"/><circle cx="421" cy="204" r="2.6"/><circle cx="431" cy="204" r="2.6"/><circle cx="411" cy="213" r="2.6"/><circle cx="421" cy="213" r="2.6"/></g>
-          <circle cx="431" cy="213" r="2.6" fill="#b88e2f"/>
+          <rect x="407" y="187" width="28" height="9" rx="2" fill="#d9f2fb"/>
+          <g fill="#8ed4ed"><circle cx="411" cy="204" r="2.6"/><circle cx="421" cy="204" r="2.6"/><circle cx="431" cy="204" r="2.6"/><circle cx="411" cy="213" r="2.6"/><circle cx="421" cy="213" r="2.6"/></g>
+          <circle cx="431" cy="213" r="2.6" fill="#087fc4"/>
         </g></g>
 
         <!-- แก้วกาแฟ + ไอร้อน -->

@@ -33,11 +33,11 @@ PHP ต้องเขียนโฟลเดอร์ `storage/` และ `pu
 
 ## 3. ติดตั้งฐานข้อมูล (ครั้งแรก)
 
-ลำดับนี้ทดสอบแล้วบนฐานข้อมูลเปล่า ได้ตารางครบ 36 ตาราง
+ลำดับนี้ทดสอบแล้วบนฐานข้อมูลเปล่า ได้ตารางครบ 42 ตาราง
 
 ```bash
 mysql -u root -e "CREATE DATABASE acct_market CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
-mysql -u root --default-character-set=utf8mb4 acct_market < database/schema.sql      # โครงสร้างทั้งหมด (รวม migration 002–021 แล้ว)
+mysql -u root --default-character-set=utf8mb4 acct_market < database/schema.sql      # โครงสร้างทั้งหมด (รวม migration 002–023 แล้ว)
 mysql -u root --default-character-set=utf8mb4 acct_market < database/seed.sql        # ข้อมูลตั้งต้น + อัตราภาษีปี 2568
 mysql -u root --default-character-set=utf8mb4 acct_market < database/migrations/010_tax_2569.sql
 mysql -u root --default-character-set=utf8mb4 acct_market < database/migrations/011_tax_2569_more.sql
@@ -56,6 +56,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON acct_market.* TO 'acct'@'localhost';
 ### อัปเดตฐานข้อมูลที่ใช้อยู่แล้ว
 รันเฉพาะไฟล์ใน `database/migrations/` ที่ใหม่กว่าเวอร์ชันที่ติดตั้งไว้ โดยเรียงตามเลข **สำรองข้อมูลก่อนทุกครั้ง** (ดูข้อ 5)
 migration ส่วนใหญ่ใช้ `IF NOT EXISTS` จึงรันซ้ำได้โดยไม่เสียหาย
+สำหรับระบบปรึกษาด่วน ให้อัปเดต migration `022_micro_consultations.sql` และ `023_consultation_payments.sql` ตามลำดับ
 
 ## 4. ตั้งค่า `config/local.php`
 

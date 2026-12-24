@@ -62,6 +62,7 @@ if (is_post()) {
 }
 
 $services = Accountants::servicesWithPrice($aid);
+$consultOffer = Consultations::offerForAccountant($aid);
 $reviews = Accountants::reviews($aid);
 $canReview = $me && !$isOwner && !Accountants::hasReviewed((int) $me['id'], $aid);
 $location = trim(($a['district'] ? $a['district'] . ', ' : '') . $a['province']);
@@ -98,6 +99,7 @@ require APP_ROOT . '/src/views/layout_top.php';
         <?php endif; ?>
       </div>
       <div class="profile-actions">
+        <?php if ($consultOffer && $consultOffer['is_active']): ?><a class="btn btn-primary btn-lg" href="<?= e(url('consultation-book.php?slug=' . rawurlencode($a['slug']))) ?>">ปรึกษาด่วน ฿<?= number_format($consultOffer['price_satang'] / 100) ?></a><?php endif; ?>
         <a class="btn btn-primary btn-lg" href="#contact">ขอใบเสนอราคา</a>
         <?php if ($a['phone']): ?><a class="btn btn-outline" href="tel:<?= e(preg_replace('/[^0-9+]/', '', $a['phone'])) ?>">📞 <?= e($a['phone']) ?></a><?php endif; ?>
         <?php if ($isOwner): ?><a class="btn btn-ghost" href="<?= e(url('account/profile.php')) ?>">แก้ไขข้อมูลสำนักงาน</a><?php endif; ?>

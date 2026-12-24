@@ -25,6 +25,12 @@ if (is_post() && input('op') === 'password') {
     }
     redirect(url('admin/user.php') . '?id=' . $uid);
 }
+if (is_post() && input('op') === 'account') {
+    Auth::requirePerm($me, 'users_manage');
+    $err = Team::updateUser($me, $uid, input('display_name'), input('login'), input('phone'));
+    flash($err ? 'error' : 'success', $err ?: 'บันทึกข้อมูลบัญชีลูกค้าแล้ว');
+    redirect(url('admin/user.php') . '?id=' . $uid);
+}
 
 $side = Auth::side($u);
 $pv = Providers::find($uid);
@@ -78,6 +84,15 @@ require APP_ROOT . '/src/views/layout_top.php';
       <?php endif; ?>
     </dl>
     <?php if ($canManage && !$u['deleted_at'] && $uid !== (int) $me['id']): ?>
+    <form method="post" class="uv-pw-form uv-account-form" autocomplete="off">
+      <?= csrf_field() ?><input type="hidden" name="op" value="account">
+      <h4>แก้ไขข้อมูลบัญชีลูกค้า</h4>
+      <label class="field"><span>ชื่อที่แสดง</span><input type="text" name="display_name" maxlength="150" value="<?= e($u['display_name']) ?>" required></label>
+      <label class="field"><span>ชื่อเข้าสู่ระบบ หรืออีเมล</span><input type="text" name="login" maxlength="191" value="<?= e(Auth::loginName($u['email'])) ?>" required autocapitalize="none" spellcheck="false"></label>
+      <label class="field"><span>เบอร์โทร</span><input type="tel" name="phone" maxlength="30" value="<?= e((string) $u['phone']) ?>"></label>
+      <button class="btn btn-primary btn-sm" data-confirm="บันทึกข้อมูลบัญชีของ <?= e($u['display_name']) ?>?">บันทึกข้อมูล</button>
+      <p class="muted small">หากเปลี่ยนอีเมล ระบบจะให้ลูกค้ายืนยันอีเมลใหม่ก่อนใช้งานสิทธิ์ที่ต้องยืนยันตัวตน</p>
+    </form>
     <form method="post" class="uv-pw-form" autocomplete="off">
       <?= csrf_field() ?>
       <input type="hidden" name="op" value="password">

@@ -41,6 +41,7 @@ final class AdminLog
         'team_remove'       => 'นำทีมงานออก',
         'user_create'       => 'เพิ่มผู้ใช้',
         'user_password'     => 'ตั้งรหัสผ่านให้ผู้ใช้',
+        'user_update'       => 'แก้ไขข้อมูลผู้ใช้',
         'set_side'          => 'เปลี่ยนฝั่งผู้ใช้',
     ];
 

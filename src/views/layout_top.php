@@ -59,6 +59,7 @@ $icon = [
       <a href="<?= e(url('')) ?>" class="<?= $activeNav === 'home' ? 'active' : '' ?>">หน้าแรก</a>
       <a href="<?= e(url('tax-calculator.php')) ?>" class="<?= $activeNav === 'tax' ? 'active' : '' ?>">คำนวณภาษี</a>
       <a href="<?= e(url('accountants.php')) ?>" class="<?= $activeNav === 'accountants' ? 'active' : '' ?>">หานักบัญชี</a>
+      <a href="<?= e(url('consultations.php')) ?>" class="<?= $activeNav === 'consultations' ? 'active' : '' ?>">ปรึกษาด่วน</a>
       <a href="<?= e(url('shop.php')) ?>" class="<?= $activeNav === 'shop' ? 'active' : '' ?>">ร้านไฟล์บัญชี</a>
     </nav>
     <nav class="nav-actions" aria-label="บัญชีผู้ใช้">

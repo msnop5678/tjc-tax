@@ -312,6 +312,38 @@ final class Team
         return null;
     }
 
+    /** แก้ไขข้อมูลบัญชีโดยผู้ดูแล โดยไม่แตะรหัสผ่านหรือสิทธิ์ของผู้ใช้ */
+    public static function updateUser(array $actor, int $userId, string $name, string $login, string $phone): ?string
+    {
+        if (!self::can($actor, 'users_manage')) return 'คุณไม่มีสิทธิ์แก้ไขข้อมูลผู้ใช้';
+        $st = Database::pdo()->prepare('SELECT id, email, display_name, role FROM users WHERE id = ? AND deleted_at IS NULL');
+        $st->execute([$userId]);
+        $u = $st->fetch();
+        if (!$u) return 'ไม่พบผู้ใช้นี้';
+        if ((self::isOwner($u) || self::isStaff($u)) && !self::isOwner($actor)) return 'แก้ไขข้อมูลแอดมิน/ทีมงานได้เฉพาะเจ้าของระบบ';
+
+        $name = str_limit(trim($name), 150);
+        if ($name === '') return 'กรุณาระบุชื่อที่แสดง';
+        $login = mb_strtolower(trim($login));
+        if (str_contains($login, '@')) {
+            if (!filter_var($login, FILTER_VALIDATE_EMAIL) || strlen($login) > 191 || !Auth::hasEmail($login)) return 'อีเมลไม่ถูกต้อง';
+        } elseif (!preg_match('/^[a-z0-9][a-z0-9._-]{2,29}$/', $login)) {
+            return 'ชื่อเข้าสู่ระบบต้องมี 3–30 ตัว และใช้ได้เฉพาะ a-z, 0-9, จุด, _ หรือ -';
+        }
+        $email = Auth::loginToEmail($login);
+        $exists = Database::pdo()->prepare('SELECT 1 FROM users WHERE email = ? AND id <> ?');
+        $exists->execute([$email, $userId]);
+        if ($exists->fetchColumn()) return 'ชื่อเข้าสู่ระบบ/อีเมลนี้มีผู้ใช้งานแล้ว';
+        $phone = str_limit(trim($phone), 30);
+        if ($phone !== '' && !preg_match('/^[0-9+\-\s()]{9,20}$/', $phone)) return 'รูปแบบเบอร์โทรไม่ถูกต้อง';
+
+        $emailChanged = $email !== $u['email'];
+        Database::pdo()->prepare('UPDATE users SET display_name = ?, email = ?, phone = ?, email_verified_at = CASE WHEN ? THEN NULL ELSE email_verified_at END WHERE id = ?')
+            ->execute([$name, $email, $phone ?: null, $emailChanged ? 1 : 0, $userId]);
+        AdminLog::record((int) $actor['id'], 'admin/user.php', 'user_update', (string) $userId, $name . ' (' . Auth::loginName($email) . ')');
+        return null;
+    }
+
     private static function notify(array $u, array $actor, string $kind, array $perms): void
     {
         Mail::queue($u['email'], $u['display_name'], 'team_changed', [

@@ -11,6 +11,7 @@ $accIcons = [
     'provider.php'  => '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.6-1.8 2-2.7 3.5-2.7s2.9.9 3.5 2.7M15 10h3M15 13h3"/>',
     'profile.php'   => '<path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/>',
     'leads.php'     => '<path d="M4 5h16v11H8l-4 4z"/>',
+    'consultations.php' => '<path d="M12 21a9 9 0 1 0-9-9 9 9 0 0 0 9 9z"/><path d="M12 7v5l3 2"/>',
     'products.php'  => '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>',
     'sales.php'     => '<path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/>',
     'payouts.php'   => '<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/>',
@@ -25,6 +26,7 @@ $accIcons = [
 // เมนูแบ่งกลุ่มตามฝั่งผู้ใช้ (ลูกค้า / นักบัญชี / แอดมิน)
 $accGroups = ['บัญชีของฉัน' => ['index.php' => 'ภาพรวม', 'purchases.php' => 'ไฟล์ที่ซื้อ']];
 if ($accSide === 'customer') {
+    $accGroups['การปรึกษาของฉัน'] = ['consultations.php' => 'นัดปรึกษาด่วน'];
     $accGroups['สำหรับนักบัญชี'] = ['provider.php' => 'สมัครเป็นผู้ให้บริการ'];
 } else {
     if ($accSide === 'accountant' || $accHasOffice) {
@@ -32,6 +34,7 @@ if ($accSide === 'customer') {
         if ($accSide === 'accountant') $accGroups['งานของฉัน']['provider.php'] = 'ข้อมูลผู้ให้บริการ';
         $accGroups['งานของฉัน']['profile.php'] = $accHasOffice ? 'โปรไฟล์ในทำเนียบ' : 'ลงโปรไฟล์ในทำเนียบ';
         if ($accHasOffice) $accGroups['งานของฉัน']['leads.php'] = 'คำขอติดต่อ';
+        if ($accHasOffice) $accGroups['งานของฉัน']['consultations.php'] = 'ปรึกษาด่วน & นัดหมาย';
     }
     $accGroups['ร้านไฟล์'] = ['products.php' => $accSide === 'admin' ? 'สินค้าของเว็บ' : 'สินค้าของฉัน'];
     if ($accSide === 'accountant') {
