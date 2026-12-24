@@ -82,6 +82,12 @@
 .calc-form .field > span { color: var(--heading); }
 .calc-form .field input[type="text"], .calc-form .field input[type="number"] { padding: 12px 14px; font-size: 1.05rem; border-color: #d9d0c2; border-radius: 6px; background: #fff; }
 .calc-form .field input:hover { border-color: #c9b998; }
+
+/* ช่องในแถวเดียวกันตรงกันเสมอ แม้ชื่อช่องยาวไม่เท่ากัน (ชื่อ / ช่องกรอก / คำอธิบาย ใช้แถวร่วมกัน) */
+.calc-form .grid-2 > .field { display: grid; grid-row: span 2; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); row-gap: 4px; }
+.calc-form .grid-2 > .field:has(small) { grid-row: span 3; }
+.calc-form .grid-2 > .field > span { align-self: end; }
+.calc-form .grid-2 > .field:nth-child(odd) { grid-column: 1; }
 .calc-note { background: var(--cream); border-radius: 6px; padding: 10px 14px; margin: 12px 0 4px; font-size: .92rem; color: #5c4a22; }
 .calc-note strong { color: var(--primary-dark); }
 
@@ -177,13 +183,29 @@
 #tax-business-panel .sme-corporate-result .result-main { text-align: center; }
 #tax-business-panel .sme-corporate-result .result-amount { font-variant-numeric: tabular-nums; }
 #tax-business-panel .sme-corporate-result .calc-note { margin: 14px 0 0; }
-#tax-business-panel .sme-extra-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 8px; }
-#tax-business-panel .sme-extra-tools .sme-tool { margin: 0; padding: 24px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; box-shadow: var(--shadow); }
-#tax-business-panel .sme-extra-tools .sme-tool-heading { margin-bottom: 20px; }
-#tax-business-panel .sme-extra-tools .sme-tool-grid { grid-template-columns: 1fr; gap: 16px; }
-#tax-business-panel .sme-extra-tools .sme-form { padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+#tax-business-panel .sme-extra-tools { display: grid; gap: 12px; margin-top: 24px; }
+#tax-business-panel .sme-extra-tools .sme-tool { margin: 0; padding: 0 24px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; box-shadow: var(--shadow); }
+
+/* หัวข้อใหญ่ 2–4: แถบหัวมีเลขแบบเดียวกับหัวข้อ 1 กดเพื่อเปิด/ปิด (ลูกศรขวา) */
+#tax-business-panel .sme-extra-tools .sme-tool > summary { display: flex; align-items: center; gap: 10px; margin: 0 -24px; padding: 16px 24px; background: var(--primary-soft); border-radius: var(--radius); color: var(--heading); font-size: 1.15rem; font-weight: 700; }
+#tax-business-panel .sme-extra-tools .sme-tool[open] { padding-bottom: 24px; }
+#tax-business-panel .sme-extra-tools .sme-tool[open] > summary { margin-bottom: 14px; border-radius: var(--radius) var(--radius) 0 0; }
+#tax-business-panel .sme-extra-tools .sme-tool > summary::before { display: none; }
+#tax-business-panel .sme-extra-tools .sme-tool > summary .step-no { flex: none; }
+#tax-business-panel .sme-extra-tools .sme-tool > summary::after { content: ""; flex: none; width: 9px; height: 9px; margin-left: auto; border: solid var(--primary); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s; }
+#tax-business-panel .sme-extra-tools .sme-tool[open] > summary::after { transform: rotate(225deg); }
+#tax-business-panel .sme-extra-tools .sme-form { align-content: start; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
 #tax-business-panel .sme-extra-tools .sme-result { padding: 18px; border-radius: 8px; }
-@media (max-width: 900px) { #tax-business-panel .sme-extra-tools { grid-template-columns: 1fr; } }
+#sme-result { scroll-margin-top: 90px; }
+
+/* จอแคบ (คอลัมน์เดียว): หัวข้อ 1–4 เรียงต่อกัน แล้วผลลัพธ์อยู่ท้ายสุด เหมือนแท็บบุคคลธรรมดา */
+@media (max-width: 900px) {
+  .sme-business-panel { display: flex; flex-direction: column; }
+  #tax-business-panel .sme-tax-layout { display: contents; }
+  #tax-business-panel .sme-primary-form, .sme-corporate-result { margin: 0 20px; }
+  #tax-business-panel .sme-extra-tools { width: 100%; margin-top: 0; }
+  .sme-corporate-result { order: 1; margin-top: 24px; }
+}
 
 /* ===== หน้าคำนวณภาษี: อนิเมชัน ===== */
 /* หัวข้อเลื่อนขึ้นตอนเปิดหน้า */
