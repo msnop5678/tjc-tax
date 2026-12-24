@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * อีเมล: สร้างจาก template → เก็บลง email_outbox → ส่ง (ทันทีหรือผ่าน tools/send-mail.php)
+ * อีเมล: สร้างจาก template → เก็บลง email_outbox → ส่ง (ทันทีหรือผ่าน tools/cron/send-mail.php)
  * การส่งอีเมลล้มเหลวต้องไม่ทำให้งานหลัก (สั่งซื้อ, ส่งคำขอ) ล้มตาม
  */
 final class Mail

@@ -14,7 +14,7 @@ $fail = [];
 try {
     $pdo = Database::pdo();
     $pdo->query('SELECT 1')->fetchColumn();
-    // อีเมลค้างคิวนานผิดปกติ = cron tools/send-mail.php ไม่ทำงาน
+    // อีเมลค้างคิวนานผิดปกติ = cron tools/cron/send-mail.php ไม่ทำงาน
     $stuck = (int) $GLOBALS['config']['alerts']['mail_stuck_minutes'];
     $n = (int) $pdo->query("SELECT COUNT(*) FROM email_outbox WHERE status = 'queued' AND send_after < NOW() - INTERVAL $stuck MINUTE")->fetchColumn();
     if ($n > 0) $fail[] = 'mail_queue';
