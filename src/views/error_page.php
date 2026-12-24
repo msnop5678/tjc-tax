@@ -7,7 +7,7 @@ try {
 } catch (Throwable $ex) {
     while (ob_get_level()) ob_end_clean();
     echo '<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' . e($pageTitle) . '</title>'
-       . '<link rel="stylesheet" href="' . e(asset('css/style.css')) . '"></head><body><main>';
+       . stylesheets() . '</head><body><main>';
     $plain = true;
 }
 ?>
