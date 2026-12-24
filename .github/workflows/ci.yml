@@ -1,0 +1,53 @@
+# รันอัตโนมัติเมื่อเปิดหรืออัปเดต PR เข้า main (ไม่รันซ้ำหลัง merge เพื่อประหยัดนาที Actions)
+# ไม่รวมชุด e2e: ต้องใช้ Apache และข้อมูลตัวอย่าง (ดู .claude/rules/testing.md)
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:   # กดรันเองได้จากแท็บ Actions
+
+concurrency:   # push ซ้ำใน PR เดิม → ยกเลิกรอบเก่า
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04   # มี PHP 8.3 และ Node ติดตั้งมาแล้ว
+    timeout-minutes: 10
+
+    services:
+      db:
+        image: mariadb:10.6
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: 1
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: ตรวจ syntax ของ PHP
+        run: git ls-files -z '*.php' | xargs -0 -n1 -P4 php -l
+
+      - name: ทดสอบคำนวณภาษี SME
+        run: node tests/calculators/sme-calculators.test.js
+
+      - name: สร้างฐานข้อมูล (ตาม DEPLOY.md ข้อ 3)
+        run: |
+          sql() { docker exec -i ${{ job.services.db.id }} mariadb -uroot --default-character-set=utf8mb4 "$@"; }
+          sql -e "CREATE DATABASE acct_market CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+          for f in schema seed migrations/010_tax_2569 migrations/011_tax_2569_more; do
+            sql acct_market < "database/$f.sql"
+          done
+
+      - name: ทดสอบคำนวณภาษีบุคคล
+        run: node tests/calculators/tax-engine.test.js
