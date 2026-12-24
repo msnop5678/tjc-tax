@@ -1,0 +1,38 @@
+/* consultations.css — นัดปรึกษา */
+
+/* Micro-consultation */
+.consult-hero { padding: 76px 0 70px; color: #fff; background: radial-gradient(circle at 80% 10%, #53d2fb 0, transparent 28%), linear-gradient(120deg,#073d70,#087fc4); }
+.consult-hero h1 { max-width: 720px; margin: 8px 0 16px; color: #fff; font-size: clamp(2.1rem,5vw,4.2rem); line-height: 1.13; }
+.consult-hero h1 em { color: #b6efff; font-style: normal; }
+.consult-hero p { max-width: 620px; color: #e2f6ff; font-size: 1.06rem; }
+.consult-hero .eyebrow { color: #b6efff; }
+.consult-steps { display:flex; flex-wrap:wrap; gap: 10px; margin-top: 28px; }
+.consult-steps span { border:1px solid rgba(255,255,255,.27); background:rgba(255,255,255,.08); border-radius:99px; padding:8px 14px; font-size:.86rem; }
+.consult-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:18px; }
+.consult-card { display:flex; flex-direction:column; gap:16px; }
+.consult-card-top { display:flex; align-items:center; gap:12px; }
+.consult-card h3 { margin:0; font-size:1.03rem; }
+.consult-card p { margin:0; }
+.consult-topics { min-height:42px; color:#4d6480; font-size:.88rem; }
+.consult-price { display:flex; align-items:baseline; gap:5px; color:#5b718a; }
+.consult-price strong { color:#087fc4; font-size:1.5rem; }
+.consult-price span { font-size:.85rem; }
+.consult-card .btn { margin-top:auto; }
+.consult-note { margin:30px auto 0; max-width:850px; text-align:center; padding:16px; border-radius:12px; background:#e9f7ff; color:#075f96; }
+.consult-book-wrap { max-width: 1030px; }
+.consult-book-head { display:flex; align-items:center; gap:16px; margin:20px 0; }
+.consult-book-head h1 { margin:0 0 4px; }
+.consult-book-head p { margin:0; }
+.consult-book-head .consult-price { margin-left:auto; }
+.consult-book-grid { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(240px,.8fr); gap:20px; align-items:start; }
+.consult-summary ul { margin:0; padding-left:20px; }
+.consult-summary li { margin:10px 0; }
+.consult-summary hr { border:0; border-top:1px solid var(--line); margin:18px 0; }
+@media (max-width:700px) {
+  .consult-hero { padding:52px 0; }
+  .consult-book-grid { grid-template-columns:1fr; }
+  .consult-book-head { flex-wrap:wrap; }
+  .consult-book-head .consult-price { margin-left:0; width:100%; }
+  .consult-steps { gap:7px; }
+  .consult-steps span { font-size:.77rem; padding:7px 10px; }
+}

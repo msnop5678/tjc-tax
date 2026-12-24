@@ -5,7 +5,7 @@ Thai web app for tax and accounting: free tax calculators, a directory of accoun
 ## Stack
 
 - PHP 8.1+ (tested with 8.5) without a framework, Composer or build step. MariaDB 10.6+ through PDO.
-- Vanilla JavaScript and one stylesheet, served as written.
+- Vanilla JavaScript and plain CSS split by area, served as written.
 - `package.json` lists only `@google/genai`; nothing in the PHP or JS uses it.
 
 ## Architecture

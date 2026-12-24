@@ -40,7 +40,7 @@ $ogImage  = $ogImage ?? abs_url('assets/img/og-default.png');
   <link rel="apple-touch-icon" href="<?= e(url('assets/img/apple-touch-icon.png')) ?>">
   <link rel="manifest" href="<?= e(url('site.webmanifest')) ?>">
   <meta name="theme-color" content="#ffffff">
-  <link rel="stylesheet" href="<?= e(asset('css/style.css')) ?>">
+  <?= stylesheets() ?>
   <script src="<?= e(asset('js/site.js')) ?>" defer></script>
 </head>
 <body>

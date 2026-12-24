@@ -24,6 +24,16 @@ function asset(string $path): string
     return url('assets/' . ltrim($path, '/')) . '?v=' . $v;
 }
 
+/** แท็ก <link> ของ CSS ทั้งเว็บ — ลำดับมีผล: ไฟล์หลังทับไฟล์ก่อนหน้า ห้ามสลับ */
+function stylesheets(): string
+{
+    $out = '';
+    foreach (['base', 'home', 'calculator', 'directory', 'shop', 'consultations', 'dashboard', 'account', 'admin'] as $name) {
+        $out .= '<link rel="stylesheet" href="' . e(asset("css/$name.css")) . '">' . "\n";
+    }
+    return $out;
+}
+
 /** รูปโปรไฟล์ (หรืออักษรแรกของชื่อถ้ายังไม่มีรูป) — $class กำหนดขนาด/รูปทรงจาก CSS */
 function avatar_html(array $user, string $class = 'avatar'): string
 {
