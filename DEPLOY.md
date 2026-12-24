@@ -22,7 +22,7 @@ src/         โค้ดระบบ
 config/      config.php (ค่าตั้งต้น) + local.php (ค่าจริงและคีย์ลับ ต้องสร้างเอง ห้ามขึ้น Git)
 database/    schema.sql, seed.sql, migrations/, data/
 storage/     ไฟล์สินค้าที่ขาย, อีเมล, ไฟล์สำรอง, log error ← PHP ต้องเขียนได้ และต้องอยู่นอก public
-tools/       สคริปต์สำหรับรันจาก command line
+tools/       สคริปต์สำหรับรันจาก command line: cron/ (งานตั้งเวลา), admin/, setup/ (ติดตั้งครั้งแรก), dev/ (เครื่องพัฒนาเท่านั้น)
 tests/       ชุดทดสอบ
 ```
 
@@ -41,8 +41,8 @@ mysql -u root --default-character-set=utf8mb4 acct_market < database/schema.sql 
 mysql -u root --default-character-set=utf8mb4 acct_market < database/seed.sql        # ข้อมูลตั้งต้น + อัตราภาษีปี 2568
 mysql -u root --default-character-set=utf8mb4 acct_market < database/migrations/010_tax_2569.sql
 mysql -u root --default-character-set=utf8mb4 acct_market < database/migrations/011_tax_2569_more.sql
-php tools/import-th-address.php                       # ตำบล/อำเภอ/จังหวัด/รหัสไปรษณีย์ 7,455 แถว
-php tools/make-admin.php you@yourdomain.com           # สร้างบัญชีแอดมิน (ไม่ใส่รหัสผ่าน = สุ่มให้ และแสดงครั้งเดียว)
+php tools/setup/import-th-address.php                       # ตำบล/อำเภอ/จังหวัด/รหัสไปรษณีย์ 7,455 แถว
+php tools/admin/make-admin.php you@yourdomain.com           # สร้างบัญชีแอดมิน (ไม่ใส่รหัสผ่าน = สุ่มให้ และแสดงครั้งเดียว)
 # storage/secret.key ถูกสร้างอัตโนมัติ (คีย์เข้ารหัสรหัสผ่านที่แอดมินตั้งให้) — สำรองไฟล์นี้ไว้ ถ้าหาย รหัสที่เก็บไว้จะเปิดดูไม่ได้
 #   หรือกำหนดเองด้วย APP_KEY=<base64 32 ไบต์>  สร้างได้ด้วย: php -r "echo base64_encode(random_bytes(32));"
 ```
@@ -56,7 +56,6 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON acct_market.* TO 'acct'@'localhost';
 ### อัปเดตฐานข้อมูลที่ใช้อยู่แล้ว
 รันเฉพาะไฟล์ใน `database/migrations/` ที่ใหม่กว่าเวอร์ชันที่ติดตั้งไว้ โดยเรียงตามเลข **สำรองข้อมูลก่อนทุกครั้ง** (ดูข้อ 5)
 migration ส่วนใหญ่ใช้ `IF NOT EXISTS` จึงรันซ้ำได้โดยไม่เสียหาย
-สำหรับระบบปรึกษาด่วน ให้อัปเดต migration `022_micro_consultations.sql` และ `023_consultation_payments.sql` ตามลำดับ
 
 ## 4. ตั้งค่า `config/local.php`
 
@@ -79,7 +78,7 @@ migration ส่วนใหญ่ใช้ `IF NOT EXISTS` จึงรัน�
 | `auth.admin_2fa_required` (`ADMIN_2FA`) | บังคับแอดมินใช้ยืนยันตัวตน 2 ขั้น ค่าเริ่มต้นจะเปิดเองเมื่อ `debug = false` **ไม่ควรปิด** |
 | `analytics.ga_id` (`GA_MEASUREMENT_ID`) | Google Analytics (ไม่บังคับ) จะมีแบนเนอร์ขอความยินยอมคุกกี้ขึ้นให้เอง |
 
-ทดสอบอีเมลหลังตั้งค่า: `php tools/test-mail.php you@yourdomain.com`
+ทดสอบอีเมลหลังตั้งค่า: `php tools/admin/test-mail.php you@yourdomain.com`
 
 ### ส่งอีเมลจริง (รหัส OTP สมัครสมาชิก / ยืนยัน 2 ขั้น / เปลี่ยนอีเมล)
 ระบบส่งรหัส OTP **ทางอีเมลเท่านั้น** (ไม่มี SMS — ไม่มีค่าใช้จ่ายต่อข้อความ) ถ้าส่งอีเมลไม่ได้ จะสมัครสมาชิกและเข้าหลังบ้านไม่ได้
@@ -96,19 +95,19 @@ migration ส่วนใหญ่ใช้ `IF NOT EXISTS` จึงรัน�
 
 ## 5. งานที่ต้องตั้งเวลาให้รันเอง
 
-| งาน | ความถี่ | คำสั่ง |
-|---|---|---|
-| ส่งอีเมลที่ค้างหรือส่งไม่สำเร็จ | ทุก 1–5 นาที | `php tools/send-mail.php` |
-| สำรองฐานข้อมูลและไฟล์ | ทุกวัน (เช่น ตี 3) | `php tools/backup.php --with-files` (เก็บไว้ 14 ชุด เปลี่ยนได้ด้วย `--keep=N`) |
-| สแกนไวรัสไฟล์ทั้งหมดซ้ำ (เมื่อมี ClamAV) | ทุกวัน หลังอัปเดตฐานข้อมูลไวรัส | `php tools/scan-files.php --all` |
+| งาน | ความถี่ |
+|---|---|
+| ส่งอีเมลที่ค้างหรือส่งไม่สำเร็จ | ทุก 1–5 นาที |
+| สำรองฐานข้อมูลและไฟล์ (เก็บไว้ 14 ชุด เปลี่ยนได้ด้วย `--keep=N`) | ทุกวัน (เช่น ตี 3) |
+| สแกนไวรัสไฟล์ทั้งหมดซ้ำ (เมื่อมี ClamAV) | ทุกวัน หลังอัปเดตฐานข้อมูลไวรัส |
 
 **Linux (crontab -e):**
 ```
-*/2 * * * * php /var/www/acct/tools/send-mail.php
-0 3 * * *   php /var/www/acct/tools/backup.php --with-files
-30 4 * * *  php /var/www/acct/tools/scan-files.php --all
+*/2 * * * * php /var/www/acct/tools/cron/send-mail.php
+0 3 * * *   php /var/www/acct/tools/cron/backup.php --with-files
+30 4 * * *  php /var/www/acct/tools/cron/scan-files.php --all
 ```
-**Windows:** ใช้ Task Scheduler รัน `C:\xampp\php\php.exe "D:\path\tools\send-mail.php"` ตามความถี่ในตาราง
+**Windows:** ใช้ Task Scheduler รัน `C:\xampp\php\php.exe "D:\path\tools\cron\send-mail.php"` ตามความถี่ในตาราง ส่วนอีก 2 งานเปลี่ยนชื่อไฟล์และตัวเลือกตามตัวอย่าง Linux
 
 > ไฟล์สำรองอยู่ใน `storage/backups/` **ต้องคัดลอกออกไปเก็บนอกเครื่องด้วย** (Google Drive, S3 หรือเครื่องอื่น) ถ้าเซิร์ฟเวอร์เสีย ไฟล์สำรองที่อยู่ในเครื่องเดียวกันจะหายไปด้วย
 > กู้คืนฐานข้อมูล: `gunzip -c acct_market-YYYYMMDD-HHMMSS.sql.gz | mysql -u root acct_market`
@@ -130,14 +129,13 @@ sudo systemctl enable --now clamav-freshclam clamav-daemon
 - สแกนอีกรอบตอนแอดมินกดอนุมัติ ถ้าเจอไวรัส ระบบจะไม่ให้อนุมัติ
 - ถ้า `scan-files.php` เจอไวรัสในสินค้าที่วางขายอยู่ ระบบจะซ่อนสินค้านั้นทันที ปิดการดาวน์โหลด และส่งอีเมลแจ้งแอดมิน
 
-หลังติดตั้ง ให้รัน `php tools/scan-files.php` หนึ่งครั้ง เพื่อสแกนไฟล์เก่าที่ค้างสถานะ "ยังไม่สแกน"
+หลังติดตั้ง ให้รัน `php tools/cron/scan-files.php` หนึ่งครั้ง เพื่อสแกนไฟล์เก่าที่ค้างสถานะ "ยังไม่สแกน"
 
 ## 7. ความปลอดภัยของแอดมิน และการเฝ้าดูระบบ
 
 ### ยืนยันตัวตน 2 ขั้น (บังคับสำหรับแอดมิน)
 - ยืนยันตัวตน 2 ขั้นใช้**รหัส 6 หลักที่ส่งไปทางอีเมลที่ใช้ล็อกอิน** (อายุ 10 นาที ใช้ครั้งเดียว ผิด 5 ครั้งต้องขอใหม่) ส่งทันทีไม่ผ่านคิว จึง**ต้องตั้ง SMTP ให้ใช้งานได้ก่อน** เมื่อ `debug = false` แอดมิน/ทีมงานถูกบังคับใช้เมื่อเข้าสู่ระบบจากเครื่องใหม่ (เครื่องที่กรอกรหัสแล้วจดจำไว้ 30 วัน — เปลี่ยนรหัสผ่านแล้วต้องกรอกใหม่ทุกเครื่อง) บัญชีแอดมินจึงต้องมีอีเมลจริง (ผู้ใช้ทั่วไปเปิดเองได้ที่ **บัญชีของฉัน → ยืนยันตัวตน 2 ขั้น**)
-- **เวลาบนเซิร์ฟเวอร์ต้องตรง** (เปิด NTP) ถ้าคลาดเกิน 30 วินาที รหัส 6 หลักจะใช้ไม่ได้
-- **ผู้ใช้เข้าอีเมลตัวเองไม่ได้** ให้รัน `php tools/reset-2fa.php <อีเมล>` บนเซิร์ฟเวอร์เพื่อปิด 2 ขั้น (แอดมินที่ถูกบังคับปิดไม่ได้ ต้องแก้อีเมลในฐานข้อมูลแทน) ระบบจะส่งอีเมลแจ้งเจ้าของบัญชีและบันทึกไว้ทุกครั้ง
+- **ผู้ใช้เข้าอีเมลตัวเองไม่ได้** ให้รัน `php tools/admin/reset-2fa.php <อีเมล>` บนเซิร์ฟเวอร์เพื่อปิด 2 ขั้น (แอดมินที่ถูกบังคับปิดไม่ได้ ต้องแก้อีเมลในฐานข้อมูลแทน) ระบบจะส่งอีเมลแจ้งเจ้าของบัญชีและบันทึกไว้ทุกครั้ง
 
 ### บันทึกการกระทำของแอดมิน
 ดูได้ที่ **หลังบ้าน → ระบบ → บันทึกการกระทำแอดมิน** ระบบบันทึกเรื่องต่อไปนี้ พร้อมเวลา, IP และข้อมูลที่แอดมินกรอก (ยกเว้นรหัสผ่าน)
@@ -154,28 +152,28 @@ sudo systemctl enable --now clamav-freshclam clamav-daemon
     - `mail_queue` = อีเมลค้างคิวเกิน 30 นาที (cron `send-mail.php` ไม่ทำงาน)
     - `storage` = เขียนไฟล์ไม่ได้
     - `disk` = พื้นที่ดิสก์เหลือน้อยกว่า 500 MB
-- ทดสอบว่าอีเมลแจ้งเตือนส่งถึงจริง: ตั้ง `ALERT_EMAIL` แล้วรัน `php tools/test-mail.php <อีเมลนั้น>`
+- ทดสอบว่าอีเมลแจ้งเตือนส่งถึงจริง: ตั้ง `ALERT_EMAIL` แล้วรัน `php tools/admin/test-mail.php <อีเมลนั้น>`
 
 ## 8. รายการตรวจก่อนเปิดใช้จริง
 
 - [ ] `debug = false`, `force_https = true`
 - [ ] ใช้คีย์ Opn จริง และตั้ง webhook แล้ว ทดลองซื้อจริง 1 รายการ (พร้อมเพย์ 20 บาท) แล้วคืนเงิน และทดลองจ่ายด้วยบัตรให้หน้าต่างกรอกบัตรเปิดได้ (ตรวจว่า `storage/logs/csp-*.log` ไม่มีรายการใหม่)
 - [ ] ถ้าใช้ Cloudflare: ตั้ง SSL/TLS เป็น **Full (strict)** (ระบบอ่าน `X-Forwarded-Proto` / `CF-Visitor` เพื่อตั้งคุกกี้ Secure ให้เอง)
-- [ ] ส่งอีเมลจริงได้ (`tools/test-mail.php`) และอีเมลไม่ตกไปอยู่ในสแปม
+- [ ] ส่งอีเมลจริงได้ (`tools/admin/test-mail.php`) และอีเมลไม่ตกไปอยู่ในสแปม
 - [ ] แอดมินทุกคนเปิดยืนยันตัวตน 2 ขั้นแล้ว (หน้าบันทึกการกระทำแอดมินต้องไม่มีคำเตือนสีแดง)
 - [ ] ตั้ง `ALERT_EMAIL` และ monitor `health.php` ใน UptimeRobot แล้ว
 - [ ] อัปโหลดโค้ดจาก Git (`git clone` / `git pull`) โดยไม่มี `config/local.php` อยู่ใน repository
 - [ ] ใส่ข้อมูลบริษัทครบ (เปิดหน้าใบเสร็จแล้วต้องไม่มีคำเตือนสีแดง) และตั้ง `vat_registered` ให้ตรงกับความจริง
 - [ ] ผู้ทำบัญชียืนยันอัตราหัก ณ ที่จ่ายของผู้ขาย (`payout.wht_rate`) แล้ว
 - [ ] ให้นักกฎหมายตรวจหน้า `privacy.php` และ `terms.php` แล้ว
-- [ ] ลบข้อมูลตัวอย่าง: `php tools/seed-demo.php --remove`
+- [ ] ลบข้อมูลตัวอย่าง: `php tools/dev/seed-demo.php --remove`
 - [ ] ตั้งเวลารันงานในข้อ 5 ครบ และทดลองกู้คืนจากไฟล์สำรองได้จริง 1 ครั้ง
 - [ ] ส่ง `https://โดเมน/sitemap.xml` ใน Google Search Console
 - [ ] (ถ้าใช้) ใส่ `GA_MEASUREMENT_ID` แล้วแบนเนอร์คุกกี้ขึ้น
 
 ## 9. ชุดทดสอบ
 
-ต้องเปิด Apache และฐานข้อมูลไว้ และมีข้อมูลตัวอย่าง (`php tools/seed-demo.php`) **ให้รันบนเครื่องพัฒนาเท่านั้น ห้ามรันบนระบบจริง** เพราะชุดทดสอบจะสร้างและลบผู้ใช้ทดสอบเอง
+ต้องเปิด Apache และฐานข้อมูลไว้ และมีข้อมูลตัวอย่าง (`php tools/dev/seed-demo.php`) **ให้รันบนเครื่องพัฒนาเท่านั้น ห้ามรันบนระบบจริง** เพราะชุดทดสอบจะสร้างและลบผู้ใช้ทดสอบเอง
 
 ```powershell
 powershell -File tests\run-all.ps1

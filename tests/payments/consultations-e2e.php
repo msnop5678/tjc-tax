@@ -1,0 +1,150 @@
+<?php
+// ทดสอบการจองนัดไม่ให้เวลาซ้อน และการชำระค่าปรึกษาผ่าน Opn ปลอม
+declare(strict_types=1);
+define('BASE', 'http://127.0.0.1:8090/acct_market/');
+const FAKE = 'http://127.0.0.1:8765';
+require __DIR__ . '/../../src/bootstrap.php';
+require __DIR__ . '/../support/lib-http.php';
+require __DIR__ . '/../../tools/dev/lib-cleanup.php';
+
+$pdo = Database::pdo();
+$stamp = time() . mt_rand(100, 999);
+$stateFile = sys_get_temp_dir() . "/fake-consult-omise-$stamp.json";
+$env = [
+    'PAYMENT_PROVIDER' => 'omise', 'OMISE_PUBLIC_KEY' => 'pkey_test_fake', 'OMISE_SECRET_KEY' => 'skey_test_fake',
+    'OMISE_API_BASE' => FAKE, 'SITE_URL' => 'http://127.0.0.1:8090', 'FAKE_OMISE_STATE' => $stateFile,
+    'SystemRoot' => getenv('SystemRoot'), 'TEMP' => sys_get_temp_dir(), 'TMP' => sys_get_temp_dir(), 'PATH' => getenv('PATH'),
+];
+$procs = [];
+foreach ([['127.0.0.1:8765', __DIR__ . '/../support/fake-omise.php'], ['127.0.0.1:8090', __DIR__ . '/../app-router.php']] as [$addr, $router]) {
+    $procs[] = proc_open([PHP_BINARY, '-S', $addr, $router], [1 => ['file', 'NUL', 'w'], 2 => ['file', 'NUL', 'w']], $pipes, dirname(__DIR__, 2), $env);
+}
+for ($i = 0; $i < 50; $i++) {
+    if (@file_get_contents(BASE . 'index.php') !== false && @fsockopen('127.0.0.1', 8765)) break;
+    usleep(100000);
+}
+
+$testUsers = [];
+$mark = outbox_mark();
+$fake = fn(string $path) => json_decode((string) @file_get_contents(FAKE . $path), true);
+$register = function (Client $client, string $email, string $name) use ($pdo, &$testUsers): int {
+    $client->get('register.php');
+    test_register($client, ['display_name' => $name, 'email' => $email, 'password' => 'password123', 'password_confirm' => 'password123', 'accept' => 1]);
+    $id = (int) $pdo->query('SELECT id FROM users WHERE email = ' . $pdo->quote($email))->fetchColumn();
+    $testUsers[] = $id;
+    return $id;
+};
+$schedule = new DateTimeImmutable('+2 days', new DateTimeZone('Asia/Bangkok'));
+$schedule = $schedule->setTime(10, 0);
+while ((int) $schedule->format('N') > 6) $schedule = $schedule->modify('+1 day');
+$book = function (Client $client, string $slug, DateTimeImmutable $at) use ($stamp): Client {
+    $path = 'consultation-book.php?slug=' . rawurlencode($slug);
+    $client->get($path);
+    return $client->post($path, [
+        'scheduled_at' => $at->format('Y-m-d\TH:i'),
+        'topic' => 'ทดสอบการนัดหมาย ' . $stamp,
+        'question' => 'รายละเอียดสำหรับทดสอบระบบ',
+    ]);
+};
+
+try {
+    $expert = new Client();
+    $expertEmail = "consult-expert-$stamp@example.com";
+    $expertId = $register($expert, $expertEmail, 'ผู้เชี่ยวชาญทดสอบ');
+    $pdo->prepare("UPDATE users SET role='accountant' WHERE id=?")->execute([$expertId]);
+    $pdo->prepare('INSERT INTO accountant_profiles (user_id,office_name,slug,province) VALUES (?,?,?,?)')
+        ->execute([$expertId, 'สำนักงานทดสอบปรึกษา', "consult-$stamp", 'กรุงเทพมหานคร']);
+    $accountantId = (int) $pdo->lastInsertId();
+    $pdo->prepare('INSERT INTO consultation_offers (accountant_id,is_active,duration_minutes,price_satang) VALUES (?,1,30,39000)')
+        ->execute([$accountantId]);
+    $slug = "consult-$stamp";
+
+    $customer = new Client();
+    $customerId = $register($customer, "consult-customer-$stamp@example.com", 'ลูกค้าทดสอบ');
+    echo "การจองและการชำระค่าปรึกษา\n";
+    $book($customer, $slug, $schedule);
+    $bookingId = (int) $pdo->query("SELECT id FROM consultation_bookings WHERE customer_id=$customerId ORDER BY id DESC LIMIT 1")->fetchColumn();
+    check('คำขอใหม่รอผู้เชี่ยวชาญตอบรับก่อนชำระเงิน', $bookingId > 0
+        && $pdo->query("SELECT status FROM consultation_bookings WHERE id=$bookingId")->fetchColumn() === 'requested');
+
+    $overlap = $book($customer, $slug, $schedule->modify('+15 minutes'));
+    check('ปฏิเสธเวลาที่ทับซ้อนกับนัด 30 นาที', $overlap->status === 200 && str_contains($overlap->body, 'ทับซ้อนกับนัดอื่น'));
+    $late = $book($customer, $slug, $schedule->setTime(18, 45));
+    check('ปฏิเสธเวลาที่นัด 30 นาทีจะสิ้นสุดหลัง 19:00', $late->status === 200 && str_contains($late->body, 'สิ้นสุดไม่เกิน 19:00'));
+
+    $expert->get('account/consultations.php');
+    $expert->post('account/consultations.php', ['action' => 'booking', 'booking_id' => $bookingId, 'status' => 'confirmed']);
+    check('ผู้เชี่ยวชาญเปลี่ยนคำขอเป็นยืนยันโดยไม่รับเงินไม่ได้', $pdo->query("SELECT status FROM consultation_bookings WHERE id=$bookingId")->fetchColumn() === 'requested'
+        && str_contains($expert->body, 'ชำระเงินก่อนยืนยันนัด'));
+    $expert->get('account/consultations.php');
+    $expert->post('account/consultations.php', ['action' => 'booking', 'booking_id' => $bookingId, 'status' => 'payment_pending']);
+    check('ผู้เชี่ยวชาญตอบรับแล้วเปลี่ยนสถานะเป็นรอชำระเงิน', $pdo->query("SELECT status FROM consultation_bookings WHERE id=$bookingId")->fetchColumn() === 'payment_pending');
+
+    $customer->get('account/consultations.php');
+    check('ลูกค้าเห็นปุ่มชำระเงินหลังผู้เชี่ยวชาญตอบรับ', str_contains($customer->body, 'consultation-pay.php?booking=' . $bookingId));
+    $customer->post('consultation-pay.php?booking=' . $bookingId, ['action' => 'promptpay']);
+    $customer->follow();
+    $attempt = $pdo->query("SELECT * FROM consultation_payment_attempts WHERE booking_id=$bookingId ORDER BY id DESC LIMIT 1")->fetch();
+    $charge = $fake('/_test/get/' . $attempt['charge_id']);
+    check('สร้าง PromptPay charge ด้วยยอดและรหัสนัดถูกต้อง', $attempt && $charge
+        && (int) $charge['amount'] === 39000
+        && $charge['metadata']['booking_id'] === (string) $bookingId);
+    $customer->get('consultation-pay-status.php?booking=' . $bookingId);
+    check('สถานะ QR ที่ยังไม่ชำระตอบ pending', json_decode($customer->body, true)['status'] === 'payment_pending');
+    $expert->get('account/consultations.php');
+    $expert->post('account/consultations.php', ['action' => 'booking', 'booking_id' => $bookingId, 'status' => 'cancelled']);
+    check('ยกเลิกนัดไม่ได้ขณะที่ QR ยังชำระได้', $pdo->query("SELECT status FROM consultation_bookings WHERE id=$bookingId")->fetchColumn() === 'payment_pending'
+        && str_contains($expert->body, 'รอให้หมดอายุก่อน'));
+    (new OmiseClient(['public_key' => 'pkey_test_fake', 'secret_key' => 'skey_test_fake', 'api_base' => FAKE, 'timeout' => 5]))
+        ->markAsPaid($attempt['charge_id']);
+    $webhook = new Client();
+    $webhook->postRaw('webhooks/omise.php', json_encode([
+        'object' => 'event', 'id' => "evnt_consult_$stamp", 'key' => 'charge.complete',
+        'data' => ['object' => 'charge', 'id' => $attempt['charge_id']],
+    ]));
+    check('webhook ยืนยันการจ่ายจริงแล้วเปลี่ยนนัดเป็นยืนยัน', $pdo->query("SELECT status FROM consultation_bookings WHERE id=$bookingId")->fetchColumn() === 'confirmed'
+        && $pdo->query("SELECT status FROM consultation_payment_attempts WHERE id={$attempt['id']}")->fetchColumn() === 'successful');
+    $customer->get('consultation-pay-status.php?booking=' . $bookingId);
+    check('สถานะหลัง webhook ตอบยืนยันพร้อมลิงก์กลับ', json_decode($customer->body, true)['status'] === 'confirmed'
+        && str_contains(json_decode($customer->body, true)['redirect'], 'account/consultations.php'));
+
+    $secondAt = $schedule->setTime(11, 0);
+    $book($customer, $slug, $secondAt);
+    $cardBookingId = (int) $pdo->query("SELECT id FROM consultation_bookings WHERE customer_id=$customerId AND scheduled_at=" . $pdo->quote($secondAt->format('Y-m-d H:i:00')))->fetchColumn();
+    $expert->get('account/consultations.php');
+    $expert->post('account/consultations.php', ['action' => 'booking', 'booking_id' => $cardBookingId, 'status' => 'payment_pending']);
+    $customer->get('consultation-pay.php?booking=' . $cardBookingId);
+    $customer->post('consultation-pay.php?booking=' . $cardBookingId, ['action' => 'card', 'omiseToken' => 'tokn_test_ok']);
+    $cardStatus = (string) $pdo->query("SELECT status FROM consultation_bookings WHERE id=$cardBookingId")->fetchColumn();
+    check('ชำระด้วยบัตรสำเร็จแล้วยืนยันนัดทันที', $cardStatus === 'confirmed'
+        && str_contains((string) $customer->location, 'account/consultations.php'),
+        'status=' . $cardStatus . ', redirect=' . (string) $customer->location . ', message=' . strip_tags($customer->body));
+
+    $mockAt = $schedule->setTime(13, 0);
+    $book($customer, $slug, $mockAt);
+    $mockBookingId = (int) $pdo->query("SELECT id FROM consultation_bookings WHERE customer_id=$customerId AND scheduled_at=" . $pdo->quote($mockAt->format('Y-m-d H:i:00')))->fetchColumn();
+    $expert->get('account/consultations.php');
+    $expert->post('account/consultations.php', ['action' => 'booking', 'booking_id' => $mockBookingId, 'status' => 'payment_pending']);
+    ConsultationPayments::mockPay($mockBookingId, $customerId, 'promptpay');
+    check('โหมดจำลองบันทึกการชำระและยืนยันนัดได้', $pdo->query("SELECT status FROM consultation_bookings WHERE id=$mockBookingId")->fetchColumn() === 'confirmed'
+        && $pdo->query("SELECT provider FROM consultation_payment_attempts WHERE booking_id=$mockBookingId")->fetchColumn() === 'mock');
+
+    $threeDsAt = $schedule->setTime(14, 0);
+    $book($customer, $slug, $threeDsAt);
+    $threeDsBookingId = (int) $pdo->query("SELECT id FROM consultation_bookings WHERE customer_id=$customerId AND scheduled_at=" . $pdo->quote($threeDsAt->format('Y-m-d H:i:00')))->fetchColumn();
+    $expert->get('account/consultations.php');
+    $expert->post('account/consultations.php', ['action' => 'booking', 'booking_id' => $threeDsBookingId, 'status' => 'payment_pending']);
+    $customer->get('consultation-pay.php?booking=' . $threeDsBookingId);
+    $customer->post('consultation-pay.php?booking=' . $threeDsBookingId, ['action' => 'card', 'omiseToken' => 'tokn_test_3ds']);
+    check('บัตรที่ต้องยืนยัน 3-D Secure ส่งลูกค้าไปยังธนาคาร', str_starts_with((string) $customer->location, FAKE . '/3ds/chrg_test_'));
+    $customer->follow();
+    $customer->follow();
+    check('กลับจาก 3-D Secure แล้วตรวจ charge ก่อนยืนยันนัด', $pdo->query("SELECT status FROM consultation_bookings WHERE id=$threeDsBookingId")->fetchColumn() === 'confirmed'
+        && str_contains((string) $customer->location, 'account/consultations.php'));
+} finally {
+    foreach ($procs as $proc) { proc_terminate($proc); proc_close($proc); }
+    dev_delete_users($testUsers);
+    outbox_cleanup($mark);
+    @unlink($stateFile);
+}
+finish();

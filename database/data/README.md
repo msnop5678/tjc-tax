@@ -16,5 +16,5 @@
 ## นำเข้าที่อยู่ (ล้างตารางเดิมแล้วใส่ใหม่):
 
 ```
-php tools/import-th-address.php
+php tools/setup/import-th-address.php
 ```
