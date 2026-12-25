@@ -134,7 +134,7 @@ try {
     $png = "$tmpDir/shot.png";
     $im = imagecreatetruecolor(40, 30); imagepng($im, $png);
     $php = "$tmpDir/evil.xlsx";
-    file_put_contents($php, "<?php system(\$_GET['c']); ?>");
+    file_put_contents($php, "<?php echo 2; ?>");
     $fakeImg = "$tmpDir/fake.png";
     file_put_contents($fakeImg, "<?php echo 1; ?>");
     $form = ['title' => "งบประมาณทดสอบ $stamp", 'category_id' => (int) $payroll['category_id'], 'price' => '150',
