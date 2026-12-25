@@ -47,7 +47,7 @@ final class Consultations
         $start = new DateTimeImmutable($at, new DateTimeZone('Asia/Bangkok'));
         $end = $start->modify("+$duration minutes")->format('Y-m-d H:i:s');
         $st = Database::pdo()->prepare('SELECT 1 FROM consultation_bookings
-            WHERE offer_id=? AND scheduled_at < ? AND DATE_ADD(scheduled_at, INTERVAL duration_minutes MINUTE) > ? LIMIT 1');
+            WHERE offer_id=? AND status<>\'cancelled\' AND scheduled_at < ? AND DATE_ADD(scheduled_at, INTERVAL duration_minutes MINUTE) > ? LIMIT 1');
         $st->execute([$offerId, $end, $at]);
         return !$st->fetchColumn();
     }
