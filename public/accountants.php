@@ -73,7 +73,7 @@ require APP_ROOT . '/src/views/layout_top.php';
           <option value="<?= (int) $p['id'] ?>" <?= (int) $p['id'] === $filters['position'] ? 'selected' : '' ?>><?= e($p['name']) ?></option>
         <?php endforeach; ?>
       </select></label>
-    <?php if ($filters['work'] !== ''): ?><input type="hidden" name="work" value="<?= e($filters['work']) ?>"><?php endif; ?>
+    <input type="hidden" name="work" value="<?= e($filters['work']) ?>">
     <button class="btn btn-primary">ค้นหา</button>
   </form>
 
@@ -84,7 +84,7 @@ require APP_ROOT . '/src/views/layout_top.php';
   </nav>
 
   <div class="result-bar">
-    <span>พบ <strong class="count-up" data-count="<?= (int) $result['total'] ?>"><?= number_format($result['total']) ?></strong> สำนักงาน</span>
+    <span role="status">พบ <strong class="count-up" data-count="<?= (int) $result['total'] ?>"><?= number_format($result['total']) ?></strong> สำนักงาน</span>
     <span class="filter-chips">
       <?php
       $chips = array_filter([
@@ -100,6 +100,7 @@ require APP_ROOT . '/src/views/layout_top.php';
     </span>
   </div>
 
+  <div class="dir-results">
   <?php if (!$result['rows']): ?>
     <div class="card empty">
       <p>ยังไม่พบสำนักงานบัญชีตามเงื่อนไขนี้</p>
@@ -146,6 +147,7 @@ require APP_ROOT . '/src/views/layout_top.php';
       </nav>
     <?php endif; ?>
   <?php endif; ?>
+  </div>
 </div>
 
 <section class="section band">
