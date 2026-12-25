@@ -141,6 +141,17 @@ try {
     $customer->follow();
     check('กลับจาก 3-D Secure แล้วตรวจ charge ก่อนยืนยันนัด', $pdo->query("SELECT status FROM consultation_bookings WHERE id=$threeDsBookingId")->fetchColumn() === 'confirmed'
         && str_contains((string) $customer->location, 'account/consultations.php'));
+
+    $freedAt = $schedule->setTime(15, 0);
+    $bookingsAt = fn(DateTimeImmutable $at): array => $pdo->query("SELECT status FROM consultation_bookings WHERE customer_id=$customerId AND scheduled_at=" . $pdo->quote($at->format('Y-m-d H:i:00')) . ' ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
+    $book($customer, $slug, $freedAt);
+    $freedId = (int) $pdo->query("SELECT MAX(id) FROM consultation_bookings WHERE customer_id=$customerId")->fetchColumn();
+    $expert->get('account/consultations.php');
+    $expert->post('account/consultations.php', ['action' => 'booking', 'booking_id' => $freedId, 'status' => 'cancelled']);
+    $book($customer, $slug, $freedAt);
+    check('ยกเลิกนัดแล้ว → จองเวลาเดิมใหม่ได้', $bookingsAt($freedAt) === ['cancelled', 'requested'], implode(',', $bookingsAt($freedAt)));
+    $again = $book($customer, $slug, $freedAt);
+    check('เวลาที่จองใหม่แล้ว → จองซ้อนไม่ได้', str_contains($again->body, 'ทับซ้อนกับนัดอื่น') && count($bookingsAt($freedAt)) === 2);
 } finally {
     foreach ($procs as $proc) { proc_terminate($proc); proc_close($proc); }
     dev_delete_users($testUsers);

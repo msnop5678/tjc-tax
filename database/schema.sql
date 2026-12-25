@@ -106,6 +106,7 @@ CREATE TABLE IF NOT EXISTS consultation_bookings (
   offer_id BIGINT UNSIGNED NOT NULL,
   customer_id BIGINT UNSIGNED NOT NULL,
   scheduled_at DATETIME NOT NULL,
+  active_slot DATETIME AS (IF(status = 'cancelled', NULL, scheduled_at)) VIRTUAL,  -- NULL เมื่อยกเลิก ให้จองเวลานั้นใหม่ได้
   duration_minutes SMALLINT UNSIGNED NOT NULL,
   price_satang INT UNSIGNED NOT NULL,
   topic VARCHAR(150) NOT NULL,
@@ -118,7 +119,7 @@ CREATE TABLE IF NOT EXISTS consultation_bookings (
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   INDEX idx_consult_booking_customer (customer_id, scheduled_at),
   INDEX idx_consult_booking_offer (offer_id, scheduled_at),
-  UNIQUE KEY uq_consult_booking_slot (offer_id, scheduled_at),
+  UNIQUE KEY uq_consult_booking_active (offer_id, active_slot),
   CONSTRAINT fk_consult_booking_offer FOREIGN KEY (offer_id) REFERENCES consultation_offers(id) ON DELETE CASCADE,
   CONSTRAINT fk_consult_booking_customer FOREIGN KEY (customer_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;

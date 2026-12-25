@@ -29,7 +29,6 @@ curl.exe -s -o NUL -w "%{http_code}" http://127.0.0.1:8090/
 | Form replies without changing the page | The `data-ajax` flow in `site.js` |
 | No mail | Driver `log` writes to `storage/mail/`; then the `email_outbox` table and a `storage/testing.flag` less than 30 minutes old |
 | Order or booking stays pending | `payment_attempts` or `consultation_payment_attempts`, then `payment_events` |
-| Consultation time "taken" after a cancellation | `Consultations::availableAt()` and `uq_consult_booking_slot` both count cancelled bookings |
 | Product has no image or download | The file is missing from `storage/products/` or `public/uploads/products/` |
 | Wrong tax | The active year's rules in the DB, then `tax-engine.js` |
 | Old CSS or JS | Hard refresh, and check that the page uses `asset()` |
