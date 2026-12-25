@@ -71,6 +71,8 @@ try {
     $adminId = (int) $pdo->query('SELECT id FROM users WHERE email = ' . $pdo->quote($adminEmail))->fetchColumn();
     $testUsers[] = $adminId;
     $pdo->exec("UPDATE users SET role = 'admin' WHERE id = $adminId");
+    $admin->get('contact.php');
+    check('มีข้อความแจ้งเตือนค้างอยู่ → ฟอร์มยังเติมอีเมลให้ ไม่มี PHP warning', str_contains($admin->body, 'class="alert-msg"') && str_contains($admin->body, 'value="' . $adminEmail . '"') && noPhpErrors($admin));
 
     $c->get('contact.php');
     $c->post('contact.php', ['topic' => 'refund', 'name' => "ลูกค้า $stamp", 'email' => "cust$stamp@example.com", 'phone' => '081-234-5678',
