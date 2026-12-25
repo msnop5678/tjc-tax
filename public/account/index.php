@@ -12,6 +12,7 @@ $profile = Accountants::findByUser($uid);
 $counts = $profile ? Accountants::leadCounts((int) $profile['id']) : null;
 $leads = $profile ? array_slice(Accountants::leads((int) $profile['id']), 0, 5) : [];
 $purchases = Shop::purchases($uid);
+$isNewCustomer = !$isSeller && !$purchases;   // ยังไม่เคยซื้อไฟล์: ชวนคำนวณภาษี/หานักบัญชีก่อน
 $myProducts = $isSeller ? Shop::sellerProducts($uid) : [];
 $liveProducts = count(array_filter($myProducts, fn($p) => $p['status'] === 'approved'));
 $pendingProducts = count(array_filter($myProducts, fn($p) => $p['status'] === 'pending'));
@@ -60,6 +61,9 @@ require APP_ROOT . '/src/views/layout_top.php';
     <?php if ($isSeller): ?>
       <a class="btn btn-primary" href="<?= e(url('account/product-edit.php')) ?>">+ ลงขายไฟล์</a>
       <?php if ($profile): ?><a class="btn btn-ghost" href="<?= e(url('accountant.php?slug=' . rawurlencode($profile['slug']))) ?>">ดูโปรไฟล์ของฉัน</a><?php endif; ?>
+    <?php elseif ($isNewCustomer): ?>
+      <a class="btn btn-primary" href="<?= e(url('tax-calculator.php')) ?>">คำนวณภาษี</a>
+      <a class="btn btn-ghost" href="<?= e(url('shop.php')) ?>">เลือกซื้อไฟล์</a>
     <?php else: ?>
       <a class="btn btn-primary" href="<?= e(url('shop.php')) ?>">เลือกซื้อไฟล์</a>
       <a class="btn btn-ghost" href="<?= e(url('tax-calculator.php')) ?>">คำนวณภาษี</a>
@@ -93,6 +97,10 @@ require APP_ROOT . '/src/views/layout_top.php';
       <a class="kpi-card" href="<?= e(url('account/sales.php')) ?>"><span>ยอดขาย 30 วัน</span><strong>฿<?= $m((int) $sales30['net']) ?></strong><small><?= (int) $sales30['n'] ?> รายการ (หลังหักค่าธรรมเนียม)</small></a>
       <a class="kpi-card" href="<?= e(url('account/products.php')) ?>"><span>สินค้าวางขาย</span><strong><?= $liveProducts ?></strong><small><?= $pendingProducts ? 'รอตรวจ ' . $pendingProducts . ' รายการ' : 'ทั้งหมด ' . count($myProducts) . ' รายการ' ?></small></a>
       <?php if ($counts): ?><a class="kpi-card<?= $counts['new'] ? ' is-hot' : '' ?>" href="<?= e(url('account/leads.php')) ?>"><span>คำขอติดต่อใหม่</span><strong><?= (int) $counts['new'] ?></strong><small>ติดต่อแล้ว <?= (int) $counts['contacted'] ?> · ปิดงาน <?= (int) $counts['closed'] ?></small></a><?php endif; ?>
+    <?php elseif ($isNewCustomer): ?>
+      <a class="kpi-card is-dark" href="<?= e(url('tax-calculator.php')) ?>"><span>โปรแกรมคำนวณภาษี</span><strong>ฟรี</strong><small>ภาษีเงินได้บุคคลธรรมดา ปีล่าสุด</small></a>
+      <a class="kpi-card" href="<?= e(url('accountants.php')) ?>"><span>หานักบัญชี</span><strong>ทำเนียบ</strong><small>สำนักงานที่ยืนยันตัวตนแล้ว</small></a>
+      <a class="kpi-card" href="<?= e(url('shop.php')) ?>"><span>ร้านไฟล์บัญชี</span><strong>ไฟล์พร้อมใช้</strong><small>Excel และ Template งานบัญชี</small></a>
     <?php else: ?>
       <a class="kpi-card is-dark" href="<?= e(url('account/purchases.php')) ?>"><span>ไฟล์ที่ซื้อ</span><strong><?= count($purchases) ?></strong><small>ดาวน์โหลดเวอร์ชันล่าสุดได้ตลอด</small></a>
       <a class="kpi-card" href="<?= e(url('tax-calculator.php')) ?>"><span>โปรแกรมคำนวณภาษี</span><strong>ฟรี</strong><small>ภาษีเงินได้บุคคลธรรมดา ปีล่าสุด</small></a>
@@ -128,17 +136,19 @@ require APP_ROOT . '/src/views/layout_top.php';
       </section>
     <?php endif; ?>
 
-    <section class="ov-panel">
-      <div class="ov-panel-h"><h3>ไฟล์ที่ซื้อล่าสุด</h3><a href="<?= e(url('account/purchases.php')) ?>">ดูทั้งหมด →</a></div>
-      <?php if (!$purchases): ?><p class="ov-empty">ยังไม่มีไฟล์ที่ซื้อ — <a href="<?= e(url('shop.php')) ?>">ดูร้านไฟล์บัญชี</a></p><?php endif; ?>
-      <?php foreach (array_slice($purchases, 0, 4) as $pu): ?>
-        <div class="ov-row">
-          <span class="recent-ext"><?= e(strtoupper(pathinfo((string) $pu['file_name'], PATHINFO_EXTENSION) ?: 'FILE')) ?></span>
-          <span class="ov-main"><a href="<?= e(url('product.php?slug=' . rawurlencode($pu['slug']))) ?>"><strong><?= e($pu['title']) ?></strong></a><span>ดาวน์โหลดแล้ว <?= (int) $pu['download_count'] ?>/<?= (int) $pu['max_downloads'] ?> ครั้ง</span></span>
-          <a class="btn btn-ghost acc-dl" href="<?= e(url('download.php?product=' . (int) $pu['product_id'])) ?>">ดาวน์โหลด</a>
-        </div>
-      <?php endforeach; ?>
-    </section>
+    <?php if (!$isNewCustomer): ?>
+      <section class="ov-panel">
+        <div class="ov-panel-h"><h3>ไฟล์ที่ซื้อล่าสุด</h3><a href="<?= e(url('account/purchases.php')) ?>">ดูทั้งหมด →</a></div>
+        <?php if (!$purchases): ?><p class="ov-empty">ยังไม่มีไฟล์ที่ซื้อ — <a href="<?= e(url('shop.php')) ?>">ดูร้านไฟล์บัญชี</a></p><?php endif; ?>
+        <?php foreach (array_slice($purchases, 0, 4) as $pu): ?>
+          <div class="ov-row">
+            <span class="recent-ext"><?= e(strtoupper(pathinfo((string) $pu['file_name'], PATHINFO_EXTENSION) ?: 'FILE')) ?></span>
+            <span class="ov-main"><a href="<?= e(url('product.php?slug=' . rawurlencode($pu['slug']))) ?>"><strong><?= e($pu['title']) ?></strong></a><span>ดาวน์โหลดแล้ว <?= (int) $pu['download_count'] ?>/<?= (int) $pu['max_downloads'] ?> ครั้ง</span></span>
+            <a class="btn btn-ghost acc-dl" href="<?= e(url('download.php?product=' . (int) $pu['product_id'])) ?>">ดาวน์โหลด</a>
+          </div>
+        <?php endforeach; ?>
+      </section>
+    <?php endif; ?>
 
     <section class="ov-panel acc-security">
       <div class="ov-panel-h"><h3>ความปลอดภัยของบัญชี</h3></div>
