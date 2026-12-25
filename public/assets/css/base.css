@@ -291,8 +291,7 @@ table.data th { background: #fbf8f3; }
 .site-footer .footer-grid > div > a:not(.brand):hover { color: var(--primary); }
 .footer-bottom { border-top: 1px solid #d9d9d9; padding: 24px 20px; color: #000; font-size: .9rem; }
 @media (max-width: 1000px) {
-  .nav { grid-template-columns: auto 1fr; height: auto; padding-top: 10px; padding-bottom: 6px; row-gap: 4px; }
-  .main-nav { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; overflow-x: auto; }
+  .nav { gap: 16px; }
   .icon-text { display: none; }
   .features-grid, .footer-grid { grid-template-columns: 1fr 1fr; }
 }
@@ -359,6 +358,11 @@ table.detail tr.hit td { color: var(--primary-dark); }
 .nav-actions .icon-text { max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
 .nav-actions .linklike { padding: 8px 6px; font-size: .85rem; }
 @media (max-width: 1240px) { .nav-actions .icon-text { display: none; } }
+@media (max-width: 1000px) { .main-nav { gap: 14px !important; } }
+/* แท็บเล็ต: เหลือแค่โลโก้ ให้เมนูอยู่แถวเดียวได้ */
+@media (min-width: 761px) and (max-width: 880px) {
+  .nav .brand-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
 
 /* ===== เปลี่ยนรหัสผ่าน ===== */
 .pw-input { position: relative; display: block; }
@@ -491,7 +495,7 @@ table.detail tr.hit td { color: var(--primary-dark); }
   .tabbar a.active { color: #056aa8; font-weight: 600; }
   .tabbar a.active svg { background: #e5f5ff; }
   /* header: ซ่อนเมนูข้อความ (ย้ายไปแถบล่าง) แถวเดียว แสดงชื่อเว็บ */
-  .nav { grid-template-columns: minmax(0, 1fr) auto; min-height: 58px; padding-top: 6px; padding-bottom: 6px; }
+  .nav { grid-template-columns: minmax(0, 1fr) auto; height: auto; min-height: 58px; padding-top: 6px; padding-bottom: 6px; }
   .nav .main-nav { display: none; }
   .nav.has-user .brand-text { position: static; width: auto; height: auto; clip: auto; }
   .nav .brand-text { display: inline; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
