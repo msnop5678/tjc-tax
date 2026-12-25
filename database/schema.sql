@@ -377,7 +377,7 @@ CREATE TABLE IF NOT EXISTS email_outbox (
   sent_at     DATETIME NULL,
   INDEX idx_outbox_queue (status, send_after),
   INDEX idx_outbox_to (to_email)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS password_resets (
   id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -388,7 +388,7 @@ CREATE TABLE IF NOT EXISTS password_resets (
   created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_pr_user (user_id),
   CONSTRAINT fk_pr_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 -- ================= 6. รับชำระเงิน (ดู migrations/005_payments.sql) =================
@@ -410,7 +410,7 @@ CREATE TABLE IF NOT EXISTS payment_attempts (
   updated_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   INDEX idx_pa_order (order_id, status),
   CONSTRAINT fk_pa_order FOREIGN KEY (order_id) REFERENCES orders(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- webhook ที่ได้รับจากผู้ให้บริการ (เก็บไว้ตรวจสอบย้อนหลัง และกันประมวลผลซ้ำ)
 CREATE TABLE IF NOT EXISTS payment_events (
@@ -424,7 +424,7 @@ CREATE TABLE IF NOT EXISTS payment_events (
   received_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_pe_event (provider, event_id),
   INDEX idx_pe_charge (charge_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 
@@ -444,7 +444,7 @@ CREATE TABLE IF NOT EXISTS payout_batches (
   note        VARCHAR(500) NULL,
   created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_pb_user FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- เก็บข้อมูลผู้รับเงิน ณ ตอนสร้างรอบ (ถ้าผู้ขายแก้บัญชีภายหลัง เอกสารเดิมไม่เปลี่ยน)
 ALTER TABLE payouts
