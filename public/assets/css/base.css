@@ -483,7 +483,7 @@ table.detail tr.hit td { color: var(--primary-dark); }
 .otp-input { font-size: 1.4rem; letter-spacing: .3em; text-align: center; max-width: 12em; }
 
 /* ===================== มือถือ: แถบเมนูล่าง, แถบสรุปภาษี, ร้านไฟล์ 2 คอลัมน์ ===================== */
-.tabbar { display: none; }
+.tabbar, .nav-menu { display: none; }
 @media (max-width: 760px) {
   body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   .tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
@@ -494,18 +494,35 @@ table.detail tr.hit td { color: var(--primary-dark); }
   .tabbar a svg { width: 22px; height: 22px; padding: 2px 14px; box-sizing: content-box; border-radius: 999px; transition: background .15s; }
   .tabbar a.active { color: #056aa8; font-weight: 600; }
   .tabbar a.active svg { background: #e5f5ff; }
-  /* header: ซ่อนเมนูข้อความ (ย้ายไปแถบล่าง) แถวเดียว แสดงชื่อเว็บ */
-  .nav { grid-template-columns: minmax(0, 1fr) auto; height: auto; min-height: 58px; padding-top: 6px; padding-bottom: 6px; }
+  /* header: เมนูข้อความย้ายเข้าปุ่ม ☰ (ลิงก์หลักอยู่ในแถบล่างด้วย) แถวเดียว แสดงชื่อเว็บ */
+  .nav { gap: 4px; grid-template-columns: minmax(0, 1fr) auto auto; height: auto; min-height: 58px; padding-top: 6px; padding-bottom: 6px; }
   .nav .main-nav { display: none; }
   .nav.has-user .brand-text { position: static; width: auto; height: auto; clip: auto; }
   .nav .brand-text { display: inline; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .brand { min-width: 0; }
   .nav-actions .icon-link, .nav-actions .linklike { min-width: 40px; min-height: 40px; justify-content: center; }
-  .nav.has-user .nav-actions > a:not(.cart-link) { display: none; }
+  .nav.has-user .nav-actions > a:not(.cart-link), .nav-actions form { display: none; }
+  .nav-menu { display: block; }
+  .nav-menu summary { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -9px; border-radius: 10px; color: #142b45; cursor: pointer; list-style: none; -webkit-tap-highlight-color: transparent; }
+  .nav-menu summary::-webkit-details-marker { display: none; }
+  .nav-menu summary:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+  .nav-menu[open] summary { background: #e5f5ff; color: #056aa8; }
+  .nav-menu:not([open]) .nm-close, .nav-menu[open] .nm-open { display: none; }
+  .site-header:has(.nav-menu[open]) { z-index: 31; }   /* เหนือแถบล่างและแถบสรุปภาษี */
+  .nav-menu-panel { position: absolute; top: 100%; left: 0; right: 0; padding: 8px 20px 20px; background: #fff; border-top: 1px solid #dbe7f3; box-shadow: 0 18px 32px rgba(18, 71, 119, .18);
+    max-height: calc(100vh - 60px); max-height: calc(100dvh - 60px); overflow-y: auto; overscroll-behavior: contain; animation: nav-menu-in .18s ease-out; }
+  .nav-menu-panel a:not(.btn), .nav-menu-panel button { display: flex; align-items: center; width: 100%; min-height: 48px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: #142b45; font: inherit; font-weight: 500; text-align: left; text-decoration: none; cursor: pointer; }
+  .nav-menu-panel a:not(.btn):hover, .nav-menu-panel button:hover { background: #f4f9ff; }
+  .nav-menu-panel a.active { background: #e5f5ff; color: #056aa8; font-weight: 600; }
+  .nav-menu-user { margin-top: 8px; padding-top: 8px; border-top: 1px solid #dbe7f3; }
+  .nav-menu-user form { margin: 0; }
+  .nav-menu-user .btn { display: block; margin-top: 10px; text-align: center; }
   /* ปุ่มบัญชีอยู่ในแถบล่างแล้ว */
   .cookie-banner { bottom: calc(72px + env(safe-area-inset-bottom)) !important; }
   #result-main { scroll-margin-top: 76px; }
 }
+@keyframes nav-menu-in { from { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .nav-menu-panel { animation: none; } }
 @media (max-width: 360px) { .tabbar a svg { padding: 2px 8px; } .tabbar a { font-size: .64rem; } }
 
 /* แอดมิน: ตารางรายการเป็นการ์ดบนมือถือ (site.js ใส่ data-label) */

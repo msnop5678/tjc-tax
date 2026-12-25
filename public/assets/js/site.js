@@ -609,3 +609,11 @@ document.addEventListener('DOMContentLoaded', function () {
   });
   window.addEventListener('popstate', function () { load(window.location.href, false); });
 });
+
+// เมนู ☰ บนมือถือ (<details class="nav-menu">): กดนอกเมนู กด Esc หรือกดย้อนกลับมาหน้าเดิม = ปิด
+(function () {
+  function close() { var m = document.querySelector('.nav-menu[open]'); if (m) m.open = false; return m; }
+  document.addEventListener('click', function (ev) { if (ev.target.closest && !ev.target.closest('.nav-menu')) close(); });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { var m = close(); if (m) m.querySelector('summary').focus(); } });
+  window.addEventListener('pagehide', close);
+})();

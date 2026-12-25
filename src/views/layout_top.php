@@ -51,16 +51,21 @@ $icon = [
     'logout' => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/></svg>',
     'shield' => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/></svg>',
 ];
+$navLinks = [
+    'home'          => ['', 'หน้าแรก'],
+    'tax'           => ['tax-calculator.php', 'คำนวณภาษี'],
+    'accountants'   => ['accountants.php', 'หานักบัญชี'],
+    'consultations' => ['consultations.php', 'ปรึกษาด่วน'],
+    'shop'          => ['shop.php', 'ร้านไฟล์บัญชี'],
+];
 ?>
 <header class="site-header">
   <div class="container nav<?= $me ? ' has-user' . ($me['role'] === 'admin' ? ' is-admin' : '') : '' ?>">
     <a class="brand" href="<?= e(url('')) ?>"><span class="brand-mark" aria-hidden="true"><img src="<?= e(asset('img/logo.svg')) ?>" alt="" width="36" height="36"></span> <span class="brand-text"><?= e($GLOBALS['config']['app_name']) ?></span></a>
     <nav class="main-nav" aria-label="เมนูหลัก">
-      <a href="<?= e(url('')) ?>" class="<?= $activeNav === 'home' ? 'active' : '' ?>">หน้าแรก</a>
-      <a href="<?= e(url('tax-calculator.php')) ?>" class="<?= $activeNav === 'tax' ? 'active' : '' ?>">คำนวณภาษี</a>
-      <a href="<?= e(url('accountants.php')) ?>" class="<?= $activeNav === 'accountants' ? 'active' : '' ?>">หานักบัญชี</a>
-      <a href="<?= e(url('consultations.php')) ?>" class="<?= $activeNav === 'consultations' ? 'active' : '' ?>">ปรึกษาด่วน</a>
-      <a href="<?= e(url('shop.php')) ?>" class="<?= $activeNav === 'shop' ? 'active' : '' ?>">ร้านไฟล์บัญชี</a>
+      <?php foreach ($navLinks as $navKey => [$navHref, $navLabel]): ?>
+        <a href="<?= e(url($navHref)) ?>" class="<?= $activeNav === $navKey ? 'active' : '' ?>"><?= e($navLabel) ?></a>
+      <?php endforeach; ?>
     </nav>
     <nav class="nav-actions" aria-label="บัญชีผู้ใช้">
       <?php if ($me): ?>
@@ -80,6 +85,24 @@ $icon = [
         <a href="<?= e(url('register.php')) ?>" class="btn-nav">สมัครสมาชิก</a>
       <?php endif; ?>
     </nav>
+    <details class="nav-menu">
+      <summary aria-label="เมนู"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path class="nm-open" d="M4 7h16M4 12h16M4 17h16"/><path class="nm-close" d="M6 6l12 12M18 6L6 18"/></svg></summary>
+      <div class="nav-menu-panel" role="navigation" aria-label="เมนูทั้งหมด">
+        <?php foreach ($navLinks as $navKey => [$navHref, $navLabel]): ?>
+          <a href="<?= e(url($navHref)) ?>"<?= $activeNav === $navKey ? ' class="active" aria-current="page"' : '' ?>><?= e($navLabel) ?></a>
+        <?php endforeach; ?>
+        <div class="nav-menu-user">
+          <?php if ($me): ?>
+            <?php if (Team::isStaff($me)): ?><a href="<?= e(url('admin/')) ?>"<?= $activeNav === 'admin' ? ' class="active"' : '' ?>>หลังบ้าน</a><?php endif; ?>
+            <a href="<?= e(url('account/')) ?>"<?= $activeNav === 'account' ? ' class="active"' : '' ?>>บัญชีของฉัน</a>
+            <form method="post" action="<?= e(url('logout.php')) ?>"><?= csrf_field() ?><button>ออกจากระบบ</button></form>
+          <?php else: ?>
+            <a class="btn btn-ghost" href="<?= e(url('login.php')) ?>">เข้าสู่ระบบ</a>
+            <a class="btn btn-primary" href="<?= e(url('register.php')) ?>">สมัครสมาชิก</a>
+          <?php endif; ?>
+        </div>
+      </div>
+    </details>
   </div>
 </header>
 <?php
