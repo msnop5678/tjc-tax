@@ -1,6 +1,6 @@
 # TJC Tax
 
-Thai web app for tax and accounting: free tax calculators, a directory of accountants with paid consultations, and a marketplace for accounting files. UI text is Thai. TJC Tax is a project of the company TJC (TJC Corporation in the site footer), and TJC comes from the company name: do not rename it. The site shows users the name "AccSpace" (`app_name` in `config/config.php`). The base path and default database name are `acct_market`. All three names mean this project.
+Thai web app for tax and accounting: free tax calculators, a directory of accountants with paid consultations, and a marketplace for accounting files. UI text is Thai. TJC Tax is a project of the company TJC (TJC Corporation in the site footer), and TJC comes from the company name: do not rename it. The site shows users the name "AccSpace" (`app_name` in `config/config.php`). The default database name is `acct_market`. All three names mean this project.
 
 ## Stack
 
@@ -76,7 +76,7 @@ Uploaded product files, images and `storage/secret.key` are not in Git, so produ
 & $php -S 127.0.0.1:8090 tests/app-router.php
 ```
 
-Open http://127.0.0.1:8090/acct_market/ (the path is required). Check whether something already answers on 8090 before starting a server. This router ignores `.htaccess`.
+Open http://127.0.0.1:8090/. Check whether something already answers on 8090 before starting a server. This router ignores `.htaccess`.
 
 By default mail is written to `storage/mail/`, sign-up and login codes appear on screen, and payments are simulated.
 

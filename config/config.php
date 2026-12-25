@@ -4,7 +4,7 @@
 // หรือ environment variable
 $config = [
     'app_name' => 'AccSpace',
-    'base_url' => '/acct_market',
+    'base_url' => '',   // path ของเว็บ: '' = รากโดเมน / เว็บอยู่ในโฟลเดอร์ย่อย เช่น '/acct_market' ให้ตั้งใน local.php
     // โดเมนเต็มของเว็บ ใช้สร้างลิงก์ในอีเมล (ไม่มี / ท้าย)
     'site_url' => getenv('SITE_URL') ?: 'http://localhost',
     // true = แสดง error เต็มบนหน้าเว็บ (เครื่องพัฒนา) / false = แสดงหน้า 500 สุภาพ + บันทึกลง log (ระบบจริง)

@@ -3,7 +3,7 @@
 // เปิดเว็บด้วย php -S (พอร์ต 8090) พร้อมตั้งค่า PAYMENT_PROVIDER=omise โดยไม่กระทบ Apache
 // รัน: php tests/payments/payment-e2e.php
 declare(strict_types=1);
-define('BASE', 'http://127.0.0.1:8090/acct_market/');
+define('BASE', 'http://127.0.0.1:8090/');
 const FAKE = 'http://127.0.0.1:8765';
 require __DIR__ . '/../../src/bootstrap.php';
 require __DIR__ . '/../support/lib-http.php';
@@ -69,7 +69,7 @@ try {
     check('สร้าง QR → บันทึก attempt สถานะ pending', $a1 && $a1['status'] === 'pending' && $a1['method'] === 'promptpay' && str_starts_with($a1['charge_id'], 'chrg_test_'));
     $ch = $fake('/_test/get/' . $a1['charge_id']);
     check('ส่งยอดเงิน (สตางค์) และเลขคำสั่งซื้อไปที่ Opn ถูกต้อง', (int) $ch['amount'] === (int) $o1['total_satang'] && $ch['metadata']['order_id'] === (string) $o1['id'] && $ch['currency'] === 'thb');
-    check('return_uri ชี้กลับมาที่เว็บเรา', str_starts_with($ch['return_uri'], 'http://127.0.0.1:8090/acct_market/pay-return.php?order='));
+    check('return_uri ชี้กลับมาที่เว็บเรา', str_starts_with($ch['return_uri'], 'http://127.0.0.1:8090/pay-return.php?order='));
     check('แสดงรูป QR และกำลังรอการชำระ', str_contains($b->body, 'class="qr-img"') && str_contains($b->body, 'รอการชำระเงิน'));
     $b->post('pay.php?order=' . $o1['order_no'], ['action' => 'promptpay']);
     check('กดสร้าง QR ซ้ำ → ใช้ QR เดิม ไม่สร้าง charge ใหม่', (int) $pdo->query("SELECT COUNT(*) FROM payment_attempts WHERE order_id = {$o1['id']}")->fetchColumn() === 1);

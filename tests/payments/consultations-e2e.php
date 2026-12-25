@@ -1,7 +1,7 @@
 <?php
 // ทดสอบการจองนัดไม่ให้เวลาซ้อน และการชำระค่าปรึกษาผ่าน Opn ปลอม
 declare(strict_types=1);
-define('BASE', 'http://127.0.0.1:8090/acct_market/');
+define('BASE', 'http://127.0.0.1:8090/');
 const FAKE = 'http://127.0.0.1:8765';
 require __DIR__ . '/../../src/bootstrap.php';
 require __DIR__ . '/../support/lib-http.php';

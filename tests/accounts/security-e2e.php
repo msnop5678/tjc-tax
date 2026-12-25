@@ -3,7 +3,7 @@
 // เปิดเว็บด้วย php -S (พอร์ต 8090) แบบระบบจริง: APP_DEBUG=0 (บังคับแอดมิน 2FA อัตโนมัติ) โดยไม่กระทบ Apache
 // รัน: php tests/accounts/security-e2e.php
 declare(strict_types=1);
-define('BASE', 'http://127.0.0.1:8090/acct_market/');
+define('BASE', 'http://127.0.0.1:8090/');
 require __DIR__ . '/../../src/bootstrap.php';
 require __DIR__ . '/../support/lib-http.php';
 require __DIR__ . '/../../tools/dev/lib-cleanup.php';
@@ -227,7 +227,7 @@ try {
     [, $b2] = $raw('tax-calculator.php');
     check('nonce เปลี่ยนทุก request', isset($nm[1]) && !str_contains($b2, $nm[1]));
     check('อนุญาตหน้าต่างชำระด้วยบัตรของ Opn (script + frame)', str_contains($csp, 'script-src') && preg_match('#script-src [^;]*https://cdn\.omise\.co#', $csp) && preg_match('#frame-src https://cdn\.omise\.co#', $csp));
-    check('มี report-uri ไปที่ csp-report.php', str_contains($csp, 'report-uri /acct_market/csp-report.php'));
+    check('มี report-uri ไปที่ csp-report.php', str_contains($csp, 'report-uri /csp-report.php'));
     $ch = curl_init(BASE . 'csp-report.php');
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true, CURLOPT_HTTPHEADER => ['Content-Type: application/csp-report'],
         CURLOPT_POSTFIELDS => json_encode(['csp-report' => ['document-uri' => "http://x/t$stamp", 'violated-directive' => 'script-src-elem', 'blocked-uri' => 'inline']])]);

@@ -257,8 +257,10 @@ echo "อื่น ๆ\n";
 $guest2 = new Client();
 $guest2->get('account/profile.php');
 check('ยังไม่ล็อกอิน → พาไปหน้า login', $guest2->status === 302 && str_contains((string) $guest2->location, 'login.php'));
-$guest2->get('login.php?next=' . rawurlencode('https://evil.example/'));
-check('next ภายนอกถูกแทนด้วยหน้าภายใน', !str_contains($guest2->body, 'evil.example'));
+foreach (['https://evil.example/', '//evil.example', "/\t/evil.example", '/\\evil.example'] as $bad) {
+    $guest2->get('login.php?next=' . rawurlencode($bad));
+    check('next ภายนอกถูกแทนด้วยหน้าภายใน: ' . json_encode($bad, JSON_UNESCAPED_SLASHES), $guest2->status === 200 && !str_contains($guest2->body, 'evil.example'));
+}
 foreach (['', 'tax-calculator.php', 'account/', 'account/profile.php'] as $page) {
     $acc->get($page);
     check("หน้า /$page โหลดได้ ไม่มี PHP error", $acc->status === 200 && noPhpErrors($acc), (string) $acc->status);

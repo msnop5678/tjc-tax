@@ -31,7 +31,7 @@ try {
     check('สมัครผ่านรหัส OTP → อีเมลยืนยันแล้ว ไม่ต้องส่งลิงก์', $uid > 0 && $pdo->query("SELECT email_verified_at FROM users WHERE id = $uid")->fetchColumn() !== null && $verifyLink($email) === null);
     $pdo->exec("UPDATE users SET email_verified_at = NULL WHERE id = $uid");   // จำลองบัญชีเก่าที่ยังไม่ยืนยัน
     $u->get('account/');
-    $u->post('verify-email.php', ['next' => '/acct_market/account/']);
+    $u->post('verify-email.php', ['next' => '/account/']);
     $token = $verifyLink($email);
     check('กดส่งลิงก์ → ได้อีเมลยืนยัน', $token !== null);
     $u->get('account/');
@@ -39,7 +39,7 @@ try {
     $u->get('account/provider.php');
     check('ยังไม่ยืนยัน → สมัครเป็นผู้ให้บริการไม่ได้', $u->status === 302 && str_contains((string) $u->location, 'account/'));
 
-    for ($i = 0; $i < 3; $i++) { $u->get('account/'); $u->post('verify-email.php', ['next' => '/acct_market/account/']); }
+    for ($i = 0; $i < 3; $i++) { $u->get('account/'); $u->post('verify-email.php', ['next' => '/account/']); }
     $u->follow();
     check('ส่งลิงก์ซ้ำเกิน 3 ครั้ง/ชม. → ถูกจำกัด', str_contains($u->body, 'ส่งลิงก์บ่อยเกินไป'));
     $sent = (int) $pdo->query("SELECT COUNT(*) FROM email_verifications WHERE user_id = $uid")->fetchColumn();

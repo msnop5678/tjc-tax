@@ -3,19 +3,17 @@
 // php -S 127.0.0.1:8090 tests/app-router.php
 $public = dirname(__DIR__) . '/public';
 $path = rawurldecode(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
-if (!str_starts_with($path, '/acct_market/')) { http_response_code(404); return true; }
-$rel = substr($path, strlen('/acct_market'));
-if (str_contains($rel, '..')) { http_response_code(400); return true; }
+if (str_contains($path, '..')) { http_response_code(400); return true; }
 // เฉพาะชุดทดสอบ (APP_TEST_HOOKS=1): หน้าที่จงใจ throw เพื่อทดสอบหน้า 500 + แจ้งเตือน — Apache ไม่มีเส้นทางนี้
-if (getenv('APP_TEST_HOOKS') === '1' && $rel === '/__test_throw.php') {
+if (getenv('APP_TEST_HOOKS') === '1' && $path === '/__test_throw.php') {
     require dirname(__DIR__) . '/src/bootstrap.php';
     throw new RuntimeException('ทดสอบแจ้งเตือน error ' . ($_GET['n'] ?? ''));
 }
-$file = $public . $rel;
+$file = $public . $path;
 if (is_dir($file)) $file = rtrim($file, '/') . '/index.php';
 if (!is_file($file)) { http_response_code(404); echo 'not found'; return true; }
 if (str_ends_with($file, '.php')) {
-    $_SERVER['SCRIPT_NAME'] = $_SERVER['PHP_SELF'] = '/acct_market' . substr($file, strlen($public));
+    $_SERVER['SCRIPT_NAME'] = $_SERVER['PHP_SELF'] = substr($file, strlen($public));
     chdir(dirname($file));
     require $file;
     return true;

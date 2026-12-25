@@ -2,7 +2,7 @@
 // ตัวช่วยทดสอบผ่าน HTTP จริง (Apache ต้องเปิดอยู่)
 declare(strict_types=1);
 
-if (!defined('BASE')) define('BASE', 'http://localhost/acct_market/');
+if (!defined('BASE')) define('BASE', 'http://localhost/');
 $GLOBALS['passed'] = 0;
 $GLOBALS['failed'] = 0;
 

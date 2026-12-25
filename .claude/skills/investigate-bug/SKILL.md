@@ -12,14 +12,14 @@ Find the cause before proposing a change. Investigation is read-only: do not edi
 Get the URL, the account type, the steps, and what was expected. Check that the server responds:
 
 ```powershell
-curl.exe -s -o NUL -w "%{http_code}" http://127.0.0.1:8090/acct_market/
+curl.exe -s -o NUL -w "%{http_code}" http://127.0.0.1:8090/
 ```
 
 ## 2. Check common causes here
 
 | Symptom | Look at |
 |---|---|
-| 404 on every page | `/acct_market/` missing from the URL |
+| 404 on every page | An old `/acct_market/` URL (the site is at `/`), or a `base_url` in `config/local.php` that does not match |
 | "Unknown database" | `db.name` in `config/local.php`; ask the user to check it, since the file holds secrets |
 | Missing table or column | A migration that has not been run |
 | "Illegal mix of collations" | Tables with different collations |

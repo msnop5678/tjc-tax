@@ -3,7 +3,7 @@
 // เปิดเว็บด้วย php -S (พอร์ต 8090) พร้อม SCANNER_DRIVER=clamd โดยไม่กระทบ Apache
 // รัน: php tests/shop/scanner-e2e.php
 declare(strict_types=1);
-define('BASE', 'http://127.0.0.1:8090/acct_market/');
+define('BASE', 'http://127.0.0.1:8090/');
 const CLAMD_PORT = 3399;
 require __DIR__ . '/../../src/bootstrap.php';
 require __DIR__ . '/../support/lib-http.php';
