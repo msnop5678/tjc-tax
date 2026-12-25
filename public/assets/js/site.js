@@ -383,7 +383,7 @@ document.addEventListener('DOMContentLoaded', function () {
       })(t0);
     });
 
-    document.querySelectorAll('.tilt, .tilt-card').forEach(function (card) {
+    window.tjcTilt = function (root) { root.querySelectorAll('.tilt, .tilt-card').forEach(function (card) {
       var host = card.closest('a') || card;
       host.addEventListener('pointermove', function (ev) {
         if (ev.pointerType !== 'mouse') return;
@@ -399,7 +399,8 @@ document.addEventListener('DOMContentLoaded', function () {
         card.classList.remove('is-tilting');
         card.style.setProperty('--rx', 0); card.style.setProperty('--ry', 0);
       });
-    });
+    }); };
+    window.tjcTilt(document);
   });
 })();
 
@@ -537,4 +538,74 @@ document.addEventListener('ajax:done', function (ev) {
   sel.value = side;
   sel.dataset.current = side;
   sel.className = 'side-select role-' + side;
+});
+
+// หน้าหานักบัญชี: กรอง/ค้นหา/เปลี่ยนหน้าโดยเปลี่ยนเฉพาะรายชื่อ — โหลดไม่สำเร็จจะเปิดหน้าใหม่ตามลิงก์เดิม
+document.addEventListener('DOMContentLoaded', function () {
+  var form = document.querySelector('.dir-search'), results = document.querySelector('.dir-results');
+  if (!form || !results || !window.fetch || !window.DOMParser || !window.URLSearchParams || !history.pushState) return;
+  var bar = document.querySelector('.result-bar'), tabs = document.querySelector('.work-tabs'), seq = 0, applied = {};
+  var fields = function (f) { return f.querySelectorAll('input[name], select[name]'); };
+  // ค่าที่เซิร์ฟเวอร์ใช้กรองอยู่ (ไม่ใช่ค่าที่ผู้ใช้กำลังแก้)
+  var served = function (el) {
+    if (el.tagName !== 'SELECT') return el.getAttribute('value') || '';
+    return (el.querySelector('option[selected]') || el.options[0]).value;
+  };
+  fields(form).forEach(function (el) { applied[el.name] = served(el); });
+  bar.tabIndex = -1;
+
+  function load(url, push) {
+    var my = ++seq;
+    results.setAttribute('aria-busy', 'true');
+    return fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'text/html' } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (html) {
+        if (my !== seq) return false;   // มีการกดครั้งใหม่กว่าแล้ว
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        var q = function (s) { var el = doc.querySelector(s); if (!el) throw new Error(s); return el; };
+        var nForm = q('.dir-search'), nBar = q('.result-bar'), nRes = q('.dir-results'), nTabs = q('.work-tabs').children, h1 = q('.da-hero h1');
+        var lostFocus = bar.contains(document.activeElement) || results.contains(document.activeElement);
+        document.querySelector('.da-hero h1').textContent = h1.textContent;
+        document.title = doc.title;
+        Array.prototype.forEach.call(tabs.children, function (a, i) {
+          a.href = nTabs[i].getAttribute('href');
+          a.className = nTabs[i].className;
+          if (nTabs[i].hasAttribute('aria-current')) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+        });
+        // ช่องที่ผู้ใช้แก้ไว้แต่ยังไม่กดค้นหา ให้คงค่าเดิม
+        fields(nForm).forEach(function (n) {
+          var el = form.elements[n.name], v = served(n);
+          if (el && el.value === applied[n.name]) el.value = v;
+          applied[n.name] = v;
+        });
+        nBar.querySelectorAll('.filter-chip').forEach(function (c) { c.style.animation = 'none'; });
+        nRes.querySelectorAll('.rv').forEach(function (c) { c.classList.add('is-in', 'rv-done'); });   // แสดงทันที ไม่เล่นอนิเมชันโผล่ซ้ำ
+        ['[role="status"]', '.filter-chips'].forEach(function (s) { bar.querySelector(s).innerHTML = nBar.querySelector(s).innerHTML; });
+        results.innerHTML = nRes.innerHTML;
+        results.removeAttribute('aria-busy');
+        if (window.tjcTilt) window.tjcTilt(results);
+        if (lostFocus) bar.focus({ preventScroll: true });
+        if (push) history.pushState(null, '', url);
+        return true;
+      })
+      .catch(function () { if (my === seq) window.location.href = url; });
+  }
+
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest && ev.target.closest('.work-tabs a, .filter-chip, .dir-results .pager a');
+    if (!a || ev.defaultPrevented || ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+    ev.preventDefault();
+    var pager = !!a.closest('.pager');
+    load(a.href, true).then(function (ok) {
+      if (ok && pager) window.scrollTo(0, tabs.getBoundingClientRect().top + window.pageYOffset - 96);
+    });
+  });
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var q = new URLSearchParams();
+    fields(form).forEach(function (el) { applied[el.name] = el.value; if (el.value) q.append(el.name, el.value); });
+    var qs = q.toString();
+    load(window.location.pathname + (qs ? '?' + qs : ''), true);
+  });
+  window.addEventListener('popstate', function () { load(window.location.href, false); });
 });
