@@ -58,11 +58,14 @@ final class ConsultationPayments
     {
         $qr = $charge['source']['scannable_code']['image']['download_uri'] ?? null;
         $expires = !empty($charge['expires_at']) ? date('Y-m-d H:i:s', strtotime($charge['expires_at'])) : null;
+        // ตัดเงินผ่านทันทีก็บันทึกเป็น pending ก่อน ให้ applyCharge เปลี่ยนเป็น successful พร้อมกับยืนยันนัด
+        $status = self::normStatus($charge);
+        if ($status === 'successful') $status = 'pending';
         self::pdo()->prepare('INSERT INTO consultation_payment_attempts
             (booking_id,provider,charge_id,method,amount_satang,status,authorize_uri,qr_uri,expires_at,failure_message)
             VALUES (?,?,?,?,?,?,?,?,?,?)')->execute([
                 $booking['id'], 'omise', $charge['id'], $method, (int) $charge['amount'],
-                self::normStatus($charge), $charge['authorize_uri'] ?? null, $qr, $expires,
+                $status, $charge['authorize_uri'] ?? null, $qr, $expires,
                 isset($charge['failure_message']) ? mb_substr((string) $charge['failure_message'], 0, 500) : null,
             ]);
         return self::attemptByCharge((string) $charge['id']);
@@ -125,13 +128,14 @@ final class ConsultationPayments
         return in_array($status, ['pending', 'successful', 'failed', 'expired', 'reversed'], true) ? $status : 'pending';
     }
 
+    /** webhook, หน้ากลับ และการเช็กสถานะเรียกพร้อมกันได้: แก้เฉพาะรายการที่ยัง pending ไม่เขียนทับผลที่สรุปแล้ว */
     private static function applyCharge(array $charge): void
     {
         $attempt = self::attemptByCharge((string) ($charge['id'] ?? ''));
         if (!$attempt) return;
         $status = self::normStatus($charge);
         if ($status !== 'successful') {
-            self::pdo()->prepare('UPDATE consultation_payment_attempts SET status=?,failure_message=? WHERE charge_id=?')
+            self::pdo()->prepare('UPDATE consultation_payment_attempts SET status=?,failure_message=? WHERE charge_id=? AND status=\'pending\'')
                 ->execute([$status, isset($charge['failure_message']) ? mb_substr((string) $charge['failure_message'], 0, 500) : null, $attempt['charge_id']]);
             return;
         }
@@ -142,7 +146,7 @@ final class ConsultationPayments
         elseif ((string) ($charge['metadata']['booking_id'] ?? '') !== (string) $attempt['booking_id']) $problem = 'เลขนัดหมายไม่ตรง';
         elseif (!($charge['paid'] ?? false)) $problem = 'charge ยังไม่ถูกตัดเงิน';
         if ($problem) {
-            self::pdo()->prepare('UPDATE consultation_payment_attempts SET status=?,failure_message=? WHERE charge_id=?')
+            self::pdo()->prepare('UPDATE consultation_payment_attempts SET status=?,failure_message=? WHERE charge_id=? AND status=\'pending\'')
                 ->execute(['failed', "ตรวจสอบไม่ผ่าน: $problem", $attempt['charge_id']]);
             error_log("[consultation-payments] {$attempt['charge_id']} rejected: $problem");
             return;
@@ -154,6 +158,10 @@ final class ConsultationPayments
             $st = $pdo->prepare('SELECT status FROM consultation_bookings WHERE id=? FOR UPDATE');
             $st->execute([(int) $attempt['booking_id']]);
             $bookingStatus = $st->fetchColumn();
+            // อ่านซ้ำหลังได้ล็อก: คำขออื่นอาจสรุป charge นี้ไปแล้วระหว่างรอ
+            $st = $pdo->prepare('SELECT status FROM consultation_payment_attempts WHERE charge_id=? FOR UPDATE');
+            $st->execute([$attempt['charge_id']]);
+            if ($st->fetchColumn() !== 'pending') { $pdo->rollBack(); return; }
             if ($bookingStatus === 'payment_pending') {
                 $pdo->prepare("UPDATE consultation_bookings SET status='confirmed' WHERE id=?")->execute([(int) $attempt['booking_id']]);
                 $pdo->prepare("UPDATE consultation_payment_attempts SET status='successful',failure_message=NULL WHERE charge_id=?")->execute([$attempt['charge_id']]);
