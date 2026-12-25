@@ -82,7 +82,7 @@ function redirect(string $to): never
 function safe_next(?string $next, string $default = ''): string
 {
     $base = rtrim($GLOBALS['config']['base_url'], '/') . '/';
-    if ($next && str_starts_with($next, $base) && !str_starts_with($next, '//') && !preg_match('/[\r\n\\\\]/', $next)) {
+    if ($next && str_starts_with($next, $base) && !str_starts_with($next, '//') && !preg_match('/[\x00-\x1f\\\\]/', $next)) {   // เบราว์เซอร์ตัด Tab ทิ้ง: "/<Tab>/evil" กลายเป็น "//evil"
         return $next;
     }
     return url($default);

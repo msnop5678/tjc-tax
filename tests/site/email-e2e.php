@@ -94,7 +94,7 @@ try {
     check('สมัครแล้วได้อีเมลต้อนรับ (status sent)', count($w) === 1 && $w[0]['status'] === 'sent');
     check('ชื่อที่มี HTML ถูก escape ในอีเมล', str_contains($w[0]['html'], '&lt;b&gt;ทดสอบ') && !str_contains($w[0]['html'], '<b>ทดสอบ'));
     check('มีไฟล์ .eml ใน storage/mail', is_file(APP_ROOT . '/storage/mail/' . sprintf('%06d', $w[0]['id']) . '-welcome.eml'));
-    check('ลิงก์ในอีเมลเป็น URL เต็ม', str_contains($w[0]['html'], 'href="http://localhost/acct_market/tax-calculator.php"'));
+    check('ลิงก์ในอีเมลเป็น URL เต็ม', str_contains($w[0]['html'], 'href="http://localhost/tax-calculator.php"'));
     check('มีเนื้อหาแบบข้อความล้วน', str_contains($w[0]['text_body'], 'คำนวณและวางแผนภาษี'));
 
     $g = new Client();

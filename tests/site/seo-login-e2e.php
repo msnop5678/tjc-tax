@@ -3,7 +3,7 @@
 declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';
 
-$base = 'http://localhost/acct_market';
+$base = 'http://localhost';
 $ok = 0; $bad = 0;
 $check = function (bool $cond, string $msg) use (&$ok, &$bad) { $cond ? $ok++ : $bad++; echo ($cond ? '✓ ' : '✗ '), $msg, "\n"; };
 $get = function (string $path, ?array $post = null) use ($base): array {
@@ -16,7 +16,7 @@ $get = function (string $path, ?array $post = null) use ($base): array {
 };
 
 [$c, $b] = $get('robots.txt');
-$check($c === 200 && str_contains($b, 'Disallow: /acct_market/account/') && str_contains($b, 'Sitemap: '), 'robots.txt');
+$check($c === 200 && str_contains($b, 'Disallow: /account/') && str_contains($b, 'Sitemap: '), 'robots.txt');
 [$c, $b] = $get('sitemap.xml');
 $x = @simplexml_load_string($b);
 $check($c === 200 && $x && count($x->url) >= 6 && !str_contains($b, 'Fatal'), 'sitemap.xml เป็น XML ที่ถูกต้อง (' . ($x ? count($x->url) : 0) . ' URL)');

@@ -45,7 +45,7 @@ try {
     // เปิด GA ผ่าน env แล้ว render หน้าด้วย CLI (ไม่ต้องแก้ config ของ Apache)
     $render = function (string $page) {
         $tmp = tempnam(sys_get_temp_dir(), 'ga') . '.php';
-        file_put_contents($tmp, '<?php $_SERVER["REQUEST_URI"] = "/acct_market/' . $page . '"; $_SERVER["SCRIPT_NAME"] = "/acct_market/' . $page . '"; chdir(' . var_export(APP_ROOT . '/public', true) . '); require ' . var_export(APP_ROOT . '/public/' . $page, true) . ';');
+        file_put_contents($tmp, '<?php $_SERVER["REQUEST_URI"] = "/' . $page . '"; $_SERVER["SCRIPT_NAME"] = "/' . $page . '"; chdir(' . var_export(APP_ROOT . '/public', true) . '); require ' . var_export(APP_ROOT . '/public/' . $page, true) . ';');
         $out = (string) shell_exec('set GA_MEASUREMENT_ID=G-TEST12345&& "' . PHP_BINARY . '" "' . $tmp . '"');
         @unlink($tmp);
         return $out;

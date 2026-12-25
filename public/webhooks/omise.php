@@ -1,6 +1,6 @@
 <?php
 // Webhook จาก Opn Payments
-// ตั้งค่าใน Opn Dashboard → Webhooks: https://โดเมนของคุณ/acct_market/webhooks/omise.php
+// ตั้งค่าใน Opn Dashboard → Webhooks: https://โดเมนของคุณ/webhooks/omise.php
 // ไม่เชื่อข้อมูลที่ส่งมา: ใช้แค่ charge id แล้วไปดึงสถานะจริงจาก Opn ด้วย secret key
 declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';
