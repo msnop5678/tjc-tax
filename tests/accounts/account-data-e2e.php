@@ -177,6 +177,47 @@ try {
     $newId = $register($again, $sEmail, 'สมัครใหม่');
     check('อีเมลเดิมนำไปสมัครใหม่ได้', $newId > 0 && $newId !== $sid);
 
+    echo "ลบบัญชีนักบัญชีที่มีนัดปรึกษา\n";
+    $acc = new Client();
+    $accId = $register($acc, "delacc$stamp@example.com", 'นักบัญชีจะลบ');
+    $pdo->prepare("INSERT INTO accountant_profiles (user_id, office_name, slug, province, phone, license_cpa) VALUES (?, ?, ?, 'กรุงเทพมหานคร', '021234567', '12345')")
+        ->execute([$accId, "สำนักงานจะลบ $stamp", "delacc-$stamp"]);
+    $profId = (int) $pdo->lastInsertId();
+    $offer = Consultations::saveOffer($profId, ['price_baht' => '390', 'is_active' => 1, 'intro' => 'แนะนำตัว']);
+    $day = (new DateTimeImmutable('next monday'))->format('Y-m-d');
+    $book = fn(string $time): int => Consultations::createBooking($offer, $uid, ['scheduled_at' => $day . "T$time", 'topic' => 'ภาษี', 'question' => 'ทดสอบ']);
+    [$paidId, $reqId] = [$book('10:00'), $book('11:00')];
+    $status = fn(int $id) => $pdo->query("SELECT status FROM consultation_bookings WHERE id = $id")->fetchColumn();
+    $pdo->exec("UPDATE consultation_bookings SET status = 'payment_pending' WHERE id = $paidId");
+    $acc->get('account/data.php');
+    check('มีนัดรอชำระเงิน → ลบไม่ได้', str_contains($acc->body, 'ยังมีนัดปรึกษา') && !str_contains($acc->body, 'name="confirm"'));
+    ConsultationPayments::mockPay($paidId, $uid, 'card');
+    $acc->get('account/data.php');
+    check('มีนัดที่ชำระแล้วแต่ยังไม่เสร็จ → ลบไม่ได้', str_contains($acc->body, 'ยังมีนัดปรึกษา') && !str_contains($acc->body, 'name="confirm"'));
+    $threw = false;
+    try { AccountData::delete($accId); } catch (RuntimeException) { $threw = true; }
+    check('เรียกลบตรงๆ ก็ถูกปฏิเสธ ข้อมูลไม่เปลี่ยน', $threw && $pdo->query("SELECT deleted_at FROM users WHERE id = $accId")->fetchColumn() === null && $status($reqId) === 'requested');
+    $pub = new Client();
+    $pub->get("accountant.php?slug=delacc-$stamp");
+    check('ก่อนลบ หน้าโปรไฟล์เปิดได้', $pub->status === 200);
+    $pdo->exec("UPDATE consultation_bookings SET status = 'completed' WHERE id = $paidId");
+    $acc->get('account/data.php');
+    $acc->post('account/data.php', ['action' => 'delete', 'password' => 'password123', 'confirm' => 'ลบบัญชี']);
+    check('นัดเสร็จสิ้นแล้ว → ลบบัญชีได้', $pdo->query("SELECT deleted_at FROM users WHERE id = $accId")->fetchColumn() !== null);
+    check('นัดที่จ่ายแล้วและประวัติชำระเงินยังอยู่', $status($paidId) === 'completed'
+        && $pdo->query("SELECT status FROM consultation_payment_attempts WHERE booking_id = $paidId")->fetchColumn() === 'successful');
+    check('คำขอที่ยังไม่ตอบ → ยกเลิก', $status($reqId) === 'cancelled');
+    $prof = $pdo->query("SELECT * FROM accountant_profiles WHERE id = $profId")->fetch();
+    check('โปรไฟล์ล้างข้อมูลส่วนตัว + ปิดรับจอง', $prof['office_name'] === AccountData::DELETED_NAME && $prof['phone'] === null && $prof['license_cpa'] === null
+        && $pdo->query("SELECT CONCAT(is_active, COALESCE(intro, '')) FROM consultation_offers WHERE accountant_id = $profId")->fetchColumn() === '0');
+    $u->get('account/consultations.php');
+    check('ลูกค้ายังเห็นนัดเดิม', $u->status === 200 && noPhpErrors($u) && str_contains($u->body, AccountData::DELETED_NAME));
+    $pub->get('accountant.php?slug=' . $prof['slug']);
+    $gone = $pub->status === 404;
+    $pub->get('sitemap.php');
+    check('ไม่แสดงในหน้าโปรไฟล์ ทำเนียบ และ sitemap', $gone && $pub->status === 200 && !str_contains($pub->body, $prof['slug'])
+        && Accountants::search(['q' => AccountData::DELETED_NAME])['total'] === 0);
+
     $u->get('account/data.php');
     check('แอดมิน/ผู้ซื้อทั่วไป: ผู้ซื้อลบได้ (ไม่มีรายได้ค้าง)', str_contains($u->body, 'ลบบัญชีถาวร'));
     $pdo->exec("UPDATE users SET role = 'admin' WHERE id = $uid");

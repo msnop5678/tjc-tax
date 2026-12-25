@@ -9,7 +9,7 @@ $urls = [
     ['', null, '1.0'], ['tax-calculator.php', null, '0.9'], ['tax-calculator.php?type=business', null, '0.8'], ['accountants.php', null, '0.8'],
     ['shop.php', null, '0.8'], ['about.php', null, '0.3'], ['contact.php', null, '0.3'],['terms.php', null, '0.2'], ['privacy.php', null, '0.2'],
 ];
-foreach ($pdo->query('SELECT slug, updated_at FROM accountant_profiles ORDER BY id') as $r) {
+foreach ($pdo->query('SELECT a.slug, a.updated_at FROM accountant_profiles a JOIN users u ON u.id = a.user_id WHERE u.deleted_at IS NULL ORDER BY a.id') as $r) {
     $urls[] = ['accountant.php?slug=' . rawurlencode($r['slug']), $r['updated_at'], '0.7'];
 }
 foreach ($pdo->query("SELECT slug, updated_at FROM products WHERE status = 'approved' ORDER BY id") as $r) {
