@@ -139,7 +139,7 @@ form.inline { display: inline; margin: 0; }
 em.error { color: var(--pay); font-style: normal; font-size: .85rem; display: block; }
 .alert-success { background: var(--refund-soft); color: var(--refund); border: 1px solid #c7e2db; }
 .alert-info { background: #eef3fb; color: #2b4d80; border: 1px solid #d3e0f3; }
-.field input[type="email"], .field input[type="password"], .field input[type="tel"], .field select, .field textarea,
+.field input[type="datetime-local"], .field input:not([type]), .field input[type="email"], .field input[type="password"], .field input[type="tel"], .field select, .field textarea,
 .auth-card .field input[type="text"], .narrow-lg .field input[type="text"] {
   font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; text-align: left; width: 100%;
 }
@@ -233,7 +233,7 @@ a:hover { color: var(--primary-dark); }
 .btn-outline:hover { background: var(--btn); color: #fff; }
 .btn-lg { padding: 16px 44px; font-size: 1rem; letter-spacing: .02em; }
 .field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid var(--primary); outline-offset: -1px; border-color: transparent; }
-.field input[type="text"], .field input[type="number"], .field input[type="email"], .field input[type="password"], .field input[type="tel"], .field select, .field textarea { border-color: #d9d0c2; border-radius: 6px; }
+.field input[type="datetime-local"], .field input:not([type]), .field input[type="text"], .field input[type="number"], .field input[type="email"], .field input[type="password"], .field input[type="tel"], .field select, .field textarea { border-color: #d9d0c2; border-radius: 6px; }
 .check input { accent-color: var(--primary); }
 
 /* cards / sections */
@@ -300,7 +300,12 @@ table.data th { background: #fbf8f3; }
   .band-inner { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
-  .features-grid, .footer-grid { grid-template-columns: 1fr; }
+  .features-grid { grid-template-columns: 1fr; }
+  .site-footer { padding-top: 32px; }
+  .footer-grid { gap: 24px 16px; padding-bottom: 24px; }
+  .footer-brand { grid-column: 1 / -1; }
+  .footer-grid > :last-child { grid-column: 2; grid-row: 2 / span 2; }   /* "ช่วยเหลือ" ยาวสุด ให้อยู่ข้างอีกสองกลุ่ม */
+  .site-footer h3 { margin-bottom: 12px; }
   .nav-actions .linklike { padding: 8px 4px; }
 }
 .nowrap { white-space: nowrap; }
@@ -578,7 +583,7 @@ form.is-busy { opacity: .6; }
 /* ===== ธีมน้ำเงิน-ฟ้า: เก็บสีเฉพาะหน้าที่เคยเป็นครีม/ทอง ===== */
 body { background: #f4f9ff; }
 .brand, .nav nav a, .site-footer .footer-grid > div > a:not(.brand), .footer-bottom, .breadcrumb, .breadcrumb a { color: #142b45; }
-.field input[type="tel"], .field select, .field textarea { border-color: #c8dfef; }
+.field input[type="datetime-local"], .field input:not([type]), .field input[type="tel"], .field select, .field textarea { border-color: #c8dfef; }
 .page-hero { background: linear-gradient(180deg, #e9f7ff, #f8fcff); }
 .eyebrow { color: #142b45; }
 .section-head p, .page-hero p { color: #60738a; }
@@ -593,3 +598,8 @@ body { background: #f4f9ff; }
 .tjc-dialog-ico { background: #073d70; box-shadow: 0 8px 20px rgba(8, 127, 196, .18); }
 .toast-stack .alert::before { background: #e5f5ff; color: #056aa8; }
 .tjc-dialog { color: #142b45; box-shadow: 0 24px 60px rgba(8, 68, 112, .28); }
+
+/* มือถือ: ช่องกรอกต้องไม่ต่ำกว่า 16px ไม่อย่างนั้น iPhone ซูมหน้าเองตอนแตะ */
+@media (max-width: 760px) {
+  .field input:not([type="checkbox"]):not([type="radio"]), .field select, .field textarea { font-size: 16px; }
+}
