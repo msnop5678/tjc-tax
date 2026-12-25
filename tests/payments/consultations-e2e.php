@@ -108,6 +108,19 @@ try {
     check('สถานะหลัง webhook ตอบยืนยันพร้อมลิงก์กลับ', json_decode($customer->body, true)['status'] === 'confirmed'
         && str_contains(json_decode($customer->body, true)['redirect'], 'account/consultations.php'));
 
+    // webhook กับหน้าเช็กสถานะอาจได้ผลของ charge เดียวกันพร้อมกัน หรือได้คำตอบเก่ามาทีหลัง
+    $apply = fn(string $chargeId, string $status) => (new ReflectionMethod(ConsultationPayments::class, 'applyCharge'))->invoke(null, [
+        'id' => $chargeId, 'status' => $status, 'amount' => 39000, 'currency' => 'thb', 'paid' => $status === 'successful', 'metadata' => ['booking_id' => (string) $bookingId]]);
+    $attemptStatus = fn(string $chargeId) => $pdo->query('SELECT status FROM consultation_payment_attempts WHERE charge_id=' . $pdo->quote($chargeId))->fetchColumn();
+    $apply($attempt['charge_id'], 'successful');
+    check('ผลสำเร็จของ charge เดิมมาซ้ำ → ไม่ถือเป็นจ่ายซ้ำ', $attemptStatus($attempt['charge_id']) === 'successful', (string) $attemptStatus($attempt['charge_id']));
+    $apply($attempt['charge_id'], 'pending');
+    check('คำตอบ pending ที่มาช้า → ไม่ทับผลสำเร็จ', $attemptStatus($attempt['charge_id']) === 'successful', (string) $attemptStatus($attempt['charge_id']));
+    $pdo->prepare("INSERT INTO consultation_payment_attempts (booking_id,provider,charge_id,method,amount_satang) VALUES (?,'omise',?,'card',39000)")
+        ->execute([$bookingId, "chrg_dup_$stamp"]);
+    $apply("chrg_dup_$stamp", 'successful');
+    check('จ่ายด้วย charge อื่นหลังยืนยันนัดแล้ว → ยังบันทึกเป็นจ่ายซ้ำ', $attemptStatus("chrg_dup_$stamp") === 'duplicate');
+
     $secondAt = $schedule->setTime(11, 0);
     $book($customer, $slug, $secondAt);
     $cardBookingId = (int) $pdo->query("SELECT id FROM consultation_bookings WHERE customer_id=$customerId AND scheduled_at=" . $pdo->quote($secondAt->format('Y-m-d H:i:00')))->fetchColumn();
@@ -117,6 +130,7 @@ try {
     $customer->post('consultation-pay.php?booking=' . $cardBookingId, ['action' => 'card', 'omiseToken' => 'tokn_test_ok']);
     $cardStatus = (string) $pdo->query("SELECT status FROM consultation_bookings WHERE id=$cardBookingId")->fetchColumn();
     check('ชำระด้วยบัตรสำเร็จแล้วยืนยันนัดทันที', $cardStatus === 'confirmed'
+        && $pdo->query("SELECT status FROM consultation_payment_attempts WHERE booking_id=$cardBookingId")->fetchColumn() === 'successful'
         && str_contains((string) $customer->location, 'account/consultations.php'),
         'status=' . $cardStatus . ', redirect=' . (string) $customer->location . ', message=' . strip_tags($customer->body));
 
