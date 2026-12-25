@@ -222,7 +222,6 @@
   .range-grid .range-art { aspect-ratio: auto !important; height: 92px; }
   .range-grid .range-art svg { width: 64px; height: 64px; }
   .range-grid h3 { font-size: 1.02rem; margin: 10px 0 2px; }
-  .prod-scroll::-webkit-scrollbar { display: none; }
 }
 
 /* ===== ธีมน้ำเงิน-ฟ้า: เก็บสีเฉพาะหน้าที่เคยเป็นครีม/ทอง ===== */
