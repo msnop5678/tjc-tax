@@ -8,6 +8,7 @@ declare(strict_types=1);
  *  - ลบทิ้ง: ข้อมูลยืนยันตัวตน, บัญชีรับเงิน, โปรไฟล์ในทำเนียบ (+ คำขอติดต่อ/รีวิวที่ได้รับ), แผนภาษี, token ต่างๆ
  *  - ซ่อน: สินค้าที่ลงขาย (ผู้ที่ซื้อไปแล้วยังดาวน์โหลดได้)
  *  - เก็บไว้: คำสั่งซื้อ (ชื่อ/เลขผู้เสียภาษีในใบกำกับ), รายการโอนเงิน + 50 ทวิ (มีสำเนาชื่อ/เลขภาษี/บัญชีในตัว),
+ *             นัดปรึกษาที่ได้รับ + ประวัติชำระเงิน (โปรไฟล์ในทำเนียบเหลือแถวเปล่าที่ไม่ระบุตัวตนและไม่แสดง),
  *             รีวิวที่เขียน (แสดงเป็น "ผู้ใช้ที่ลบบัญชีแล้ว")
  */
 final class AccountData
@@ -26,7 +27,45 @@ final class AccountData
             $why[] = 'ยังมีรายได้จากการขายไฟล์ที่ยังไม่ได้โอน ' . Shop::baht($b['hold'] + $b['available'] + $b['processing'])
                    . ' — รอให้โอนครบก่อน (ดูที่หน้า "การโอนรายได้") แล้วจึงลบบัญชี';
         }
+        if ($n = self::openConsultations((int) $user['id'])) {
+            $why[] = "ยังมีนัดปรึกษาที่รอลูกค้าชำระเงินหรือยังไม่เสร็จสิ้น $n นัด — ให้บริการและกดเสร็จสิ้น หรือยกเลิกนัดที่ยังไม่ชำระเงินก่อน (ดูที่หน้า \"ปรึกษาด่วน & นัดหมาย\")";
+        }
         return $why;
+    }
+
+    /** นัดปรึกษาที่นักบัญชีคนนี้ยังค้างอยู่: รอชำระเงิน หรือชำระแล้วแต่ยังไม่เสร็จสิ้น */
+    private static function openConsultations(int $userId): int
+    {
+        return count(array_filter(Consultations::providerBookings($userId), fn($b) => in_array($b['status'], ['payment_pending', 'confirmed'], true)));
+    }
+
+    /** โปรไฟล์ในทำเนียบ: ลบแถวไม่ได้ถ้าเคยมีนัดปรึกษา เพราะ FK CASCADE จะลบนัดและประวัติชำระเงินของลูกค้าไปด้วย */
+    private static function removeAccountantProfile(PDO $pdo, int $userId): void
+    {
+        // ล็อกโปรไฟล์ → ข้อเสนอ → นัด กันนัดใหม่หรือการเปลี่ยนสถานะระหว่างลบ
+        $st = $pdo->prepare('SELECT id FROM accountant_profiles WHERE user_id = ? FOR UPDATE');
+        $st->execute([$userId]);
+        if (!$accId = (int) $st->fetchColumn()) return;
+        $st = $pdo->prepare('SELECT id FROM consultation_offers WHERE accountant_id = ? FOR UPDATE');
+        $st->execute([$accId]);
+        $offerId = (int) $st->fetchColumn();
+        $st = $pdo->prepare('SELECT status FROM consultation_bookings WHERE offer_id = ? FOR UPDATE');
+        $st->execute([$offerId]);
+        $statuses = $st->fetchAll(PDO::FETCH_COLUMN);
+        if (!$statuses) {
+            $pdo->prepare('DELETE FROM accountant_profiles WHERE id = ?')->execute([$accId]);
+            return;
+        }
+        if (array_intersect($statuses, ['payment_pending', 'confirmed'])) throw new RuntimeException('ยังมีนัดปรึกษาที่ไม่เสร็จสิ้น');
+
+        $pdo->prepare("UPDATE consultation_bookings SET status = 'cancelled' WHERE offer_id = ? AND status = 'requested'")->execute([$offerId]);
+        $pdo->prepare('UPDATE consultation_offers SET is_active = 0, topics = NULL, intro = NULL, meeting_note = NULL WHERE id = ?')->execute([$offerId]);
+        foreach (['accountant_services', 'leads', 'reviews'] as $t) {
+            $pdo->prepare("DELETE FROM $t WHERE accountant_id = ?")->execute([$accId]);
+        }
+        $pdo->prepare("UPDATE accountant_profiles SET office_name = ?, slug = ?, description = NULL, province = '', district = NULL, address = NULL, phone = NULL,
+                line_id = NULL, license_cpa = NULL, license_ta = NULL, plan = 'free', plan_expires = NULL, is_verified = 0, rating_avg = 0, rating_count = 0 WHERE id = ?")
+            ->execute([self::DELETED_NAME, "deleted-$accId", $accId]);
     }
 
     public static function delete(int $userId): void
@@ -47,7 +86,8 @@ final class AccountData
             }
             $pdo->prepare("UPDATE orders SET status = 'cancelled' WHERE buyer_id = ? AND status = 'pending'")->execute([$userId]);
 
-            foreach (['accountant_profiles', 'provider_positions', 'provider_profiles', 'seller_accounts', 'tax_plans', 'password_resets', 'email_verifications'] as $t) {
+            self::removeAccountantProfile($pdo, $userId);
+            foreach (['provider_positions', 'provider_profiles', 'seller_accounts', 'tax_plans', 'password_resets', 'email_verifications'] as $t) {
                 $pdo->prepare("DELETE FROM $t WHERE user_id = ?")->execute([$userId]);
             }
             $pdo->prepare('UPDATE contact_messages SET user_id = NULL WHERE user_id = ?')->execute([$userId]);

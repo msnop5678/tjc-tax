@@ -19,7 +19,7 @@ final class Accountants
      */
     public static function search(array $f, int $page = 1): array
     {
-        $where = ['1=1'];
+        $where = ['EXISTS (SELECT 1 FROM users u WHERE u.id = a.user_id AND u.deleted_at IS NULL)'];
         $args = [];
         if (($f['q'] ?? '') !== '') {
             $where[] = '(a.office_name LIKE ? OR a.description LIKE ? OR a.district LIKE ?)';
@@ -84,7 +84,7 @@ final class Accountants
 
     public static function findBySlug(string $slug): ?array
     {
-        $st = Database::pdo()->prepare('SELECT * FROM accountant_profiles WHERE slug = ?');
+        $st = Database::pdo()->prepare('SELECT a.* FROM accountant_profiles a JOIN users u ON u.id = a.user_id WHERE a.slug = ? AND u.deleted_at IS NULL');
         $st->execute([$slug]);
         return $st->fetch() ?: null;
     }
