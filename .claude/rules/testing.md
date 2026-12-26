@@ -20,7 +20,7 @@ Run end-to-end suites only against a disposable development database, never prod
 ## Requirements of the end-to-end suites
 
 - Demo data from `tools/dev/seed-demo.php`, which also writes to the database.
-- `payment`, `consultations`, `scanner` and `security` start their own server on port 8090. Payment and consultations also use 8765. If a development server holds 8090 they test that server with the wrong settings, so the port must be free. Ask the user to stop a server you did not start.
+- `payment`, `consultations`, `scanner`, `security` and `web-security` start their own server on port 8090. Payment and consultations also use 8765. If a development server holds 8090 they test that server with the wrong settings, so the port must be free. Ask the user to stop a server you did not start.
 - The other suites expect Apache to serve `public/` at `http://localhost/`. Check that it answers first; many machines do not have it set up.
 - `tests/run-all.ps1` finds PHP through `tools/dev/find-php.ps1` and runs every suite, including those that change the database.
 - The `php -S` router ignores `.htaccess`. The `shop-e2e` check that `.php` files in uploads are blocked fails there and needs Apache.
