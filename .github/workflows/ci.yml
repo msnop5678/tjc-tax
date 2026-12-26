@@ -41,6 +41,9 @@ jobs:
       - name: ทดสอบคำนวณภาษี SME
         run: node tests/calculators/sme-calculators.test.js
 
+      - name: ทดสอบว่าทุกฟอร์มตรวจ CSRF
+        run: php tests/site/csrf.test.php
+
       - name: สร้างฐานข้อมูล (ตาม DEPLOY.md ข้อ 3)
         run: |
           sql() { docker exec -i ${{ job.services.db.id }} mariadb -uroot --default-character-set=utf8mb4 "$@"; }
