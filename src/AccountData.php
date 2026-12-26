@@ -87,7 +87,7 @@ final class AccountData
             $pdo->prepare("UPDATE orders SET status = 'cancelled' WHERE buyer_id = ? AND status = 'pending'")->execute([$userId]);
 
             self::removeAccountantProfile($pdo, $userId);
-            foreach (['provider_positions', 'provider_profiles', 'seller_accounts', 'tax_plans', 'password_resets', 'email_verifications'] as $t) {
+            foreach (['provider_positions', 'provider_profiles', 'seller_accounts', 'tax_plans', 'cart_items', 'password_resets', 'email_verifications'] as $t) {
                 $pdo->prepare("DELETE FROM $t WHERE user_id = ?")->execute([$userId]);
             }
             $pdo->prepare('UPDATE contact_messages SET user_id = NULL WHERE user_id = ?')->execute([$userId]);
@@ -137,6 +137,7 @@ final class AccountData
                 $st->execute([$o['id']]);
                 return $o + ['items' => $st->fetchAll()];
             }, $all('SELECT * FROM orders WHERE buyer_id = ? ORDER BY id')),
+            'cart'              => $all('SELECT p.title, c.created_at FROM cart_items c JOIN products p ON p.id = c.product_id WHERE c.user_id = ? ORDER BY c.created_at'),
             'sales'             => $all('SELECT o.order_no, o.paid_at, p.title, oi.price_satang, oi.commission_satang, oi.seller_net_satang
                                          FROM order_items oi JOIN orders o ON o.id = oi.order_id JOIN products p ON p.id = oi.product_id
                                          WHERE oi.seller_id = ? AND o.status = \'paid\' ORDER BY o.id'),

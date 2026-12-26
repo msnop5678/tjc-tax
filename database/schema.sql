@@ -684,3 +684,14 @@ ALTER TABLE users
 -- 021: รหัสผ่านที่แอดมินตั้งให้ (เพิ่มผู้ใช้ทดสอบ / ตั้งรหัสใหม่) เก็บแบบเข้ารหัสถอดกลับได้ ให้แอดมินเปิดดูได้
 -- ล้างเป็น NULL ทันทีเมื่อผู้ใช้ตั้งรหัสเอง (Auth::setPassword) — รหัสที่ผู้ใช้ตั้งเองยังเป็นแบบทางเดียว ดูไม่ได้
 ALTER TABLE users ADD COLUMN IF NOT EXISTS admin_pw TEXT NULL AFTER password_hash;
+
+-- 025: ตะกร้าสินค้าผูกกับบัญชี
+CREATE TABLE IF NOT EXISTS cart_items (
+  user_id     BIGINT UNSIGNED NOT NULL,
+  product_id  BIGINT UNSIGNED NOT NULL,
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, product_id),
+  KEY idx_cart_product (product_id),
+  CONSTRAINT fk_cart_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_cart_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
