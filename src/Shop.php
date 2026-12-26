@@ -513,7 +513,9 @@ final class Shop
 
     public static function purchases(int $userId): array
     {
-        $st = self::pdo()->prepare('SELECT e.*, p.title, p.slug, p.license_type, u.display_name AS seller_name, o.order_no, o.paid_at,
+        $st = self::pdo()->prepare('SELECT e.*, p.title, p.slug, p.file_types, p.license_type, u.display_name AS seller_name, o.order_no, o.paid_at,
+                (SELECT url FROM product_images i WHERE i.product_id = p.id ORDER BY sort_order, id LIMIT 1) AS cover,
+                (SELECT MAX(created_at) FROM product_files f WHERE f.product_id = p.id AND f.scan_status <> \'infected\') AS file_at,
                 (SELECT file_name FROM product_files f WHERE f.product_id = p.id ORDER BY version DESC LIMIT 1) AS file_name,
                 (SELECT MAX(version) FROM product_files f WHERE f.product_id = p.id) AS version
             FROM entitlements e JOIN products p ON p.id = e.product_id JOIN users u ON u.id = p.seller_id

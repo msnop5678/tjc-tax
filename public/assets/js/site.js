@@ -617,3 +617,57 @@ document.addEventListener('DOMContentLoaded', function () {
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { var m = close(); if (m) m.querySelector('summary').focus(); } });
   window.addEventListener('pagehide', close);
 })();
+
+// ช่องค้นหาที่กรองรายการในหน้า: input[data-list-filter="id ของ ul"] + เลื่อนรายการให้เห็นอันที่เลือกอยู่
+document.querySelectorAll('[data-list-filter]').forEach(function (inp) {
+  var list = document.getElementById(inp.dataset.listFilter);
+  var none = list.nextElementSibling;
+  var cur = list.querySelector('.active');
+  if (cur) list.scrollTop = cur.getBoundingClientRect().top - list.getBoundingClientRect().top - 40;
+  inp.addEventListener('input', function () {
+    var q = inp.value.trim().toLowerCase(), n = 0;
+    Array.prototype.forEach.call(list.children, function (li) {
+      li.hidden = li.textContent.toLowerCase().indexOf(q) < 0;
+      if (!li.hidden) n++;
+    });
+    none.hidden = n > 0;
+  });
+});
+
+// หน้าไฟล์ของฉัน: กดเลือกไฟล์แล้วเปลี่ยนเฉพาะฝั่งขวา — โหลดไม่สำเร็จจะเปิดหน้าใหม่ตามลิงก์เดิม
+(function () {
+  var list = document.getElementById('lib-list'), seq = 0;
+  if (!list || !window.fetch || !window.DOMParser || !history.pushState) return;
+
+  function load(url, push) {
+    var my = ++seq;
+    fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'text/html' } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (html) {
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        var main = document.importNode(doc.querySelector('.lib-main'), true), img = main.querySelector('.lib-hero img');
+        var href = doc.querySelector('#lib-list .active').getAttribute('href');
+        img.loading = 'eager';
+        // รอรูปปกพร้อมก่อนสลับ (ไม่เกิน 0.4 วินาที) ไม่ให้เห็นช่องว่างแวบ
+        return Promise.race([img.decode().catch(function () {}), new Promise(function (ok) { setTimeout(ok, 400); })]).then(function () {
+          if (my !== seq) return;   // มีการกดครั้งใหม่กว่าแล้ว
+          document.querySelector('.lib-main').replaceWith(main);
+          list.querySelectorAll('a').forEach(function (a) {
+            var on = a.getAttribute('href') === href;
+            a.classList.toggle('active', on);
+            if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+          });
+          if (push) history.pushState(null, '', url);
+        });
+      })
+      .catch(function () { if (my === seq) window.location.href = url; });
+  }
+
+  list.addEventListener('click', function (ev) {
+    var a = ev.target.closest('a');
+    if (!a || ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+    ev.preventDefault();
+    load(a.href, a.href !== window.location.href);
+  });
+  window.addEventListener('popstate', function () { load(window.location.href, false); });
+})();
