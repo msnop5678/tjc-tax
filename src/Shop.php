@@ -300,16 +300,51 @@ final class Shop
         return $st->fetchAll();
     }
 
-    // ---------------- ตะกร้า (เก็บใน session) ----------------
-    public static function cartIds(): array
+    // ---------------- ตะกร้า ----------------
+    /** ล็อกอินอยู่ = ตะกร้าอยู่ในตาราง cart_items, ยังไม่ล็อกอิน = อยู่ใน session แล้วย้ายเข้าบัญชีเมื่อล็อกอิน */
+    private static function cartUser(): ?int
     {
-        return array_map('intval', array_keys($_SESSION['cart'] ?? []));
+        $uid = Auth::id();
+        if ($uid && !empty($_SESSION['cart'])) {
+            foreach (array_keys($_SESSION['cart']) as $pid) self::cartSave($uid, (int) $pid);
+            unset($_SESSION['cart']);
+        }
+        return $uid;
     }
 
-    public static function cartAdd(int $productId): void { $_SESSION['cart'][$productId] = true; }
-    public static function cartRemove(int $productId): void { unset($_SESSION['cart'][$productId]); }
-    public static function cartClear(): void { unset($_SESSION['cart']); }
-    public static function cartCount(): int { return count($_SESSION['cart'] ?? []); }
+    /** IGNORE: มีอยู่แล้ว หรือสินค้าถูกลบไปแล้ว ให้ข้าม */
+    private static function cartSave(int $userId, int $productId): void
+    {
+        self::pdo()->prepare('INSERT IGNORE INTO cart_items (user_id, product_id) VALUES (?, ?)')->execute([$userId, $productId]);
+    }
+
+    public static function cartIds(): array
+    {
+        if (!$uid = self::cartUser()) return array_map('intval', array_keys($_SESSION['cart'] ?? []));
+        $st = self::pdo()->prepare('SELECT product_id FROM cart_items WHERE user_id = ? ORDER BY created_at, product_id');
+        $st->execute([$uid]);
+        return array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    public static function cartAdd(int $productId): void
+    {
+        if ($uid = self::cartUser()) self::cartSave($uid, $productId);
+        else $_SESSION['cart'][$productId] = true;
+    }
+
+    public static function cartRemove(int $productId): void
+    {
+        if ($uid = self::cartUser()) self::pdo()->prepare('DELETE FROM cart_items WHERE user_id = ? AND product_id = ?')->execute([$uid, $productId]);
+        else unset($_SESSION['cart'][$productId]);
+    }
+
+    public static function cartClear(): void
+    {
+        if ($uid = self::cartUser()) self::pdo()->prepare('DELETE FROM cart_items WHERE user_id = ?')->execute([$uid]);
+        else unset($_SESSION['cart']);
+    }
+
+    public static function cartCount(): int { return count(self::cartIds()); }
 
     /** สินค้าในตะกร้าที่ยังซื้อได้ (วางขายอยู่, ไม่ใช่ของตัวเอง, ยังไม่เคยซื้อ) */
     public static function cartItems(?int $userId): array
@@ -317,7 +352,7 @@ final class Shop
         $ids = self::cartIds();
         if (!$ids) return [];
         $in = implode(',', array_fill(0, count($ids), '?'));
-        $st = self::pdo()->prepare("SELECT p.id, p.title, p.slug, p.price_satang, p.seller_id, u.display_name AS seller_name,
+        $st = self::pdo()->prepare("SELECT p.id, p.title, p.slug, p.price_satang, p.file_types, p.seller_id, u.display_name AS seller_name,
                 (SELECT url FROM product_images i WHERE i.product_id = p.id ORDER BY sort_order, id LIMIT 1) AS cover
             FROM products p JOIN users u ON u.id = p.seller_id WHERE p.id IN ($in) AND p.status = 'approved'");
         $st->execute($ids);

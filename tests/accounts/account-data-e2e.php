@@ -62,10 +62,12 @@ try {
     echo "ดาวน์โหลดข้อมูล\n";
     $u->get('account/data.php');
     check('หน้าข้อมูลส่วนตัวโหลดได้', $u->status === 200 && str_contains($u->body, 'ลบบัญชีถาวร') && noPhpErrors($u));
+    $pdo->exec("INSERT INTO cart_items (user_id, product_id) SELECT $uid, MIN(id) FROM products");
     $u->get('account/data.php?download=1');
     $data = json_decode($u->body, true);
     check('ดาวน์โหลด JSON ได้ + ไม่มีรหัสผ่าน', $u->status === 200 && str_contains((string) $u->header('Content-Disposition'), 'attachment')
         && ($data['account']['email'] ?? '') === $email && !str_contains($u->body, 'password_hash'));
+    check('ไฟล์ข้อมูลมีสินค้าในตะกร้า', count($data['cart'] ?? []) === 1);
 
     echo "โปรไฟล์: รูป ชื่อ เบอร์โทร\n";
     $telN = '08' . substr((string) $stamp, -8);   // 0812345678 แบบไม่ซ้ำต่อรอบทดสอบ
@@ -158,10 +160,12 @@ try {
         && $pdo->query("SELECT deleted_at FROM users WHERE id = $sid")->fetchColumn() === null);
     $pdo->prepare('DELETE FROM login_attempts WHERE login = ?')->execute([$sEmail]);
     $seller->get('account/data.php');
+    $pdo->exec("INSERT INTO cart_items (user_id, product_id) SELECT $sid, MIN(id) FROM products");
     $seller->post('account/data.php', ['action' => 'delete', 'password' => 'password123', 'confirm' => 'ลบบัญชี']);
     check('ลบสำเร็จ → ออกจากระบบ กลับหน้าแรก', $seller->status === 302);
     $row = $pdo->query("SELECT * FROM users WHERE id = $sid")->fetch();
     check('ล้างอีเมล/ชื่อ + ตั้ง deleted_at', $row['deleted_at'] !== null && $row['email'] !== $sEmail && $row['display_name'] === AccountData::DELETED_NAME && $row['role'] === 'buyer');
+    check('ลบตะกร้าของบัญชี', !$pdo->query("SELECT 1 FROM cart_items WHERE user_id = $sid")->fetchColumn());
     check('ลบข้อมูลยืนยันตัวตน', !$pdo->query("SELECT 1 FROM provider_profiles WHERE user_id = $sid")->fetchColumn());
     check('สินค้าถูกซ่อน', $pdo->query("SELECT status FROM products WHERE id = $pid")->fetchColumn() === 'hidden');
     check('เก็บคำสั่งซื้อ + รายการโอน (สำเนาชื่อ/เลขภาษี) ไว้', (bool) $pdo->query("SELECT 1 FROM order_items WHERE id = $oiId")->fetchColumn()

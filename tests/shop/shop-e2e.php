@@ -56,6 +56,32 @@ try {
     $buyer->post($pUrl, ['action' => 'add_to_cart']);
     $buyer->get('cart.php');
     check('เพิ่มลงตะกร้าได้', str_contains($buyer->body, 'คำนวณเงินเดือน') && str_contains($buyer->body, 'cart-n'));
+    $buyer->post('cart.php', ['action' => 'clear']);
+    $buyer->get('cart.php');
+    check('ลบทั้งหมดแล้วตะกร้าว่าง', str_contains($buyer->body, 'ตะกร้าว่าง'));
+    $buyer->get($pUrl);
+    $buyer->post($pUrl, ['action' => 'add_to_cart']);
+
+    // ตะกร้าผูกกับบัญชี
+    $signIn = function (Client $c) use ($stamp): void {
+        $c->get('login.php');
+        $c->post('login.php', ['email' => "buyer$stamp@example.com", 'password' => 'password123']);
+        $c->get('cart.php');
+    };
+    $buyer->get('cart.php');
+    $buyer->post('logout.php', []);
+    $buyer->get('cart.php');
+    check('ออกจากระบบ → เครื่องนี้ไม่เห็นตะกร้าของบัญชี', str_contains($buyer->body, 'ตะกร้าว่าง'));
+    $dep = $product('ค่าเสื่อม');
+    $depUrl = 'product.php?slug=' . rawurlencode($dep['slug']);
+    $buyer->get($depUrl);
+    $buyer->post($depUrl, ['action' => 'add_to_cart']);
+    $signIn($buyer);
+    check('ล็อกอินใหม่ → ของเดิมกลับมา รวมกับของที่หยิบตอนยังไม่ล็อกอิน', str_contains($buyer->body, 'คำนวณเงินเดือน') && str_contains($buyer->body, 'ค่าเสื่อม'));
+    $buyer->post('cart.php', ['action' => 'remove', 'product_id' => (int) $dep['id']]);
+    $device2 = new Client();
+    $signIn($device2);
+    check('อีกเครื่องเห็นตะกร้าเดียวกัน และของที่ลบแล้วไม่กลับมา', str_contains($device2->body, 'คำนวณเงินเดือน') && !str_contains($device2->body, 'ค่าเสื่อม'));
     $buyer->get('download.php?product=' . (int) $payroll['id']);
     check('ยังไม่จ่ายเงิน ดาวน์โหลดไม่ได้', $buyer->status === 302 && str_contains((string) $buyer->location, 'product.php'));
     $buyer->get('checkout.php');
@@ -70,6 +96,8 @@ try {
 
     $other = new Client();
     $otherId = register_user($other, "other$stamp@example.com", 'คนอื่น');
+    $other->get('cart.php');
+    check('บัญชีอื่นไม่เห็นตะกร้าของเรา', str_contains($other->body, 'ตะกร้าว่าง'));
     $other->get('pay.php?order=' . rawurlencode($order['order_no']));
     check('คนอื่นเปิดหน้าชำระเงินของเราไม่ได้ (404)', $other->status === 404);
 
