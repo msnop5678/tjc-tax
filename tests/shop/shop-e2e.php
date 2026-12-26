@@ -123,6 +123,14 @@ try {
     $buyer->get('download.php?product=' . (int) $payroll['id']);
     check('ครบจำนวนครั้ง → ดาวน์โหลดไม่ได้', $buyer->status === 302);
     $pdo->exec("UPDATE entitlements SET download_count = 0 WHERE user_id = $buyerId");
+    $buyer->get('account/purchases.php');
+    check('โหลดเวอร์ชันล่าสุดแล้ว → ไม่มีป้ายเวอร์ชันใหม่', !str_contains($buyer->body, 'มีเวอร์ชันใหม่'));
+    $pdo->exec("UPDATE entitlements SET last_download = '2000-01-01' WHERE user_id = $buyerId");
+    $buyer->get('account/purchases.php');
+    check('ผู้ขายอัปเดตหลังโหลดครั้งล่าสุด → มีป้ายเวอร์ชันใหม่', str_contains($buyer->body, 'มีเวอร์ชันใหม่'));
+    $notMine = $product('ค่าเสื่อม');
+    $buyer->get('account/purchases.php?item=' . (int) $notMine['id']);
+    check('เลือกไฟล์ที่ไม่ได้ซื้อ → ไม่แสดงข้อมูลของไฟล์นั้น', $buyer->status === 200 && !str_contains($buyer->body, $notMine['title']) && str_contains($buyer->body, 'คำนวณเงินเดือน'));
 
     $buyer->get($pUrl);
     check('ซื้อแล้ว หน้าสินค้าแสดงปุ่มดาวน์โหลด', str_contains($buyer->body, 'คุณมีไฟล์นี้แล้ว'));
