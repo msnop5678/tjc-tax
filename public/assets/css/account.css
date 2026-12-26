@@ -124,6 +124,7 @@ select.bank-select.is-enhanced { position: absolute; width: 1px; height: 1px; op
 /* ===== บัญชีของฉัน (account/index.php) ===== */
 .acc-welcome-av { flex: none; width: 60px; height: 60px; border-radius: 18px; background: #2f2a24; color: #f5d98f; display: grid; place-items: center; font-size: 1.6rem; font-weight: 700; }
 .acc-welcome-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.acc-welcome-meta .badge { margin-bottom: 0; }
 .acc-welcome-meta > span:not(.role-chip):not(.badge) { color: #6f6a62; font-size: .9rem; overflow-wrap: anywhere; }
 .acc-setup { border: 1px solid #ecdcc0; background: linear-gradient(135deg, #fffaf0, #fff); border-radius: 18px; padding: 20px 22px; margin-bottom: 20px; }
 .acc-setup-head { display: flex; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -141,13 +142,14 @@ select.bank-select.is-enhanced { position: absolute; width: 1px; height: 1px; op
 .acc-step-text span { font-size: .8rem; color: #6f6a62; }
 .acc-steps li.is-done .acc-step-text strong { color: #6f6a62; }
 .acc-steps .btn { padding: 6px 12px; font-size: .82rem; flex: none; }
-.acc-panels { margin-bottom: 8px; }
+.acc-panels { margin-bottom: 8px; align-items: stretch; }
+.acc-panels .ov-panel:first-child { grid-row: auto; }   /* ยกเลิก span 2 ของหลังบ้านใน dashboard.css */
 .acc-panels .recent-ext { flex: none; }
 .acc-dl { flex: none; padding: 6px 12px; font-size: .82rem; }
 .acc-sec-ico { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: #fbe4df; color: #b4432f; }
 .acc-sec-ico.is-ok { background: #e3f1e6; color: #2f6a3d; }
 .ov-go { color: #056aa8; font-weight: 600; }
-.acc-cta { background: linear-gradient(160deg, #2f2a24, #4a4033); color: #e9e1d2; border-color: #2f2a24; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.acc-cta { padding: 20px; background: linear-gradient(160deg, #2f2a24, #4a4033); color: #e9e1d2; border-color: #2f2a24; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .acc-cta h3 { margin: 0; color: #fff; }
 .acc-cta p { margin: 0; color: #d9cdb6; font-size: .9rem; line-height: 1.6; }
 .acc-cta-ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: rgba(245, 217, 143, .15); color: #f5d98f; }

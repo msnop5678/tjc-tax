@@ -60,7 +60,7 @@ require APP_ROOT . '/src/views/layout_top.php';
   <div class="adm-welcome-actions">
     <?php if ($isSeller): ?>
       <a class="btn btn-primary" href="<?= e(url('account/product-edit.php')) ?>">+ ลงขายไฟล์</a>
-      <?php if ($profile): ?><a class="btn btn-ghost" href="<?= e(url('accountant.php?slug=' . rawurlencode($profile['slug']))) ?>">ดูโปรไฟล์ของฉัน</a><?php endif; ?>
+      <?php if ($profile): ?><a class="btn btn-ghost" href="<?= e(url('accountant.php?slug=' . rawurlencode($profile['slug']))) ?>">ดูโปรไฟล์</a><?php endif; ?>
     <?php elseif ($isNewCustomer): ?>
       <a class="btn btn-primary" href="<?= e(url('tax-calculator.php')) ?>">คำนวณภาษี</a>
       <a class="btn btn-ghost" href="<?= e(url('shop.php')) ?>">เลือกซื้อไฟล์</a>
