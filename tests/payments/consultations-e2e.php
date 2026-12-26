@@ -82,6 +82,38 @@ try {
 
     $customer->get('account/consultations.php');
     check('ลูกค้าเห็นปุ่มชำระเงินหลังผู้เชี่ยวชาญตอบรับ', str_contains($customer->body, 'consultation-pay.php?booking=' . $bookingId));
+
+    echo "นัดของคนอื่น\n";
+    $row = fn(): array => $pdo->query("SELECT status, meeting_url, provider_note FROM consultation_bookings WHERE id=$bookingId")->fetch();
+    $attempts = fn(): int => (int) $pdo->query("SELECT COUNT(*) FROM consultation_payment_attempts WHERE booking_id=$bookingId")->fetchColumn();
+    $before = $row();
+    $stranger = new Client();
+    $register($stranger, "consult-stranger-$stamp@example.com", 'ลูกค้าคนอื่น');
+    foreach (['consultation-pay.php', 'consultation-pay-return.php', 'consultation-pay-status.php'] as $page) {
+        $stranger->get("$page?booking=$bookingId");
+        check("ลูกค้าคนอื่นเปิด $page ของเราไม่ได้ (404)", $stranger->status === 404 && !str_contains($stranger->body, (string) $stamp), (string) $stranger->status);
+    }
+    $stranger->get('account/consultations.php');
+    check('หน้านัดของลูกค้าคนอื่นไม่มีนัดของเรา', $stranger->status === 200 && !str_contains($stranger->body, 'ทดสอบการนัดหมาย ' . $stamp));
+    $token = (clone $stranger)->get('contact.php')->csrf();   // หน้าชำระเงินตอบ 404 จึงไม่มีฟอร์มให้หยิบ token
+    $stranger->post("consultation-pay.php?booking=$bookingId", ['action' => 'promptpay', '_csrf' => $token], false);
+    check('ลูกค้าคนอื่นสร้างรายการชำระเงินให้นัดของเราไม่ได้ (404)', $token !== '' && $stranger->status === 404 && $attempts() === 0, (string) $stranger->status);
+
+    $rival = new Client();
+    $rivalId = $register($rival, "consult-rival-$stamp@example.com", 'ผู้เชี่ยวชาญคนอื่น');
+    $pdo->prepare("UPDATE users SET role='accountant' WHERE id=?")->execute([$rivalId]);
+    $pdo->prepare('INSERT INTO accountant_profiles (user_id,office_name,slug,province) VALUES (?,?,?,?)')
+        ->execute([$rivalId, 'สำนักงานคู่แข่ง', "consult-rival-$stamp", 'กรุงเทพมหานคร']);
+    $rival->get('account/consultations.php');
+    check('ผู้เชี่ยวชาญคนอื่นไม่เห็นนัดของเรา', $rival->status === 200 && !str_contains($rival->body, 'ทดสอบการนัดหมาย ' . $stamp));
+    $rival->post('account/consultations.php', ['action' => 'booking', 'booking_id' => $bookingId, 'status' => 'cancelled', 'meeting_url' => 'https://evil.example/', 'provider_note' => 'x']);
+    check('ผู้เชี่ยวชาญคนอื่นยกเลิกหรือแก้นัดของเราไม่ได้', str_contains($rival->body, 'ไม่พบรายการนัดหมาย') && $row() === $before);
+    $guest = new Client();
+    $guest->get("consultation-pay.php?booking=$bookingId");
+    check('ยังไม่ล็อกอิน เปิดหน้าชำระค่าปรึกษา → ไปหน้า login', $guest->status === 302 && str_contains((string) $guest->location, 'login.php'));
+    check('ยังไม่ล็อกอิน เช็กสถานะนัดไม่ได้ (404)', $guest->get("consultation-pay-status.php?booking=$bookingId")->status === 404);
+
+    echo "การชำระเงิน\n";
     $customer->post('consultation-pay.php?booking=' . $bookingId, ['action' => 'promptpay']);
     $customer->follow();
     $attempt = $pdo->query("SELECT * FROM consultation_payment_attempts WHERE booking_id=$bookingId ORDER BY id DESC LIMIT 1")->fetch();
