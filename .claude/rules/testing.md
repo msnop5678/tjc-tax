@@ -11,7 +11,7 @@ paths:
 
 | Check | Touches the DB |
 |---|---|
-| `php -l`, `node tests/calculators/sme-calculators.test.js` | No |
+| `php -l`, `node tests/calculators/sme-calculators.test.js`, `php tests/site/csrf.test.php` | No |
 | `node tests/calculators/tax-engine.test.js` | Reads tax rules |
 | `tests/*/*-e2e.php` | **Creates and deletes rows**, and mail files |
 
@@ -29,7 +29,7 @@ Run end-to-end suites only against a disposable development database, never prod
 
 ## Writing tests
 
-- PHP suites use `Client`, `check()` and `finish()` from `lib-http.php` (except `seo-login-e2e.php`, which has its own helpers) and clean up the users they create. Node tests use `assert`.
+- PHP suites use `Client`, `check()` and `finish()` from `lib-http.php` (except `seo-login-e2e.php` and `csrf.test.php`, which have their own helpers) and clean up the users they create. Node tests use `assert`.
 - Put a new suite in the folder for its area (`accounts`, `calculators`, `directory`, `payments`, `shop`, `site`) and add it to `tests/run-all.ps1`. Shared helpers and fake servers go in `tests/support/`. `app-router.php` stays in `tests/` because the development server command uses it.
 - Work out expected tax figures by hand and put the figure in the test name, as `tax-engine.test.js` does.
 - Report exactly what ran, what failed and what was not run.
