@@ -290,3 +290,6 @@
 .calc-note, .ded-row:hover, .ded-row:focus-within { background: #f1f9ff; }
 .tax-dock { background: linear-gradient(145deg, #073d70, #086bb1); border-color: #073d70; }
 .tax-dock .dock-amount { color: #b6efff; }
+
+/* ปุ่มล้างข้อมูลของธุรกิจอยู่ลำพังในแถว → ชิดขวาเหมือนฝั่งบุคคล */
+[data-sme-reset] { margin-left: auto; }

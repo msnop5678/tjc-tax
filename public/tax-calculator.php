@@ -191,8 +191,8 @@ require APP_ROOT . '/src/views/layout_top.php';
     </fieldset>
 
     <div class="form-actions">
-      <button type="button" class="btn btn-ghost" id="btn-reset">ล้างข้อมูล</button>
       <label class="check small"><input type="checkbox" id="remember" checked> จำค่าที่กรอกไว้ในเครื่องนี้</label>
+      <button type="button" class="btn btn-ghost" id="btn-reset">ล้างข้อมูล</button>
     </div>
   </form>
 
