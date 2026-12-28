@@ -104,7 +104,7 @@ require APP_ROOT . '/src/views/layout_top.php';
   <?php if (!$result['rows']): ?>
     <div class="card empty">
       <p>ยังไม่พบสำนักงานบัญชีตามเงื่อนไขนี้</p>
-      <p class="muted small">ลองเลือก "ทุกจังหวัด" หรือ "ทุกบริการ" หรือหากคุณเป็นนักบัญชี <a href="<?= e(url('register.php?type=accountant')) ?>">ลงประกาศฟรี</a></p>
+      <p class="muted small">ลองเลือก "ทุกจังหวัด" หรือ "ทุกบริการ" หรือหากคุณเป็นนักบัญชี <a class="pill-link" href="<?= e(url('register.php?type=accountant')) ?>">ลงประกาศฟรี</a></p>
     </div>
   <?php else: ?>
     <div class="acc-grid">

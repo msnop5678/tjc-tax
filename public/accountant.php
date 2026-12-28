@@ -152,7 +152,7 @@ require APP_ROOT . '/src/views/layout_top.php';
           <button class="btn btn-primary">ส่งรีวิว</button>
         </form>
       <?php elseif (!$me): ?>
-        <p class="small"><a href="<?= e(url('login.php') . '?next=' . rawurlencode($selfUrl . '#reviews')) ?>">เข้าสู่ระบบ</a> เพื่อเขียนรีวิว</p>
+        <p class="small"><a class="pill-link" href="<?= e(url('login.php') . '?next=' . rawurlencode($selfUrl . '#reviews')) ?>">เข้าสู่ระบบ</a> เพื่อเขียนรีวิว</p>
       <?php endif; ?>
     </div>
   </div>
@@ -160,7 +160,7 @@ require APP_ROOT . '/src/views/layout_top.php';
   <aside class="profile-side" id="contact">
     <div class="card contact-card">
       <h2 class="card-title">ติดต่อสำนักงาน</h2>
-      <?php if ($a['phone']): ?><p class="contact-line"><span class="ci" aria-hidden="true">📞</span><a href="tel:<?= e(preg_replace('/[^0-9+]/', '', $a['phone'])) ?>"><?= e($a['phone']) ?></a></p><?php endif; ?>
+      <?php if ($a['phone']): ?><p class="contact-line"><span class="ci" aria-hidden="true">📞</span><a class="pill-link is-out" href="tel:<?= e(preg_replace('/[^0-9+]/', '', $a['phone'])) ?>"><?= e($a['phone']) ?></a></p><?php endif; ?>
       <?php if ($a['line_id']): ?><p class="contact-line"><span class="ci" aria-hidden="true">💬</span>LINE: <?= e($a['line_id']) ?></p><?php endif; ?>
       <?php if ($a['address']): ?><p class="contact-line small muted prewrap"><span class="ci" aria-hidden="true">📍</span><?= e($a['address']) ?></p><?php endif; ?>
     </div>
