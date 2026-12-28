@@ -106,4 +106,4 @@ The `tests/*/*-e2e.php` suites create and delete rows in the connected database.
 
 Path-specific rules load when you work on matching files: `php-pages`, `database`, `payments`, `frontend`, `testing`. `git-workflow` always loads.
 
-Skills: `git-review-commit-push`, `review-changes`, `change-database`, `investigate-bug`.
+Skills: `ui-style`, `git-review-commit-push`, `review-changes`, `change-database`, `investigate-bug`.
