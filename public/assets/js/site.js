@@ -508,7 +508,13 @@ document.addEventListener('submit', function (ev) {
   btns.forEach(function (b) { b.disabled = true; });
   f.classList.add('is-busy');
   var done = function () { btns.forEach(function (b) { b.disabled = false; }); f.classList.remove('is-busy'); };
-  var fail = function (msg) { done(); tjcToast('error', msg || 'ทำรายการไม่สำเร็จ กรุณารีเฟรชหน้าแล้วลองใหม่'); };
+  var fail = function (msg) {
+    done();
+    // ตัวเลือกที่ส่งเองเมื่อเปลี่ยนค่า: ยังไม่ได้บันทึก → คืนค่าที่บันทึกไว้ล่าสุด
+    var auto = f.querySelector('select[data-autosubmit]');
+    if (auto) { f.reset(); auto.dataset.current = auto.value; }
+    tjcToast('error', msg || 'ทำรายการไม่สำเร็จ กรุณารีเฟรชหน้าแล้วลองใหม่');
+  };
   fetch(f.getAttribute('action') || window.location.href, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
     .then(function (r) {
       return r.text().then(function (t) {
@@ -535,9 +541,92 @@ document.addEventListener('ajax:done', function (ev) {
   var sel = ev.target.querySelector && ev.target.querySelector('select.side-select');
   if (!sel) return;
   var side = ev.detail.side || sel.dataset.current;
+  // option[selected] = ค่าที่บันทึกแล้ว ใช้คืนค่าเมื่อส่งครั้งถัดไปไม่สำเร็จ
+  Array.prototype.forEach.call(sel.options, function (o) { o.toggleAttribute('selected', o.value === side); });
   sel.value = side;
   sel.dataset.current = side;
   sel.className = 'side-select role-' + side;
+});
+
+// ผู้ใช้ทั้งหมด (admin/users.php): ค้นหาระหว่างพิมพ์ / กดแท็บ / เปลี่ยนหน้า โดยเปลี่ยนเฉพาะรายชื่อ
+// ฟังที่ document เพราะ tjcSwap เปลี่ยนเนื้อหาทั้งหน้าได้
+(function () {
+  if (!window.fetch || !window.DOMParser || !window.URLSearchParams || !history.replaceState) return;
+  var timer, seq = 0;
+
+  function search(form) {
+    var qs = new URLSearchParams();
+    form.querySelectorAll('input[name]').forEach(function (el) { if (el.value.trim()) qs.append(el.name, el.value.trim()); });
+    load(window.location.pathname + (qs.toString() ? '?' + qs : ''), 'replaceState');
+  }
+
+  // save: 'pushState' = แท็บ/เลขหน้า, 'replaceState' = ค้นหา, ไม่ระบุ = กดย้อนกลับ (URL เปลี่ยนไปแล้ว)
+  function load(url, save) {
+    clearTimeout(timer);
+    var my = ++seq, results = document.getElementById('users-results');
+    results.setAttribute('aria-busy', 'true');
+    return fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'text/html' } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (html) {
+        if (my !== seq) return;   // มีคำค้นหรือการกดใหม่กว่าแล้ว
+        var doc = new DOMParser().parseFromString(html, 'text/html'), neu = doc.getElementById('users-results');
+        if (!neu) { window.location.href = url; return; }   // เช่น หมดเวลาเข้าสู่ระบบ
+        ['.users-found', '.users-bar .adm-subtabs'].forEach(function (s) { document.querySelector(s).innerHTML = doc.querySelector(s).innerHTML; });
+        var form = document.getElementById('users-search'), nForm = doc.getElementById('users-search');
+        form.elements.side.value = nForm.elements.side.value;
+        if (!save) form.elements.q.value = nForm.elements.q.value;
+        results.innerHTML = neu.innerHTML;
+        results.removeAttribute('aria-busy');
+        tjcLabelTables(results);
+        if (save) history[save](null, '', url);
+        return true;
+      })
+      .catch(function () {
+        if (my !== seq) return;
+        if (!save) { window.location.reload(); return; }
+        results.removeAttribute('aria-busy');
+        tjcToast('error', 'โหลดรายชื่อไม่สำเร็จ รายชื่อยังเป็นผลเดิม กรุณาลองใหม่');
+      });
+  }
+
+  document.addEventListener('input', function (ev) {
+    var form = ev.target.closest && ev.target.closest('#users-search');
+    if (!form) return;
+    clearTimeout(timer);
+    timer = setTimeout(function () { search(form); }, 300);
+  });
+  document.addEventListener('submit', function (ev) {
+    if (ev.target.id !== 'users-search') return;
+    ev.preventDefault();
+    search(ev.target);
+  });
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest && ev.target.closest('.users-bar .adm-subtabs a, #users-results .pager a');
+    if (!a || ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+    ev.preventDefault();
+    var pager = !!a.closest('.pager'), url = new URL(a.href), q = document.getElementById('users-search').elements.q.value.trim();
+    // เพิ่งพิมพ์คำค้นแล้วกดทันที: ใช้คำล่าสุด และเริ่มที่หน้า 1
+    if (q !== (url.searchParams.get('q') || '')) { url.searchParams.set('q', q); url.searchParams.delete('page'); }
+    load(url.href, 'pushState').then(function (ok) {
+      if (!ok) return;
+      if (pager) {
+        document.getElementById('users-results').focus({ preventScroll: true });
+        window.scrollTo(0, document.querySelector('.users-bar').getBoundingClientRect().top + window.pageYOffset - 96);
+      } else document.querySelector('.users-bar .adm-subtabs .active').focus({ preventScroll: true });
+    });
+  });
+  window.addEventListener('popstate', function () { if (document.getElementById('users-results')) load(window.location.href); });
+})();
+
+// ผู้ใช้ทั้งหมด: เปิด/ปิดฟอร์มเพิ่มผู้ใช้โดยไม่โหลดหน้า (ปิด JavaScript = ใช้ลิงก์ ?add=1 ตามปกติ)
+document.addEventListener('click', function (ev) {
+  var a = ev.target.closest && ev.target.closest('#users-add-btn, #users-add-cancel');
+  if (!a || ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+  ev.preventDefault();
+  var box = document.getElementById('users-add'), btn = document.getElementById('users-add-btn');
+  box.hidden = !box.hidden;
+  btn.setAttribute('aria-expanded', String(!box.hidden));
+  (box.hidden ? btn : box.querySelector('[name="login"]')).focus();
 });
 
 // หน้าหานักบัญชี: กรอง/ค้นหา/เปลี่ยนหน้าโดยเปลี่ยนเฉพาะรายชื่อ — โหลดไม่สำเร็จจะเปิดหน้าใหม่ตามลิงก์เดิม

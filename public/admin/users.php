@@ -62,8 +62,8 @@ $st = $pdo->prepare("SELECT COUNT(*) $from");
 $st->execute($args);
 $total = (int) $st->fetchColumn();
 $pages = max(1, (int) ceil($total / $per));
-$st = $pdo->prepare("SELECT u.id, u.email, u.display_name, u.role, u.created_at, u.deleted_at,
-        p.title pv_title, p.first_name pv_first, p.last_name pv_last, p.work_type pv_work,
+$st = $pdo->prepare("SELECT u.id, u.email, u.display_name, u.role, u.avatar_url, u.created_at, u.deleted_at,
+        p.title pv_title, p.first_name pv_first, p.last_name pv_last,
         a.office_name, a.slug,
         (SELECT COUNT(*) FROM products x WHERE x.seller_id = u.id) n_products,
         (SELECT COUNT(*) FROM orders o WHERE o.buyer_id = u.id AND o.status = 'paid') n_orders
@@ -75,71 +75,77 @@ $counts = $pdo->query("SELECT
     SUM(role NOT IN ('admin', 'accountant') AND deleted_at IS NULL) customer, SUM(deleted_at IS NULL) total, SUM(deleted_at IS NOT NULL) deleted FROM users")->fetch();
 $link = fn(array $over) => url('admin/users.php') . '?' . http_build_query(array_filter($over + ['q' => $q, 'side' => $side]));
 
+$adding = $canManage && input('add') === '1';
+
 $pageTitle = 'ผู้ใช้ทั้งหมด';
 $activeNav = 'admin';
 require APP_ROOT . '/src/views/layout_top.php';
 ?>
 <div class="adm-head is-title"><?= $admTitleIcon() ?><div>
   <h2>ผู้ใช้ทั้งหมด</h2>
-  <p>ค้นหาด้วยชื่อ ชื่อผู้ใช้/อีเมล ชื่อจริง เลขบัตรประชาชน หรือชื่อสำนักงาน — กดที่ชื่อเพื่อดูข้อมูลทั้งหมดของผู้ใช้คนนั้น<?= $canManage ? ' · เปลี่ยนฝั่งได้ที่คอลัมน์ "ฝั่ง"' . ($isOwner ? ' (แอดมิน = ใช้หลังบ้านได้ทุกเมนู ถ้าต้องการให้บางเมนู ใช้หน้า <a href="' . e(url('admin/team.php')) . '">ทีมงานและสิทธิ์</a>)' : '') : '' ?></p>
-</div></div>
+  <p>กดที่ชื่อเพื่อดูข้อมูลทั้งหมดของผู้ใช้<?= $canManage && $isOwner ? ' · แอดมินใช้หลังบ้านได้ทุกเมนู ถ้าต้องการให้บางเมนู ใช้หน้า <a href="' . e(url('admin/team.php')) . '">ทีมงานและสิทธิ์</a>' : '' ?></p>
+</div><?php if ($canManage): ?><a class="btn btn-primary" id="users-add-btn" aria-controls="users-add" aria-expanded="<?= $adding ? 'true' : 'false' ?>" href="<?= e($link(['add' => 1])) ?>">+ เพิ่มผู้ใช้</a><?php endif; ?></div>
 
 <?php require APP_ROOT . '/src/views/admin_cred.php'; ?>
 <?php if ($canManage): ?>
-<details class="card adm-add-user"<?= input('add') === '1' ? ' open' : '' ?>>
-  <summary>+ เพิ่มผู้ใช้ <span class="muted small">(เช่นบัญชีทดสอบระบบ — ไม่ต้องมีอีเมล)</span></summary>
+<section class="card adm-add-user" id="users-add"<?= $adding ? '' : ' hidden' ?>>
+  <h3>เพิ่มผู้ใช้</h3>
   <form method="post" action="<?= e(url('admin/users.php')) ?>" class="adm-add-form" autocomplete="off">
     <?= csrf_field() ?>
     <input type="hidden" name="op" value="create">
     <label class="field"><span>ชื่อที่แสดง</span><input type="text" name="display_name" maxlength="150" placeholder="เว้นว่าง = ใช้ชื่อผู้ใช้"></label>
-    <label class="field"><span>ชื่อผู้ใช้ หรืออีเมล</span><input type="text" name="login" required maxlength="191" autocapitalize="none" spellcheck="false" placeholder="เช่น test01"></label>
+    <label class="field"><span>ชื่อผู้ใช้ หรืออีเมล</span><input type="text" name="login" required autofocus maxlength="191" autocapitalize="none" spellcheck="false" placeholder="เช่น test01"></label>
     <label class="field"><span>รหัสผ่าน</span><input type="text" name="password" maxlength="100" placeholder="เว้นว่าง = สุ่มให้"></label>
     <label class="field"><span>ฝั่ง</span><select name="side_to">
       <?php foreach (Team::SIDE_ROLES as $sk => $_r): if ($sk === 'admin' && !$isOwner) continue; ?>
         <option value="<?= e($sk) ?>"><?= e(Auth::SIDES[$sk]['label']) ?></option>
       <?php endforeach; ?>
     </select></label>
-    <button class="btn btn-primary">เพิ่มผู้ใช้</button>
+    <div class="adm-add-actions"><button class="btn btn-primary">เพิ่มผู้ใช้</button><a class="btn btn-ghost" id="users-add-cancel" href="<?= e($link([])) ?>">ยกเลิก</a></div>
   </form>
-  <p class="muted small">ชื่อผู้ใช้ใช้ a-z 0-9 . _ - ถ้ากรอกอีเมล ระบบจะถือว่ายืนยันอีเมลแล้ว · แอดมินต้องมีอีเมลจริง</p>
-</details>
+  <p class="muted small">ใช้สร้างบัญชีทดสอบได้โดยไม่ต้องมีอีเมล · ชื่อผู้ใช้ใช้ a-z 0-9 . _ - ถ้ากรอกอีเมล ระบบจะถือว่ายืนยันอีเมลแล้ว · แอดมินต้องมีอีเมลจริง</p>
+</section>
 <?php endif; ?>
 
-<form method="get" class="adm-search">
-  <?php if ($side): ?><input type="hidden" name="side" value="<?= e($side) ?>"><?php endif; ?>
-  <input type="search" name="q" value="<?= e($q) ?>" placeholder="ค้นหาผู้ใช้…" aria-label="ค้นหาผู้ใช้">
-  <button class="btn btn-primary btn-sm">ค้นหา</button>
-</form>
-<div class="adm-filters">
-  <?php foreach (['' => ['ทั้งหมด', $counts['total']], 'customer' => ['ลูกค้า', $counts['customer']], 'accountant' => ['นักบัญชี', $counts['accountant']], 'admin' => ['แอดมิน', $counts['admin']], 'deleted' => ['ลบบัญชีแล้ว', $counts['deleted']]] as $k => [$label, $n]): ?>
-    <a href="<?= e($link(['side' => $k, 'page' => null])) ?>" class="chip <?= $side === $k ? 'active' : '' ?>"><?= e($label) ?> <?= number_format((int) $n) ?></a>
-  <?php endforeach; ?>
+<div class="users-bar">
+  <nav class="adm-subtabs" aria-label="กรองตามฝั่ง">
+    <?php foreach (['' => ['ทั้งหมด', $counts['total']], 'customer' => ['ลูกค้า', $counts['customer']], 'accountant' => ['นักบัญชี', $counts['accountant']], 'admin' => ['แอดมิน', $counts['admin']], 'deleted' => ['ลบบัญชีแล้ว', $counts['deleted']]] as $k => [$label, $n]): ?>
+      <a href="<?= e($link(['side' => $k, 'page' => null])) ?>"<?= $side === $k ? ' class="active" aria-current="page"' : '' ?>><?= e($label) ?> <span class="users-n"><?= number_format((int) $n) ?></span></a>
+    <?php endforeach; ?>
+  </nav>
+  <form method="get" class="adm-search" id="users-search">
+    <input type="hidden" name="side" value="<?= e($side) ?>">
+    <input type="search" name="q" value="<?= e($q) ?>" placeholder="ชื่อ อีเมล เลขบัตร หรือสำนักงาน" aria-label="ค้นหาด้วยชื่อ ชื่อผู้ใช้ อีเมล เลขบัตรประชาชน หรือชื่อสำนักงาน">
+    <button class="btn btn-primary btn-sm">ค้นหา</button>
+  </form>
 </div>
 
+<p class="muted small users-found" role="status"><?= $q !== '' ? 'พบ ' . number_format($total) . ' คน' : '' ?></p>
+<div id="users-results" tabindex="-1">
 <?php if (!$rows): ?><div class="adm-empty"><p>ไม่พบผู้ใช้ตามเงื่อนไขนี้</p></div><?php else: ?>
-<div class="adm-table adm-cards table-wrap"><table class="data">
-  <thead><tr><th>ผู้ใช้</th><th>ฝั่ง</th><th>ข้อมูลผู้ให้บริการ</th><th>สำนักงานในทำเนียบ</th><th class="num">สินค้า</th><th class="num">ซื้อแล้ว</th><th>สมัครเมื่อ</th></tr></thead>
+<div class="adm-table adm-cards table-wrap"><table class="data users-table">
+  <thead><tr><th>ผู้ใช้</th><th>ฝั่ง</th><th>ผู้ให้บริการ / สำนักงาน</th><th class="num">สินค้า</th><th class="num">ซื้อแล้ว</th><th>สมัครเมื่อ</th></tr></thead>
   <tbody><?php foreach ($rows as $r): $rs = Auth::side($r); ?>
     <tr>
-      <td><a href="<?= e(url('admin/user.php?id=' . (int) $r['id'])) ?>"><strong><?= e($r['display_name']) ?></strong></a>
-        <div class="muted small"><?= e(Auth::hasEmail($r['email']) ? $r['email'] : 'ชื่อผู้ใช้: ' . Auth::loginName($r['email'])) ?></div></td>
+      <td><div class="users-who"><?= avatar_html($r, 'set-avatar-sm') ?><div><a href="<?= e(url('admin/user.php?id=' . (int) $r['id'])) ?>"><strong><?= e($r['display_name']) ?></strong></a>
+        <div class="muted small"><?= e(Auth::hasEmail($r['email']) ? $r['email'] : 'ชื่อผู้ใช้: ' . Auth::loginName($r['email'])) ?></div></div></div></td>
       <td><?php if ($r['deleted_at']): ?><span class="badge">ลบแล้ว <?= e(thai_date($r['deleted_at'])) ?></span>
         <?php elseif ($canManage && (int) $r['id'] !== (int) $me['id'] && ($isOwner || $rs !== 'admin')): ?>
           <form method="post" class="side-form" data-ajax>
             <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><input type="hidden" name="back" value="<?= e($link(['page' => $page > 1 ? $page : null])) ?>">
-            <select name="side_to" class="side-select role-<?= e($rs) ?>" data-current="<?= e($rs) ?>" aria-label="ฝั่งของ <?= e($r['display_name']) ?>">
+            <select name="side_to" class="side-select role-<?= e($rs) ?>" data-current="<?= e($rs) ?>" aria-label="ฝั่งของ <?= e($r['display_name']) ?>" data-autosubmit
+              data-confirm-change="เปลี่ยน “<?= e($r['display_name']) ?>” จาก{from}เป็น{to}?<?= $rs === 'accountant' && (int) $r['n_products'] ? ' ถ้าเปลี่ยนเป็นลูกค้า สินค้าที่วางขายอยู่จะถูกระงับการขาย' : '' ?> ระบบจะส่งอีเมลแจ้งเจ้าตัว" data-confirm-title="เปลี่ยนฝั่งผู้ใช้" data-confirm-ok="เปลี่ยนฝั่ง">
               <?php foreach (Auth::SIDES as $sk => $sv): if ($sk === 'admin' && !$isOwner) continue; ?>
                 <option value="<?= e($sk) ?>"<?= $sk === $rs ? ' selected' : '' ?>><?= e($sv['label']) ?></option>
               <?php endforeach; ?>
             </select>
-            <button class="btn btn-ghost side-save" data-confirm="เปลี่ยนฝั่งของ <?= e($r['display_name']) ?>?<?= $rs === 'accountant' && (int) $r['n_products'] ? ' ถ้าเปลี่ยนเป็นลูกค้า สินค้าที่วางขายอยู่จะถูกระงับการขาย' : '' ?> ระบบจะส่งอีเมลแจ้งเจ้าตัว" data-confirm-title="เปลี่ยนฝั่งผู้ใช้" data-confirm-ok="เปลี่ยนฝั่ง">บันทึก</button>
+            <noscript><button class="btn btn-ghost btn-sm">บันทึก</button></noscript>
           </form>
         <?php else: ?><span class="role-chip role-<?= e($rs) ?>"><?= e(Auth::SIDES[$rs]['label']) ?></span><?php if ((int) $r['id'] === (int) $me['id']): ?> <span class="muted small">(คุณ)</span><?php endif; ?><?php endif; ?></td>
-      <td><?php if ($r['pv_first'] !== null): ?><?= e($r['pv_title'] . $r['pv_first'] . ' ' . $r['pv_last']) ?><div><span class="work-badge work-<?= e($r['pv_work']) ?>"><?= e(Providers::workLabel($r['pv_work'])) ?></span></div><?php else: ?><span class="muted small">—</span><?php endif; ?></td>
-      <td><?= $r['office_name'] !== null ? '<a href="' . e(url('accountant.php?slug=' . rawurlencode($r['slug']))) . '" target="_blank">' . e($r['office_name']) . '</a>' : '<span class="muted small">—</span>' ?></td>
-      <td class="num"><?= (int) $r['n_products'] ?: '—' ?></td>
-      <td class="num"><?= (int) $r['n_orders'] ?: '—' ?></td>
-      <td class="small"><?= e(thai_date($r['created_at'])) ?></td>
+      <td><?php if ($r['office_name'] !== null): ?><a href="<?= e(url('accountant.php?slug=' . rawurlencode($r['slug']))) ?>" class="users-office" target="_blank"><?= e($r['office_name']) ?></a><?php endif; ?><?php if ($r['pv_first'] !== null): ?><div class="muted small"><?= e($r['pv_title'] . $r['pv_first'] . ' ' . $r['pv_last']) ?></div><?php endif; ?></td>
+      <td class="num"><?= (int) $r['n_products'] ?: '' ?></td>
+      <td class="num"><?= (int) $r['n_orders'] ?: '' ?></td>
+      <td class="small nowrap"><?= e(thai_date($r['created_at'])) ?></td>
     </tr>
   <?php endforeach; ?></tbody>
 </table></div>
@@ -147,4 +153,5 @@ require APP_ROOT . '/src/views/layout_top.php';
   <nav class="pager" aria-label="หน้า"><?php for ($i = 1; $i <= $pages; $i++): ?><a href="<?= e($link(['page' => $i > 1 ? $i : null])) ?>" class="<?= $i === $page ? 'active' : '' ?>"><?= $i ?></a><?php endfor; ?></nav>
 <?php endif; ?>
 <?php endif; ?>
+</div>
 <?php require APP_ROOT . '/src/views/layout_bottom.php'; ?>
