@@ -111,7 +111,7 @@ require APP_ROOT . '/src/views/layout_top.php';
   <div class="ov-panels acc-panels">
     <?php if ($isSeller && $profile): ?>
       <section class="ov-panel">
-        <div class="ov-panel-h"><h3>คำขอติดต่อล่าสุด</h3><a href="<?= e(url('account/leads.php')) ?>">ดูทั้งหมด →</a></div>
+        <div class="ov-panel-h"><h3>คำขอติดต่อล่าสุด</h3><a class="pill-link" href="<?= e(url('account/leads.php')) ?>">ดูทั้งหมด</a></div>
         <?php if (!$leads): ?><p class="ov-empty">ยังไม่มีคำขอติดต่อ — โปรไฟล์ที่ครบถ้วนช่วยให้ลูกค้าติดต่อมามากขึ้น</p><?php endif; ?>
         <?php foreach ($leads as $l): ?>
           <a class="ov-row" href="<?= e(url('account/leads.php')) ?>">
@@ -125,7 +125,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 
     <?php if ($isSeller): ?>
       <section class="ov-panel">
-        <div class="ov-panel-h"><h3>สินค้าของฉัน</h3><a href="<?= e(url('account/products.php')) ?>">จัดการ →</a></div>
+        <div class="ov-panel-h"><h3>สินค้าของฉัน</h3><a class="pill-link" href="<?= e(url('account/products.php')) ?>">จัดการ</a></div>
         <?php if (!$myProducts): ?><p class="ov-empty">ยังไม่มีสินค้า — <a href="<?= e(url('account/product-edit.php')) ?>">ลงขายไฟล์แรก</a></p><?php endif; ?>
         <?php foreach (array_slice($myProducts, 0, 5) as $p): ?>
           <a class="ov-row" href="<?= e(url('account/product-edit.php?id=' . (int) $p['id'])) ?>">
@@ -138,7 +138,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 
     <?php if (!$isNewCustomer): ?>
       <section class="ov-panel">
-        <div class="ov-panel-h"><h3>ไฟล์ที่ซื้อล่าสุด</h3><a href="<?= e(url('account/purchases.php')) ?>">ดูทั้งหมด →</a></div>
+        <div class="ov-panel-h"><h3>ไฟล์ที่ซื้อล่าสุด</h3><a class="pill-link" href="<?= e(url('account/purchases.php')) ?>">ดูทั้งหมด</a></div>
         <?php if (!$purchases): ?><p class="ov-empty">ยังไม่มีไฟล์ที่ซื้อ — <a href="<?= e(url('shop.php')) ?>">ดูร้านไฟล์บัญชี</a></p><?php endif; ?>
         <?php foreach (array_slice($purchases, 0, 4) as $pu): ?>
           <div class="ov-row">

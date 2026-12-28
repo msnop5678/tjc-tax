@@ -54,7 +54,7 @@ $pageTitle = 'ผู้ใช้: ' . $u['display_name'];
 $activeNav = 'admin';
 require APP_ROOT . '/src/views/layout_top.php';
 ?>
-<p class="small"><a href="<?= e(url('admin/users.php')) ?>">← ผู้ใช้ทั้งหมด</a></p>
+<p><a class="pill-link is-back" href="<?= e(url('admin/users.php')) ?>">ผู้ใช้ทั้งหมด</a></p>
 <?php if ($u['deleted_at']): ?>
   <div class="alert alert-error">ผู้ใช้ลบบัญชีนี้เองเมื่อ <?= e(thai_date($u['deleted_at'])) ?> — ข้อมูลส่วนตัวถูกล้างแล้ว ที่เหลือคือคำสั่งซื้อและเอกสารโอนเงิน/ภาษีที่ต้องเก็บตามกฎหมาย</div>
 <?php endif; ?>

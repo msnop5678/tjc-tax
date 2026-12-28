@@ -16,7 +16,7 @@ $activeNav = 'account';
 require APP_ROOT . '/src/views/layout_top.php';
 ?>
 <section class="page-hero"><div class="container"><h1>การโอนรายได้</h1>
-  <p><a href="<?= e(url('account/sales.php')) ?>">← รายการขาย</a></p></div></section>
+  <p><a class="pill-link is-back" href="<?= e(url('account/sales.php')) ?>">รายการขาย</a></p></div></section>
 <div class="container">
   <?php if (!$acct): ?>
     <div class="alert alert-error">ยังไม่มีบัญชีรับเงิน — <a href="<?= e(url('account/seller.php?next=' . rawurlencode('account/payouts.php'))) ?>">กรอกข้อมูลผู้ขายและบัญชีรับเงิน</a> ก่อน จึงจะโอนรายได้ได้</div>

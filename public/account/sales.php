@@ -17,15 +17,15 @@ $activeNav = 'account';
 require APP_ROOT . '/src/views/layout_top.php';
 ?>
 <section class="page-hero"><div class="container"><h1>รายการขาย</h1>
-  <p><a href="<?= e(url('account/products.php')) ?>">← สินค้าของฉัน</a></p></div></section>
+  <p><a class="pill-link is-back" href="<?= e(url('account/products.php')) ?>">สินค้าของฉัน</a></p></div></section>
 <div class="container">
   <div class="stat-row">
     <div class="card stat"><div class="muted small">ยอดขายรวม</div><div class="big-num"><?= $m($sum['price']) ?></div></div>
     <div class="card stat"><div class="muted small">ค่าธรรมเนียมแพลตฟอร์ม</div><div class="big-num"><?= $m($sum['fee']) ?></div></div>
     <div class="card stat"><div class="muted small">รายได้สุทธิของคุณ</div><div class="big-num"><?= $m($sum['net']) ?></div></div>
   </div>
-  <p class="muted small">รายได้จะโอนเข้าบัญชีตามรอบ หลังพ้นระยะคุ้มครองผู้ซื้อ <?= Payouts::holdDays() ?> วัน ·
-    <a href="<?= e(url('account/payouts.php')) ?>">ดูยอดรอโอนและประวัติการโอน →</a></p>
+  <p class="muted small">รายได้จะโอนเข้าบัญชีตามรอบ หลังพ้นระยะคุ้มครองผู้ซื้อ <?= Payouts::holdDays() ?> วัน
+    <a class="pill-link" href="<?= e(url('account/payouts.php')) ?>">ดูยอดรอโอนและประวัติการโอน</a></p>
   <?php if (!$sales): ?>
     <div class="card empty"><p class="muted">ยังไม่มีรายการขาย</p></div>
   <?php else: ?>
