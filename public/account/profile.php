@@ -42,7 +42,7 @@ require APP_ROOT . '/src/views/layout_top.php';
   <div class="container">
     <h1><?= e($pageTitle) ?></h1>
     <?php if ($profile): ?>
-      <p><a href="<?= e(url('accountant.php?slug=' . rawurlencode($profile['slug']))) ?>">ดูหน้าโปรไฟล์ของคุณ →</a></p>
+      <p><a class="pill-link" href="<?= e(url('accountant.php?slug=' . rawurlencode($profile['slug']))) ?>">ดูหน้าโปรไฟล์ของคุณ</a></p>
     <?php else: ?>
       <p>ข้อมูลนี้จะแสดงต่อสาธารณะในทำเนียบนักบัญชี</p>
     <?php endif; ?>

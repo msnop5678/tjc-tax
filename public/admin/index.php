@@ -217,7 +217,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 
     <div class="ov-panels">
       <?php if ($can('users_view')): ?><section class="ov-panel">
-        <div class="ov-panel-h"><h3>สมัครล่าสุด</h3><a href="<?= e(url('admin/users.php')) ?>">ดูทั้งหมด →</a></div>
+        <div class="ov-panel-h"><h3>สมัครล่าสุด</h3><a class="pill-link" href="<?= e(url('admin/users.php')) ?>">ดูทั้งหมด</a></div>
         <?php foreach ($recentUsers as $r): $rs = Auth::side($r); ?>
           <a class="ov-row" href="<?= e(url('admin/user.php?id=' . (int) $r['id'])) ?>">
             <span class="ov-av" aria-hidden="true"><?= e(mb_substr($r['display_name'], 0, 1)) ?></span>
@@ -227,7 +227,7 @@ require APP_ROOT . '/src/views/layout_top.php';
         <?php endforeach; ?>
       </section><?php endif; ?>
       <?php if ($can('orders_view')): ?><section class="ov-panel">
-        <div class="ov-panel-h"><h3>คำสั่งซื้อล่าสุด</h3><a href="?tab=orders">ดูทั้งหมด →</a></div>
+        <div class="ov-panel-h"><h3>คำสั่งซื้อล่าสุด</h3><a class="pill-link" href="?tab=orders">ดูทั้งหมด</a></div>
         <?php if (!$recentOrders): ?><p class="ov-empty">ยังไม่มีคำสั่งซื้อ</p><?php endif; ?>
         <?php foreach ($recentOrders as $r): ?>
           <a class="ov-row" href="<?= e(url('admin/user.php?id=' . (int) $r['uid'])) ?>">
@@ -247,7 +247,7 @@ require APP_ROOT . '/src/views/layout_top.php';
         <?php endforeach; ?>
       </section><?php endif; ?>
       <?php if ($can('audit')): $acts = AdminLog::recent(null, '', 8); ?><section class="ov-panel">
-        <div class="ov-panel-h"><h3>ความเคลื่อนไหวของทีมงาน</h3><a href="<?= e(url('admin/audit.php')) ?>">ดูทั้งหมด →</a></div>
+        <div class="ov-panel-h"><h3>ความเคลื่อนไหวของทีมงาน</h3><a class="pill-link" href="<?= e(url('admin/audit.php')) ?>">ดูทั้งหมด</a></div>
         <?php if (!$acts): ?><p class="ov-empty">ยังไม่มีรายการ</p><?php endif; ?>
         <?php foreach ($acts as $r): ?>
           <div class="ov-row">

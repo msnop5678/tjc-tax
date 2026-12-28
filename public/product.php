@@ -123,7 +123,7 @@ require APP_ROOT . '/src/views/layout_top.php';
         <dt>ดาวน์โหลดได้</dt><dd><?= (int) $GLOBALS['config']['shop']['max_downloads'] ?> ครั้ง</dd>
         <?php if ($p['category_name']): ?><dt>หมวดหมู่</dt><dd><a href="<?= e(url('shop.php?category=' . (int) $p['category_id'])) ?>"><?= e($p['category_name']) ?></a></dd><?php endif; ?>
         <dt>ผู้ขาย</dt><dd><strong><?= e($p['seller_name']) ?></strong>
-          <?php if ($sellerOffice): ?> · <a href="<?= e(url('accountant.php?slug=' . rawurlencode($sellerOffice['slug']))) ?>">ดูโปรไฟล์สำนักงาน <?= e($sellerOffice['office_name']) ?> →</a><?php endif; ?></dd>
+          <?php if ($sellerOffice): ?> <a class="pill-link" href="<?= e(url('accountant.php?slug=' . rawurlencode($sellerOffice['slug']))) ?>">ดูโปรไฟล์สำนักงาน <?= e($sellerOffice['office_name']) ?></a><?php endif; ?></dd>
       </dl>
       <?php if ($p['has_macro']): ?>
         <p class="alert alert-info small">ไฟล์นี้มี Macro (VBA) ผ่านการตรวจสอบโดยทีมงานแล้ว เมื่อเปิดใน Excel ให้กด "Enable Content" เพื่อใช้งาน</p>

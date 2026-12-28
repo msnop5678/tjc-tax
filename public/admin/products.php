@@ -127,7 +127,7 @@ require APP_ROOT . '/src/views/layout_top.php';
       <td class="num"><?php if ($p['sales_count'] || $p['gross']): ?><?= (int) $p['sales_count'] ?><div class="muted small">฿<?= number_format($p['gross'] / 100) ?></div><?php endif; ?></td>
       <td class="pf-act"><details class="pa-menu" name="pa-menu"><summary class="btn btn-sm btn-outline">จัดการ</summary>
         <div class="pa-pop"><?php $pa = $p; $paBack = $back; require APP_ROOT . '/src/views/admin_product_actions.php'; ?>
-          <a class="small" href="<?= e(url('admin/product.php?id=' . (int) $p['id'])) ?>">ดูรายละเอียด ไฟล์ และผู้ซื้อ →</a></div></details></td></tr>
+          <a class="pill-link" href="<?= e(url('admin/product.php?id=' . (int) $p['id'])) ?>">ดูรายละเอียด ไฟล์ และผู้ซื้อ</a></div></details></td></tr>
   <?php endforeach; ?></tbody>
 </table></div>
 <?php if ($pages > 1): ?>

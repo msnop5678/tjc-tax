@@ -50,12 +50,11 @@ $pageTitle = 'สินค้า: ' . $p['title'];
 $activeNav = 'admin';
 require APP_ROOT . '/src/views/layout_top.php';
 ?>
-<p class="small"><a href="<?= e(url('admin/products.php')) ?>">← สินค้าทั้งหมด</a></p>
+<p><a class="pill-link is-back" href="<?= e(url('admin/products.php')) ?>">สินค้าทั้งหมด</a></p>
 <div class="adm-head is-title"><?= $admTitleIcon() ?><div>
   <h2><?= e($p['title']) ?> <span class="badge status-<?= e($p['status']) ?>"><?= e(Shop::STATUS_LABELS[$p['status']] ?? $p['status']) ?></span></h2>
-  <p>รหัสสินค้า #<?= $pid ?> · <?= e($p['category_name'] ?? 'ไม่มีหมวด') ?> · <?= e(Shop::baht($p['price_satang'])) ?> · สร้างเมื่อ <?= e(thai_date($p['created_at'])) ?>
-    · <a href="<?= e(url('product.php?slug=' . rawurlencode($p['slug']))) ?>" target="_blank">ดูหน้าร้าน ↗</a></p>
-</div></div>
+  <p>รหัสสินค้า #<?= $pid ?> · <?= e($p['category_name'] ?? 'ไม่มีหมวด') ?> · <?= e(Shop::baht($p['price_satang'])) ?> · สร้างเมื่อ <?= e(thai_date($p['created_at'])) ?></p>
+</div><a class="pill-link is-out" href="<?= e(url('product.php?slug=' . rawurlencode($p['slug']))) ?>" target="_blank">ดูหน้าร้าน</a></div>
 
 <?php if ($p['reject_reason'] && in_array($p['status'], ['rejected', 'suspended'], true)): ?>
   <div class="alert alert-error">เหตุผลล่าสุด: <?= e($p['reject_reason']) ?></div>

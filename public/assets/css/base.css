@@ -620,6 +620,20 @@ body { background: #f4f9ff; }
 .toast-stack .alert::before { background: #e5f5ff; color: #056aa8; }
 .tjc-dialog { color: #142b45; box-shadow: 0 24px 60px rgba(8, 68, 112, .28); }
 
+/* ลิงก์นำทางแบบเม็ดยา: ปกติ = ไปต่อ (>), .is-back = ย้อนกลับ (<), .is-out = เปิดแท็บใหม่ */
+.pill-link { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E");
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; max-width: 100%; padding: 5px 10px 5px 14px; border: 1px solid #c8dfef; border-radius: 999px; background: #fff;
+  color: var(--primary-dark); font-size: .84rem; font-weight: 600; line-height: 1.5; text-decoration: none; vertical-align: middle; transition: background .15s, border-color .15s, color .15s; }
+.pill-link::after, .pill-link.is-back::before { content: ""; flex: none; width: 15px; height: 15px; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; transition: transform .15s; }
+.pill-link.is-back { padding: 5px 14px 5px 10px; }
+.pill-link.is-back::before { transform: rotate(180deg); }
+.pill-link.is-back::after { content: none; }
+.pill-link.is-out { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 5h5v5M19 5l-8 8M10 6H6a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-4'/%3E%3C/svg%3E"); gap: 7px; padding-right: 12px; }
+.pill-link:hover { background: var(--primary-soft); border-color: var(--primary); }
+.pill-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.pill-link:not(.is-back):not(.is-out):hover::after { transform: translateX(2px); }
+.pill-link.is-back:hover::before { transform: rotate(180deg) translateX(2px); }
+
 /* มือถือ: ช่องกรอกต้องไม่ต่ำกว่า 16px ไม่อย่างนั้น iPhone ซูมหน้าเองตอนแตะ */
 @media (max-width: 760px) {
   .field input:not([type="checkbox"]):not([type="radio"]), .field select, .field textarea { font-size: 16px; }
