@@ -30,10 +30,10 @@ require APP_ROOT . '/src/views/layout_top.php';
 ?>
 <div class="container narrow">
   <div class="card auth-card">
+    <a class="pill-link is-back auth-back" href="<?= e(url('login.php')) ?>">เข้าสู่ระบบ</a>
     <h1>ลืมรหัสผ่าน</h1>
     <?php if ($sent): ?>
       <div class="alert alert-success">ถ้ามีบัญชีที่ใช้<?= $isPhone ? 'เบอร์' : 'อีเมล' ?> <strong><?= e($email) ?></strong> เราได้ส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่อีเมลของบัญชีแล้ว กรุณาตรวจสอบกล่องจดหมาย (และโฟลเดอร์สแปม) ลิงก์ใช้ได้ <?= PasswordReset::TTL_MINUTES ?> นาที</div>
-      <p class="center small"><a href="<?= e(url('login.php')) ?>">กลับไปหน้าเข้าสู่ระบบ</a></p>
     <?php else: ?>
       <p class="muted">กรอกอีเมล หรือเบอร์โทรที่ผูกกับบัญชี เราจะส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ให้</p>
       <?php if ($error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endif; ?>
@@ -42,7 +42,6 @@ require APP_ROOT . '/src/views/layout_top.php';
         <label class="field"><span>อีเมล หรือ เบอร์โทร</span><input type="text" name="email" value="<?= e($email) ?>" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
         <button class="btn btn-primary btn-block">ส่งลิงก์ตั้งรหัสผ่านใหม่</button>
       </form>
-      <p class="center small"><a href="<?= e(url('login.php')) ?>">กลับไปหน้าเข้าสู่ระบบ</a></p>
     <?php endif; ?>
   </div>
 </div>

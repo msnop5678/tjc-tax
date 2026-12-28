@@ -50,14 +50,14 @@ require APP_ROOT . '/src/views/layout_top.php';
         <span>อีเมล หรือ เบอร์โทร</span>
         <input type="text" name="email" value="<?= e($email) ?>" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="you@example.com หรือ 081 234 5678">
       </label>
-      <label class="field">
-        <span>รหัสผ่าน</span>
-        <input type="password" name="password" required autocomplete="current-password">
-      </label>
+      <div class="field auth-pw">
+        <label for="login-pw">รหัสผ่าน</label>
+        <input type="password" id="login-pw" name="password" required autocomplete="current-password">
+        <a class="auth-forgot" href="<?= e(url('forgot-password.php')) ?>">ลืมรหัสผ่าน?</a>
+      </div>
       <button class="btn btn-primary btn-block">เข้าสู่ระบบ</button>
     </form>
-    <p class="center small"><a href="<?= e(url('forgot-password.php')) ?>">ลืมรหัสผ่าน?</a></p>
-    <p class="muted small center">ยังไม่มีบัญชี? <a href="<?= e(url('register.php')) ?>">สมัครสมาชิก</a></p>
+    <div class="auth-alt"><span>ยังไม่มีบัญชี?</span><a class="btn btn-outline btn-block" href="<?= e(url('register.php')) ?>">สมัครสมาชิก</a></div>
   </div>
 </div>
 <?php require APP_ROOT . '/src/views/layout_bottom.php'; ?>

@@ -100,6 +100,7 @@ require APP_ROOT . '/src/views/layout_top.php';
       <li class="<?= $step === 'code' ? 'is-current' : '' ?>"><span>2</span>ยืนยันอีเมล</li>
     </ol>
 <?php if ($step === 'code'): $wait = TwoFactor::resendWait('register'); ?>
+    <a class="pill-link is-back auth-back" href="<?= e(url('register.php')) ?>?cancel=1">อีเมลผิด? แก้ไขข้อมูล</a>
     <h1>กรอกรหัสจากอีเมล</h1>
     <p class="muted">เราส่งรหัส 6 หลักไปที่ <strong><?= e($pending['email']) ?></strong> แล้ว รหัสใช้ได้ <?= intdiv(TwoFactor::CODE_TTL, 60) ?> นาที — บัญชีจะถูกสร้างเมื่อกรอกรหัสถูกต้อง</p>
     <?php if ($error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endif; ?>
@@ -117,9 +118,8 @@ require APP_ROOT . '/src/views/layout_top.php';
     <form method="post" action="<?= e(url('register.php')) ?>?step=code" class="center otp-resend" data-no-ajax>
       <?= csrf_field() ?>
       <span class="muted small">ไม่ได้รับอีเมล? ดูในโฟลเดอร์ Junk / สแปม หรือ</span>
-      <button class="linklike small" name="action" value="resend"<?= $wait ? ' disabled title="รอ ' . $wait . ' วินาที"' : '' ?>>ส่งรหัสใหม่<?= $wait ? " (รอ {$wait} วินาที)" : '' ?></button>
+      <button class="btn btn-sm btn-ghost" name="action" value="resend"<?= $wait ? ' disabled title="รอ ' . $wait . ' วินาที"' : '' ?>>ส่งรหัสใหม่<?= $wait ? " (รอ {$wait} วินาที)" : '' ?></button>
     </form>
-    <p class="center small"><a href="<?= e(url('register.php')) ?>?cancel=1">อีเมลผิด? แก้ไขข้อมูล / สมัครใหม่</a></p>
 <?php else: ?>
     <h1>สมัครสมาชิก</h1>
     <p class="muted small">สมัครฟรี ใช้หานักบัญชี ซื้อไฟล์ และคำนวณภาษีได้ทันที — ถ้าต้องการลงโปรไฟล์รับงานหรือลงขายไฟล์ ค่อยกรอกข้อมูลยืนยันตัวตนภายหลัง</p>
@@ -146,8 +146,8 @@ require APP_ROOT . '/src/views/layout_top.php';
       <?= $err('accept') ?>
       <button class="btn btn-primary btn-block">รับรหัสยืนยันทางอีเมล</button>
     </form>
+    <div class="auth-alt"><span>มีบัญชีแล้ว?</span><a class="btn btn-outline btn-block" href="<?= e(url('login.php')) ?>">เข้าสู่ระบบ</a></div>
 <?php endif; ?>
-    <p class="muted small center">มีบัญชีแล้ว? <a href="<?= e(url('login.php')) ?>">เข้าสู่ระบบ</a></p>
   </div>
 </div>
 <?php require APP_ROOT . '/src/views/layout_bottom.php'; ?>
