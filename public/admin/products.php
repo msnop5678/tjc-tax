@@ -59,6 +59,7 @@ $total = $flt['status'] !== '' ? (int) ($counts[$flt['status']] ?? 0) : array_su
 $pages = max(1, (int) ceil($total / $per));
 $page = min($page, $pages);
 $st = $pdo->prepare("SELECT p.*, c.name category_name, u.id seller_uid, u.display_name seller_name, u.role seller_role,
+        (SELECT url FROM product_images i WHERE i.product_id = p.id ORDER BY sort_order, id LIMIT 1) cover,
         (SELECT COALESCE(SUM(i.price_satang), 0) FROM order_items i JOIN orders o ON o.id = i.order_id WHERE i.product_id = p.id AND o.status = 'paid') gross
     $from ORDER BY {$sorts[$sort][1]} LIMIT $per OFFSET " . (($page - 1) * $per));
 $st->execute($listArgs);
@@ -75,15 +76,18 @@ require APP_ROOT . '/src/views/layout_top.php';
 ?>
 <div class="adm-head is-title"><?= $admTitleIcon() ?><div>
   <h2>สินค้าทั้งหมด</h2>
-  <p>ทุกสถานะ รวมสินค้าที่ผู้ขายซ่อนหรือยังเป็นร่าง — กด “จัดการ” เพื่อระงับ ตีกลับ หรือเปิดขายอีกครั้ง หรือกดชื่อสินค้าเพื่อดูไฟล์ ผู้ซื้อ และประวัติ</p>
+  <p>รวมสินค้าที่ผู้ขายซ่อนหรือยังเป็นร่าง · กดชื่อสินค้าเพื่อดูไฟล์ ผู้ซื้อ และประวัติ</p>
 </div></div>
 
-<form method="get" class="adm-search pf-filters" action="<?= e(url('admin/products.php')) ?>">
-  <?php if ($flt['status']): ?><input type="hidden" name="status" value="<?= e($flt['status']) ?>"><?php endif; ?>
-  <input type="search" name="q" value="<?= e($flt['q']) ?>" placeholder="ชื่อสินค้า ผู้ขาย หรือรหัสสินค้า…" aria-label="ค้นหาสินค้า">
+<form method="get" class="card pf-filters" id="live-search" action="<?= e(url('admin/products.php')) ?>">
+  <input type="hidden" name="status" value="<?= e($flt['status']) ?>">
+  <div class="pf-q"><input type="search" name="q" value="<?= e($flt['q']) ?>" placeholder="ชื่อสินค้า ผู้ขาย หรือรหัสสินค้า" aria-label="ค้นหาสินค้า"><button class="btn btn-primary btn-sm">ค้นหา</button></div>
   <select name="category" aria-label="หมวดหมู่">
     <option value="">ทุกหมวด</option>
     <?php foreach ($categories as $c): ?><option value="<?= (int) $c['id'] ?>" <?= $flt['category'] === (string) $c['id'] ? 'selected' : '' ?>><?= e($c['name']) ?></option><?php endforeach; ?>
+  </select>
+  <select name="sort" aria-label="เรียงตาม">
+    <?php foreach ($sorts as $k => [$label]): ?><option value="<?= $k === 'updated' ? '' : e($k) ?>" <?= $sort === $k ? 'selected' : '' ?>>เรียง: <?= e($label) ?></option><?php endforeach; ?>
   </select>
   <select name="price" aria-label="ราคา">
     <option value="">ฟรีและเสียเงิน</option>
@@ -95,34 +99,33 @@ require APP_ROOT . '/src/views/layout_top.php';
     <option value="web" <?= $flt['owner'] === 'web' ? 'selected' : '' ?>>สินค้าของเว็บ</option>
     <option value="seller" <?= $flt['owner'] === 'seller' ? 'selected' : '' ?>>สินค้าของผู้ขาย</option>
   </select>
-  <label class="pf-date"><span>สร้างตั้งแต่</span><input type="date" name="from" value="<?= e($flt['from']) ?>"></label>
-  <label class="pf-date"><span>ถึง</span><input type="date" name="to" value="<?= e($flt['to']) ?>"></label>
-  <select name="sort" aria-label="เรียงตาม">
-    <?php foreach ($sorts as $k => [$label]): ?><option value="<?= e($k) ?>" <?= $sort === $k ? 'selected' : '' ?>>เรียง: <?= e($label) ?></option><?php endforeach; ?>
-  </select>
-  <button class="btn btn-primary btn-sm">กรอง</button>
-  <?php if ($hasFilter || $sort !== 'updated'): ?><a class="btn btn-ghost btn-sm" href="<?= e(url('admin/products.php') . ($flt['status'] ? '?status=' . rawurlencode($flt['status']) : '')) ?>">ล้างตัวกรอง</a><?php endif; ?>
+  <label class="pf-date"><span>ตั้งแต่</span><input type="date" name="from" value="<?= e($flt['from']) ?>" aria-label="สร้างตั้งแต่วันที่"></label>
+  <label class="pf-date"><span>ถึง</span><input type="date" name="to" value="<?= e($flt['to']) ?>" aria-label="สร้างถึงวันที่"></label>
 </form>
-<div class="adm-filters">
-  <a href="<?= e($link(['status' => '', 'page' => ''])) ?>" class="chip <?= $flt['status'] === '' ? 'active' : '' ?>">ทั้งหมด <?= array_sum(array_map('intval', $counts)) ?></a>
+<nav class="adm-subtabs live-tabs" aria-label="กรองตามสถานะ">
+  <a href="<?= e($link(['status' => '', 'page' => ''])) ?>" <?= $flt['status'] === '' ? 'class="active" aria-current="page"' : '' ?>>ทั้งหมด <?= array_sum(array_map('intval', $counts)) ?></a>
   <?php foreach (Shop::STATUS_LABELS as $k => $label): ?>
-    <a href="<?= e($link(['status' => $k, 'page' => ''])) ?>" class="chip <?= $flt['status'] === $k ? 'active' : '' ?>"><?= e($label) ?> <?= (int) ($counts[$k] ?? 0) ?></a>
+    <a href="<?= e($link(['status' => $k, 'page' => ''])) ?>" <?= $flt['status'] === $k ? 'class="active" aria-current="page"' : '' ?>><?= e($label) ?> <?= (int) ($counts[$k] ?? 0) ?></a>
   <?php endforeach; ?>
-</div>
+</nav>
 
+<div class="live-info">
+  <p class="muted small live-found" role="status">พบ <?= number_format($total) ?> รายการ<?= $pages > 1 ? ' · หน้า ' . $page . '/' . $pages : '' ?></p>
+  <span class="live-clear"><?php if ($hasFilter || $sort !== 'updated'): ?><a class="small" href="<?= e(url('admin/products.php') . ($flt['status'] ? '?status=' . rawurlencode($flt['status']) : '')) ?>">ล้างตัวกรอง</a><?php endif; ?></span>
+</div>
+<div id="live-results" tabindex="-1">
 <?php if (!$rows): ?><div class="adm-empty"><p>ไม่พบสินค้า<?= $hasFilter ? ' ตามตัวกรองที่เลือก' : '' ?></p></div><?php else: ?>
-<p class="muted small">พบ <?= number_format($total) ?> รายการ<?= $pages > 1 ? ' · หน้า ' . $page . '/' . $pages : '' ?></p>
-<div class="adm-table adm-cards table-wrap"><table class="data pf-table">
-  <thead><tr><th>สินค้า</th><th>ผู้ขาย</th><th class="num">ราคา</th><th>สถานะ</th><th class="num">ขายได้</th><th>แก้ไขล่าสุด</th><th></th></tr></thead>
+<div class="adm-table adm-cards table-wrap"><table class="data list-table pf-table">
+  <thead><tr><th>สินค้า</th><th>ผู้ขาย</th><th class="num">ราคา</th><th>สถานะ / แก้ไข</th><th class="num">ขายได้</th><th></th></tr></thead>
   <tbody><?php foreach ($rows as $p): ?>
-    <tr><td><a href="<?= e(url('admin/product.php?id=' . (int) $p['id'])) ?>"><strong><?= e($p['title']) ?></strong></a><div class="muted small">#<?= (int) $p['id'] ?> · <?= e($p['category_name'] ?? '-') ?></div>
-        <?php if ($p['reject_reason'] && in_array($p['status'], ['rejected', 'suspended'], true)): ?><div class="error small"><?= e(str_limit($p['reject_reason'], 80)) ?></div><?php endif; ?></td>
-      <td><a href="<?= e(url('admin/user.php?id=' . (int) $p['seller_uid'])) ?>"><?= e($p['seller_name']) ?></a><?= $p['seller_role'] === 'admin' ? ' <span class="role-chip role-admin">เว็บ</span>' : '' ?></td>
+    <tr><td><div class="pf-item"><span class="pf-thumb" aria-hidden="true"><?php if ($p['cover'] && existing_images([['url' => $p['cover']]])): ?><img src="<?= e(url($p['cover'])) ?>" alt="" loading="lazy"><?php else: ?><?= e(strtoupper(trim(explode(',', $p['file_types'] ?: 'FILE')[0]))) ?><?php endif; ?></span><div>
+        <a class="pf-title" href="<?= e(url('admin/product.php?id=' . (int) $p['id'])) ?>" title="<?= e($p['title']) ?>"><strong><?= e($p['title']) ?></strong></a><div class="muted small pf-line">#<?= (int) $p['id'] ?> · <?= e($p['category_name'] ?? '-') ?></div>
+        <?php if ($p['reject_reason'] && in_array($p['status'], ['rejected', 'suspended'], true)): ?><div class="error small"><?= e(str_limit($p['reject_reason'], 80)) ?></div><?php endif; ?></div></div></td>
+      <td class="pf-seller"><a class="pf-line" href="<?= e(url('admin/user.php?id=' . (int) $p['seller_uid'])) ?>" title="<?= e($p['seller_name']) ?>"><?= e($p['seller_name']) ?></a><?= $p['seller_role'] === 'admin' ? ' <span class="role-chip role-admin">เว็บ</span>' : '' ?></td>
       <td class="num"><?= e(Shop::baht($p['price_satang'])) ?></td>
-      <td><span class="badge status-<?= e($p['status']) ?>"><?= e(Shop::STATUS_LABELS[$p['status']] ?? $p['status']) ?></span></td>
-      <td class="num"><?= (int) $p['sales_count'] ?><div class="muted small">฿<?= number_format($p['gross'] / 100) ?></div></td>
-      <td class="small"><?= e(thai_date($p['updated_at'])) ?></td>
-      <td class="pf-act"><details class="pa-menu"><summary class="btn btn-sm btn-outline">จัดการ</summary>
+      <td><span class="badge status-<?= e($p['status']) ?>"><?= e(Shop::STATUS_LABELS[$p['status']] ?? $p['status']) ?></span><div class="muted small nowrap"><?= e(thai_date($p['updated_at'])) ?></div></td>
+      <td class="num"><?php if ($p['sales_count'] || $p['gross']): ?><?= (int) $p['sales_count'] ?><div class="muted small">฿<?= number_format($p['gross'] / 100) ?></div><?php endif; ?></td>
+      <td class="pf-act"><details class="pa-menu" name="pa-menu"><summary class="btn btn-sm btn-outline">จัดการ</summary>
         <div class="pa-pop"><?php $pa = $p; $paBack = $back; require APP_ROOT . '/src/views/admin_product_actions.php'; ?>
           <a class="small" href="<?= e(url('admin/product.php?id=' . (int) $p['id'])) ?>">ดูรายละเอียด ไฟล์ และผู้ซื้อ →</a></div></details></td></tr>
   <?php endforeach; ?></tbody>
@@ -131,4 +134,5 @@ require APP_ROOT . '/src/views/layout_top.php';
   <nav class="pager" aria-label="หน้า"><?php for ($i = 1; $i <= $pages; $i++): ?><a href="<?= e($link(['page' => $i > 1 ? (string) $i : ''])) ?>" class="<?= $i === $page ? 'active' : '' ?>"><?= $i ?></a><?php endfor; ?></nav>
 <?php endif; ?>
 <?php endif; ?>
+</div>
 <?php require APP_ROOT . '/src/views/layout_bottom.php'; ?>
