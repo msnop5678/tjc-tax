@@ -571,7 +571,7 @@ document.addEventListener('ajax:done', function (ev) {
     return fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'text/html' } })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
       .then(function (html) {
-        if (my !== seq) return;   // มีคำค้นหรือการกดใหม่กว่าแล้ว
+        if (my !== seq || !results.isConnected) return;   // มีคำค้นหรือการกดใหม่กว่า หรือเนื้อหาถูกเปลี่ยนไปแล้ว
         var doc = new DOMParser().parseFromString(html, 'text/html'), neu = doc.getElementById('live-results');
         if (!neu) { window.location.href = url; return; }   // เช่น หมดเวลาเข้าสู่ระบบ
         ['.live-found', '.live-tabs', '.live-clear'].forEach(function (s) { var el = document.querySelector(s); if (el) el.innerHTML = doc.querySelector(s).innerHTML; });
@@ -584,7 +584,7 @@ document.addEventListener('ajax:done', function (ev) {
         return true;
       })
       .catch(function () {
-        if (my !== seq) return;
+        if (my !== seq || !results.isConnected) return;
         if (!save) { window.location.reload(); return; }
         results.removeAttribute('aria-busy');
         tjcToast('error', 'โหลดรายการไม่สำเร็จ ข้อมูลที่เห็นยังเป็นผลเดิม กรุณาลองใหม่');
@@ -595,7 +595,7 @@ document.addEventListener('ajax:done', function (ev) {
     var form = ev.target.closest && ev.target.closest('#live-search');
     if (!form) return;
     clearTimeout(timer);
-    timer = setTimeout(function () { search(form); }, 300);
+    timer = setTimeout(function () { if (form.isConnected) search(form); }, 300);
   });
   document.addEventListener('submit', function (ev) {
     if (ev.target.id !== 'live-search') return;
@@ -622,19 +622,54 @@ document.addEventListener('ajax:done', function (ev) {
       } else document.querySelector(clear ? '#live-search [name="q"]' : '.live-tabs .active').focus({ preventScroll: true });
     });
   });
-  window.addEventListener('popstate', function () { if (document.getElementById('live-results')) load(window.location.href, null, true); });
+  window.addEventListener('popstate', function () { if (document.getElementById('live-results') && !document.querySelector('.team-grid')) load(window.location.href, null, true); });
 })();
 
-// ผู้ใช้ทั้งหมด: เปิด/ปิดฟอร์มเพิ่มผู้ใช้โดยไม่โหลดหน้า (ปิด JavaScript = ใช้ลิงก์ ?add=1 ตามปกติ)
+// ผู้ใช้ทั้งหมด / ทีมงาน: เปิด/ปิดกล่องเพิ่มโดยไม่โหลดหน้า (ปิด JavaScript = ใช้ลิงก์ตามปกติ)
 document.addEventListener('click', function (ev) {
-  var a = ev.target.closest && ev.target.closest('#users-add-btn, #users-add-cancel');
+  var a = ev.target.closest && ev.target.closest('#adm-add-btn, #adm-add-cancel');
   if (!a || ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
   ev.preventDefault();
-  var box = document.getElementById('users-add'), btn = document.getElementById('users-add-btn');
+  var box = document.getElementById('adm-add'), btn = document.getElementById('adm-add-btn');
   box.hidden = !box.hidden;
   btn.setAttribute('aria-expanded', String(!box.hidden));
-  (box.hidden ? btn : box.querySelector('[name="login"]')).focus();
+  (box.hidden ? btn : box.querySelector('[autofocus]')).focus();
 });
+
+// ทีมงานและสิทธิ์ (admin/team.php): เลือกคน / ยกเลิก โดยไม่โหลดทั้งหน้า
+(function () {
+  if (!window.fetch || !window.DOMParser || !history.pushState) return;
+  var seq = 0;
+  function go(url, push) {
+    var my = ++seq, grid = document.querySelector('.team-grid');
+    grid.setAttribute('aria-busy', 'true');
+    fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'text/html' } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text().then(function (h) { return [h, r.url]; }); })
+      .then(function (res) {
+        if (my !== seq) return;   // กดคนอื่นไปแล้ว
+        if (push) history.pushState(null, '', url);
+        tjcSwap(res[0], res[1]);
+        var edit = document.querySelector('.team-edit');
+        if (!push || !edit) return;
+        edit.focus({ preventScroll: true });
+        var top = edit.getBoundingClientRect().top;
+        if (top < 80 || top > window.innerHeight * .6) window.scrollTo(0, top + window.pageYOffset - 90);
+      })
+      .catch(function () {
+        if (my !== seq) return;
+        if (!push) { window.location.reload(); return; }
+        grid.removeAttribute('aria-busy');
+        tjcToast('error', 'โหลดข้อมูลไม่สำเร็จ กรุณาลองใหม่');
+      });
+  }
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest && ev.target.closest('.team-member, .team-cand .pill-link, #team-cancel');
+    if (!a || ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+    ev.preventDefault();
+    go(a.href, true);
+  });
+  window.addEventListener('popstate', function () { if (document.querySelector('.team-grid')) go(window.location.href, false); });
+})();
 
 // หน้าหานักบัญชี: กรอง/ค้นหา/เปลี่ยนหน้าโดยเปลี่ยนเฉพาะรายชื่อ — โหลดไม่สำเร็จจะเปิดหน้าใหม่ตามลิงก์เดิม
 document.addEventListener('DOMContentLoaded', function () {
