@@ -247,6 +247,27 @@ document.addEventListener('change', function (ev) {
   if (lbl && lbl.lastChild && lbl.lastChild.nodeType === 3) lbl.lastChild.textContent = 'เลือกรูปแล้ว — กดบันทึก';
 });
 
+// ช่องเลือกไฟล์: ปุ่มภาษาไทยและชื่อไฟล์ที่เลือก (ไม่มี JavaScript ก็ยังใช้ปุ่มของเบราว์เซอร์ได้)
+document.querySelectorAll('.field input[type="file"]').forEach(function (input) {
+  var box = document.createElement('span'), btn = document.createElement('span'), name = document.createElement('span');
+  box.className = 'file-pick';
+  btn.className = 'btn btn-ghost btn-sm';
+  btn.textContent = input.multiple ? 'เลือกรูป' : 'เลือกไฟล์';
+  name.className = 'file-pick-name';
+  btn.setAttribute('aria-hidden', 'true');
+  name.setAttribute('aria-hidden', 'true');
+  input.parentNode.insertBefore(box, input);
+  box.append(input, btn, name);
+  function show() {
+    var names = Array.prototype.map.call(input.files, function (f) { return f.name; });
+    box.classList.toggle('has-file', names.length > 0);
+    name.textContent = names.length > 1 ? names.length + ' ไฟล์: ' + names.join(', ') : names[0] || 'ยังไม่ได้เลือก หรือลากไฟล์มาวางที่นี่';
+  }
+  input.addEventListener('change', show);
+  window.addEventListener('pageshow', show);
+  show();
+});
+
 // ฟอร์มข้อมูลผู้ให้บริการ: รหัสไปรษณีย์ → จังหวัด / อำเภอ / ตำบล และตัวอย่างข้อมูลแบบสด
 document.addEventListener('DOMContentLoaded', function () {
   var form = document.getElementById('provider-form');
@@ -405,7 +426,14 @@ document.addEventListener('DOMContentLoaded', function () {
 })();
 
 // ตารางแอดมินแบบการ์ดบนมือถือ: ใส่ชื่อคอลัมน์ให้แต่ละช่อง (CSS แสดงผ่าน td::before) — เรียกซ้ำหลังเปลี่ยนเนื้อหาแบบไม่โหลดหน้า
-document.addEventListener('DOMContentLoaded', function () { tjcLabelTables(document); });
+document.addEventListener('DOMContentLoaded', function () { tjcLabelTables(document); tjcShowTab(); });
+// มือถือ: แท็บหลังบ้านอยู่แถวเดียวและเลื่อนได้ — เลื่อนให้เห็นแท็บที่เลือกอยู่
+function tjcShowTab() {
+  document.querySelectorAll('.adm-subtabs .active, .adm-filters .active').forEach(function (a) {
+    var box = a.parentNode;
+    box.scrollLeft += a.getBoundingClientRect().left - box.getBoundingClientRect().left - (box.clientWidth - a.offsetWidth) / 2;
+  });
+}
 function tjcLabelTables(root) {
   root.querySelectorAll('.adm-cards table').forEach(function (t) {
     var heads = Array.prototype.map.call(t.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
@@ -479,7 +507,12 @@ function tjcSwap(html, url) {
   cur.innerHTML = neu.innerHTML;
   cur.querySelectorAll('#toast-stack').forEach(function (x) { x.remove(); });   // ตัวซ้ำจากหน้าใหม่ (ข้อความถูกแปลงเป็นป๊อปอัปด้านล่างแล้ว)
   var side = doc.querySelector('.acc-side'), curSide = document.querySelector('.acc-side');
-  if (side && curSide) curSide.innerHTML = side.innerHTML;   // ตัวเลขงานค้างในเมนูซ้าย
+  if (side && curSide) {   // ตัวเลขงานค้างในเมนูซ้าย
+    var nav = curSide.querySelector('.account-nav'), top = nav ? nav.scrollTop : 0;
+    curSide.innerHTML = side.innerHTML;
+    nav = curSide.querySelector('.account-nav');
+    if (nav) nav.scrollTop = top;   // เมนูไม่กระโดดกลับไปบนสุด
+  }
   doc.querySelectorAll('#toast-stack .alert').forEach(function (a) {
     tjcToast(a.className.replace(/.*alert-(\w+).*/, '$1'), a.textContent.trim());
   });
@@ -494,6 +527,7 @@ function tjcSwap(html, url) {
     old.replaceWith(s);
   });
   tjcLabelTables(cur);
+  tjcShowTab();
   tjcPasswordToggles(cur);
 }
 
@@ -580,6 +614,7 @@ document.addEventListener('ajax:done', function (ev) {
         results.innerHTML = neu.innerHTML;
         results.removeAttribute('aria-busy');
         tjcLabelTables(results);
+        tjcShowTab();
         if (save) history[save](null, '', url);
         return true;
       })
@@ -636,12 +671,14 @@ document.addEventListener('click', function (ev) {
   (box.hidden ? btn : box.querySelector('[autofocus]')).focus();
 });
 
-// ทีมงานและสิทธิ์ (admin/team.php): เลือกคน / ยกเลิก โดยไม่โหลดทั้งหน้า
+// หลังบ้าน: เปลี่ยนแท็บ / ตัวกรอง / เลือกทีมงาน โดยไม่โหลดทั้งหน้า
+//   data-swap ที่ลิงก์ กล่องลิงก์ หรือฟอร์ม GET ที่เปิดหน้าเดิมด้วยค่าอื่น
 (function () {
   if (!window.fetch || !window.DOMParser || !history.pushState) return;
   var seq = 0;
-  function go(url, push) {
-    var my = ++seq, grid = document.querySelector('.team-grid');
+  // focus: ตัวที่ต้องได้โฟกัสคืนหลังเปลี่ยนเนื้อหา (หน้าทีมงานโฟกัสกล่องแก้สิทธิ์แทน)
+  function go(url, push, focus) {
+    var my = ++seq, grid = document.querySelector('.team-grid') || document.querySelector('.acc-main');
     grid.setAttribute('aria-busy', 'true');
     fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'text/html' } })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text().then(function (h) { return [h, r.url]; }); })
@@ -649,6 +686,13 @@ document.addEventListener('click', function (ev) {
         if (my !== seq) return;   // กดคนอื่นไปแล้ว
         if (push) history.pushState(null, '', url);
         tjcSwap(res[0], res[1]);
+        grid.removeAttribute('aria-busy');
+        var back = push && focus && document.querySelector(focus);
+        if (back) {
+          back.focus({ preventScroll: true });
+          var y = back.getBoundingClientRect().top;
+          if (y < 80) window.scrollTo(0, y + window.pageYOffset - 90);   // กดจากท้ายรายการ: เลื่อนกลับไปให้เห็นผล
+        }
         var edit = document.querySelector('.team-edit');
         if (!push || !edit) return;
         edit.focus({ preventScroll: true });
@@ -668,7 +712,20 @@ document.addEventListener('click', function (ev) {
     ev.preventDefault();
     go(a.href, true);
   });
-  window.addEventListener('popstate', function () { if (document.querySelector('.team-grid')) go(window.location.href, false); });
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest && ev.target.closest('a[data-swap][href], [data-swap] a[href]');
+    if (!a || ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+    ev.preventDefault();
+    go(a.href, true, '[data-swap] .active');
+  });
+  document.addEventListener('submit', function (ev) {
+    var f = ev.target;
+    if (!f.matches('form[data-swap]')) return;
+    ev.preventDefault();
+    var el = document.activeElement;
+    go(window.location.pathname + '?' + new URLSearchParams(new FormData(f)), true, el && el.name ? 'form[data-swap] [name="' + el.name + '"]' : 'form[data-swap] button');
+  });
+  window.addEventListener('popstate', function () { if (document.querySelector('.team-grid, [data-swap]')) go(window.location.href, false); });
 })();
 
 // หน้าหานักบัญชี: กรอง/ค้นหา/เปลี่ยนหน้าโดยเปลี่ยนเฉพาะรายชื่อ — โหลดไม่สำเร็จจะเปิดหน้าใหม่ตามลิงก์เดิม

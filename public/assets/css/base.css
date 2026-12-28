@@ -73,6 +73,15 @@ legend { font-weight: 700; font-size: 1.1rem; padding: 0 6px; margin-left: -6px;
 .check input { width: 18px; height: 18px; margin-top: 4px; accent-color: var(--primary); }
 .check small { display: block; }
 .field.check { flex-direction: row; padding-top: 22px; }
+/* ฟอร์มยาวในการ์ด: เว้นระยะระหว่างช่องให้เท่ากัน */
+.form-stack .field, .form-stack .grid-2, .form-stack > .check, .form-stack .radio-group { margin-bottom: 18px; }
+.form-stack .grid-2 { gap: 18px 16px; }
+.form-stack .grid-2 > .field { margin-bottom: 0; }
+.form-stack .field { gap: 6px; }
+.form-stack > .check:has(+ .error) { margin-bottom: 4px; }
+.form-stack > .error { display: block; margin-bottom: 18px; }
+.form-stack fieldset.card > :last-child { margin-bottom: 0; }
+.form-stack .radio-group legend { margin-bottom: 6px; }
 details.more { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 12px; }
 details.more > summary { cursor: pointer; font-weight: 600; color: var(--primary); margin-bottom: 10px; list-style: none; }
 details.more > summary::-webkit-details-marker { display: none; }
@@ -175,7 +184,15 @@ em.error { color: var(--pay); font-style: normal; font-size: .85rem; display: bl
 .price { font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
 .price.free { color: var(--primary); }
 .h2 { font-size: 1.35rem; }
-input[type="file"] { font: inherit; padding: 8px; border: 1px dashed var(--line); border-radius: 8px; background: #fff; }
+input[type="file"] { font: inherit; max-width: 100%; padding: 8px; border: 1px dashed #c8dfef; border-radius: 8px; background: #fff; }
+/* site.js ครอบ input ด้วย .file-pick เพื่อให้ปุ่มเป็นภาษาไทย ตัว input จริงโปร่งใสทับทั้งกล่อง จึงลากไฟล์มาวางได้ */
+.file-pick { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px dashed #8fbfdd; border-radius: 8px; background: #f3f9fe; }
+.file-pick:hover { border-color: var(--primary); background: var(--primary-soft); }
+.file-pick:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+.file-pick input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; opacity: 0; cursor: pointer; }
+.file-pick .btn { flex: none; }
+.file-pick-name { min-width: 0; overflow-wrap: anywhere; color: var(--muted); font-size: .92rem; }
+.file-pick.has-file .file-pick-name { color: var(--primary-dark); font-weight: 500; }
 
 /* tables / admin */
 .table-wrap { overflow-x: auto; padding: 0; }
@@ -183,7 +200,7 @@ table.data th, table.data td { padding: 10px 14px; border-bottom: 1px solid var(
 table.data th { font-size: .85rem; color: var(--muted); font-weight: 600; background: #fafbfc; }
 table.data th.num, table.data td.num { text-align: right; }
 table.data td.actions { white-space: nowrap; }
-table.data td.actions a, table.data td.actions .linklike { margin-right: 6px; padding: 0; }
+table.data td.actions a:not(.btn, .pill-link), table.data td.actions .linklike { margin-right: 6px; padding: 0; }
 .badge.status-approved, .badge.status-paid { background: var(--primary-soft); color: var(--primary); }
 .badge.status-pending { background: #fdf3d7; color: #8a6510; }
 .badge.status-rejected, .badge.status-failed { background: var(--pay-soft); color: var(--pay); }
@@ -537,6 +554,7 @@ table.detail tr.hit td { color: var(--primary-dark); }
   .adm-cards td:first-child { padding-bottom: 6px !important; font-size: .95rem; }
   .adm-cards td:first-child::before { display: none; }
   .adm-cards td:empty { display: none; }
+  .adm-cards td.actions { display: flex; justify-content: flex-end; gap: 8px; }
 }
 
 /* โลโก้  (ไอคอน SVG) */
@@ -621,7 +639,12 @@ body { background: #f4f9ff; }
 .tjc-dialog { color: #142b45; box-shadow: 0 24px 60px rgba(8, 68, 112, .28); }
 
 /* ลิงก์นำทางแบบเม็ดยา: ปกติ = ไปต่อ (>), .is-back = ย้อนกลับ (<), .is-out = เปิดแท็บใหม่ */
-.pill-link { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E");
+.pill-link, .title-link { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E"); }
+/* ชื่อเรื่องหัวแถวที่กดเข้าไปดูได้: ตัวหนา + ลูกศร */
+.title-link { color: var(--heading); font-weight: 600; text-decoration: none; }
+.title-link:hover { color: var(--primary); }
+.title-link::after { content: ""; display: inline-block; width: 15px; height: 15px; margin-left: 3px; vertical-align: -3px; background: var(--primary); -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
+.pill-link {
   display: inline-flex; align-items: center; justify-content: center; gap: 5px; max-width: 100%; padding: 5px 10px 5px 14px; border: 1px solid #c8dfef; border-radius: 999px; background: #fff;
   color: var(--primary-dark); font-size: .84rem; font-weight: 600; line-height: 1.5; text-decoration: none; vertical-align: middle; transition: background .15s, border-color .15s, color .15s; }
 .pill-link::after, .pill-link.is-back::before { content: ""; flex: none; width: 15px; height: 15px; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; transition: transform .15s; }

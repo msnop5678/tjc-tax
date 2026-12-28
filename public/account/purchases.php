@@ -24,7 +24,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 <?php if (!$cur): ?><section class="page-hero"><div class="container"><h1>ไฟล์ของฉัน</h1><p>ไฟล์ที่ซื้อแล้ว ดาวน์โหลดเวอร์ชันล่าสุดได้ที่นี่</p></div></section><?php endif; ?>
 <div class="container">
   <?php foreach ($pending as $o): ?>
-    <div class="alert alert-info">คำสั่งซื้อ <?= e($o['order_no']) ?> (<?= e(Shop::baht($o['total_satang'])) ?>) ยังไม่ได้ชำระเงิน · <a href="<?= e(url('pay.php?order=' . rawurlencode($o['order_no']))) ?>">ชำระเงิน</a></div>
+    <div class="alert alert-info">คำสั่งซื้อ <?= e($o['order_no']) ?> (<?= e(Shop::baht($o['total_satang'])) ?>) ยังไม่ได้ชำระเงิน <a class="pill-link" href="<?= e(url('pay.php?order=' . rawurlencode($o['order_no']))) ?>">ชำระเงิน</a></div>
   <?php endforeach; ?>
 
   <?php if (!$cur): ?>
@@ -67,10 +67,10 @@ require APP_ROOT . '/src/views/layout_top.php';
           </dl>
         </div>
         <div class="lib-links">
-          <a href="<?= e($prodUrl) ?>">หน้าสินค้า</a>
-          <a href="<?= e(url('account/receipt.php?order=' . rawurlencode($cur['order_no']))) ?>" target="_blank" rel="noopener"><?= !empty($GLOBALS['config']['company']['vat_registered']) ? 'ใบกำกับภาษี' : 'ใบเสร็จ' ?></a>
-          <a href="<?= e($prodUrl) ?>#reviews">รีวิว</a>
-          <a href="<?= e(url('contact.php')) ?>">ติดต่อทีมงาน</a>
+          <a class="pill-link" href="<?= e($prodUrl) ?>">หน้าสินค้า</a>
+          <a class="pill-link is-out" href="<?= e(url('account/receipt.php?order=' . rawurlencode($cur['order_no']))) ?>" target="_blank" rel="noopener"><?= !empty($GLOBALS['config']['company']['vat_registered']) ? 'ใบกำกับภาษี' : 'ใบเสร็จ' ?></a>
+          <a class="pill-link" href="<?= e($prodUrl) ?>#reviews">รีวิว</a>
+          <a class="pill-link" href="<?= e(url('contact.php')) ?>">ติดต่อทีมงาน</a>
         </div>
         <?php if ($cur['has_update'] && $file): ?>
           <div class="lib-update"><strong>มีเวอร์ชันใหม่</strong><span>ผู้ขายอัปเดตเป็นเวอร์ชัน <?= (int) $file['version'] ?> เมื่อ <?= e(thai_date($file['created_at'])) ?> หลังจากที่คุณดาวน์โหลดครั้งล่าสุด</span></div>

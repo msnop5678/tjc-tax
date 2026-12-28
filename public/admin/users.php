@@ -83,7 +83,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 ?>
 <div class="adm-head is-title"><?= $admTitleIcon() ?><div>
   <h2>ผู้ใช้ทั้งหมด</h2>
-  <p>กดที่ชื่อเพื่อดูข้อมูลทั้งหมดของผู้ใช้<?= $canManage && $isOwner ? ' · แอดมินใช้หลังบ้านได้ทุกเมนู ถ้าต้องการให้บางเมนู ใช้หน้า <a href="' . e(url('admin/team.php')) . '">ทีมงานและสิทธิ์</a>' : '' ?></p>
+  <p>กดที่ชื่อเพื่อดูข้อมูลทั้งหมดของผู้ใช้<?= $canManage && $isOwner ? ' · แอดมินใช้หลังบ้านได้ทุกเมนู ถ้าต้องการให้บางเมนู ใช้หน้า <a class="pill-link" href="' . e(url('admin/team.php')) . '">ทีมงานและสิทธิ์</a>' : '' ?></p>
 </div><?php if ($canManage): ?><a class="btn btn-primary" id="adm-add-btn" aria-controls="adm-add" aria-expanded="<?= $adding ? 'true' : 'false' ?>" href="<?= e($link(['add' => 1])) ?>">+ เพิ่มผู้ใช้</a><?php endif; ?></div>
 
 <?php require APP_ROOT . '/src/views/admin_cred.php'; ?>
@@ -127,7 +127,7 @@ require APP_ROOT . '/src/views/layout_top.php';
   <thead><tr><th>ผู้ใช้</th><th>ฝั่ง</th><th>ผู้ให้บริการ / สำนักงาน</th><th class="num">สินค้า</th><th class="num">ซื้อแล้ว</th><th>สมัครเมื่อ</th></tr></thead>
   <tbody><?php foreach ($rows as $r): $rs = Auth::side($r); ?>
     <tr>
-      <td><div class="users-who"><?= avatar_html($r, 'set-avatar-sm') ?><div><a href="<?= e(url('admin/user.php?id=' . (int) $r['id'])) ?>"><strong><?= e($r['display_name']) ?></strong></a>
+      <td><div class="users-who"><?= avatar_html($r, 'set-avatar-sm') ?><div><a class="title-link" href="<?= e(url('admin/user.php?id=' . (int) $r['id'])) ?>"><strong><?= e($r['display_name']) ?></strong></a>
         <div class="muted small"><?= e(Auth::hasEmail($r['email']) ? $r['email'] : 'ชื่อผู้ใช้: ' . Auth::loginName($r['email'])) ?></div></div></div></td>
       <td><?php if ($r['deleted_at']): ?><span class="badge">ลบแล้ว <?= e(thai_date($r['deleted_at'])) ?></span>
         <?php elseif ($canManage && (int) $r['id'] !== (int) $me['id'] && ($isOwner || $rs !== 'admin')): ?>
@@ -142,7 +142,7 @@ require APP_ROOT . '/src/views/layout_top.php';
             <noscript><button class="btn btn-ghost btn-sm">บันทึก</button></noscript>
           </form>
         <?php else: ?><span class="role-chip role-<?= e($rs) ?>"><?= e(Auth::SIDES[$rs]['label']) ?></span><?php if ((int) $r['id'] === (int) $me['id']): ?> <span class="muted small">(คุณ)</span><?php endif; ?><?php endif; ?></td>
-      <td><?php if ($r['office_name'] !== null): ?><a href="<?= e(url('accountant.php?slug=' . rawurlencode($r['slug']))) ?>" class="users-office" target="_blank"><?= e($r['office_name']) ?></a><?php endif; ?><?php if ($r['pv_first'] !== null): ?><div class="muted small"><?= e($r['pv_title'] . $r['pv_first'] . ' ' . $r['pv_last']) ?></div><?php endif; ?></td>
+      <td><?php if ($r['office_name'] !== null): ?><a href="<?= e(url('accountant.php?slug=' . rawurlencode($r['slug']))) ?>" class="users-office pill-link is-out" target="_blank"><?= e($r['office_name']) ?></a><?php endif; ?><?php if ($r['pv_first'] !== null): ?><div class="muted small"><?= e($r['pv_title'] . $r['pv_first'] . ' ' . $r['pv_last']) ?></div><?php endif; ?></td>
       <td class="num"><?= (int) $r['n_products'] ?: '' ?></td>
       <td class="num"><?= (int) $r['n_orders'] ?: '' ?></td>
       <td class="small nowrap"><?= e(thai_date($r['created_at'])) ?></td>

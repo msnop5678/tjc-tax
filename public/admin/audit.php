@@ -24,11 +24,11 @@ require APP_ROOT . '/src/views/layout_top.php';
 
 <?php if ($noTwoFactor): ?>
   <div class="alert alert-error">แอดมินที่ยังไม่เปิดยืนยันตัวตน 2 ขั้น:
-    <?php foreach ($noTwoFactor as $i => $a): ?><?= $i ? ', ' : '' ?><a href="<?= e(url('admin/user.php?id=' . (int) $a['id'])) ?>"><?= e($a['display_name']) ?></a><?php endforeach; ?>
+    <?php foreach ($noTwoFactor as $i => $a): ?> <a class="pill-link" href="<?= e(url('admin/user.php?id=' . (int) $a['id'])) ?>"><?= e($a['display_name']) ?></a><?php endforeach; ?>
   </div>
 <?php endif; ?>
 
-<form method="get" class="adm-search">
+<form method="get" class="adm-search" data-swap>
   <select name="admin" aria-label="แอดมิน">
     <option value="">แอดมินทุกคน</option>
     <?php foreach ($admins as $a): ?><option value="<?= (int) $a['id'] ?>"<?= $adminId === (int) $a['id'] ? ' selected' : '' ?>><?= e($a['display_name']) ?></option><?php endforeach; ?>
@@ -47,7 +47,7 @@ require APP_ROOT . '/src/views/layout_top.php';
   <?php foreach ($rows as $r): ?>
     <tr>
       <td class="nowrap"><?= e(thai_date($r['created_at'])) ?> <?= e(substr($r['created_at'], 11, 5)) ?></td>
-      <td><?= $r['admin_id'] ? '<a href="' . e(url('admin/user.php?id=' . (int) $r['admin_id'])) . '">' . e($r['display_name']) . '</a>' : '<span class="muted">-</span>' ?></td>
+      <td class="nowrap"><?= $r['admin_id'] ? '<a class="pill-link" href="' . e(url('admin/user.php?id=' . (int) $r['admin_id'])) . '">' . e($r['display_name']) . '</a>' : '<span class="muted">-</span>' ?></td>
       <td><?= e(AdminLog::label($r['action'])) ?></td>
       <td class="small"><?= e($r['page']) ?><?= $r['target_id'] !== null ? ' #' . e($r['target_id']) : '' ?></td>
       <td class="audit-detail"><?php

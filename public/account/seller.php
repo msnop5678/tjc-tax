@@ -48,7 +48,7 @@ require APP_ROOT . '/src/views/layout_top.php';
   <p>ใช้สำหรับโอนรายได้จากการขาย และออกหนังสือรับรองการหักภาษี ณ ที่จ่าย (50 ทวิ) ข้อมูลนี้ไม่แสดงต่อสาธารณะ</p>
 </div></section>
 <div class="container narrow-lg">
-  <form method="post" class="card" novalidate>
+  <form method="post" class="card form-stack" novalidate>
     <?= csrf_field() ?>
     <input type="hidden" name="next" value="<?= e(input('next')) ?>">
     <?php if ($acct): ?>

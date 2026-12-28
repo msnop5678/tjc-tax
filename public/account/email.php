@@ -111,8 +111,8 @@ require APP_ROOT . '/src/views/settings_head.php';
           <input type="text" name="code" required autofocus inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" autocomplete="one-time-code" class="otp-input set-otp" placeholder="123456"><?= $err('code') ?></label>
         <div class="set-actions set-actions-start">
           <button class="btn btn-primary"><?= $hasEmail ? 'ยืนยันและเปลี่ยนอีเมล' : 'ยืนยันและเพิ่มอีเมล' ?></button>
-          <button class="linklike small" name="action" value="resend" formnovalidate<?= $wait ? ' disabled' : '' ?>>ส่งรหัสใหม่<?= $wait ? " ({$wait} วิ)" : '' ?></button>
-          <button class="linklike small set-push" name="action" value="cancel" formnovalidate>ใช้อีเมลอื่น</button>
+          <button class="btn btn-sm btn-ghost" name="action" value="resend" formnovalidate<?= $wait ? ' disabled' : '' ?>>ส่งรหัสใหม่<?= $wait ? " ({$wait} วิ)" : '' ?></button>
+          <button class="btn btn-sm btn-ghost set-push" name="action" value="cancel" formnovalidate>ใช้อีเมลอื่น</button>
         </div>
       </form>
     <?php else: ?>

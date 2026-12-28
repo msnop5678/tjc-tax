@@ -120,7 +120,7 @@ require APP_ROOT . '/src/views/layout_top.php';
     <h3>สำนักงานในทำเนียบ</h3>
     <?php if (!$office): ?><p class="muted">ยังไม่ได้ลงโปรไฟล์</p><?php else: ?>
     <dl class="uv-dl">
-      <dt>ชื่อสำนักงาน</dt><dd><a href="<?= e(url('accountant.php?slug=' . rawurlencode($office['slug']))) ?>" target="_blank"><?= e($office['office_name']) ?></a></dd>
+      <dt>ชื่อสำนักงาน</dt><dd><a class="pill-link is-out" href="<?= e(url('accountant.php?slug=' . rawurlencode($office['slug']))) ?>" target="_blank"><?= e($office['office_name']) ?></a></dd>
       <dt>ที่ตั้ง</dt><dd><?= e(trim($office['address'] . ' ' . $office['district'] . ' ' . $office['province'])) ?></dd>
       <dt>ติดต่อ</dt><dd><?= e(trim(($office['phone'] ? 'โทร ' . $office['phone'] : '') . ($office['line_id'] ? ' · LINE ' . $office['line_id'] : ''))) ?: $dash ?></dd>
       <dt>CPA / TA</dt><dd class="mono"><?= e(($office['license_cpa'] ?: '-') . ' / ' . ($office['license_ta'] ?: '-')) ?></dd>
@@ -156,7 +156,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 <div class="adm-table adm-cards table-wrap"><table class="data">
   <thead><tr><th>สินค้า</th><th>หมวด</th><th class="num">ราคา</th><th>สถานะ</th><th class="num">ขายได้</th><th>แก้ไขล่าสุด</th></tr></thead>
   <tbody><?php foreach ($products as $p): ?>
-    <tr><td><a href="<?= e(url('product.php?slug=' . rawurlencode($p['slug']))) ?>" target="_blank"><?= e($p['title']) ?></a><?php if ($p['reject_reason'] && $p['status'] === 'rejected'): ?><div class="error small"><?= e($p['reject_reason']) ?></div><?php endif; ?></td>
+    <tr><td><a class="title-link" href="<?= e(url('product.php?slug=' . rawurlencode($p['slug']))) ?>" target="_blank"><?= e($p['title']) ?></a><?php if ($p['reject_reason'] && $p['status'] === 'rejected'): ?><div class="error small"><?= e($p['reject_reason']) ?></div><?php endif; ?></td>
       <td class="small"><?= e($p['category_name'] ?? '-') ?></td><td class="num"><?= e(Shop::baht($p['price_satang'])) ?></td>
       <td><span class="badge status-<?= e($p['status']) ?>"><?= e(Shop::STATUS_LABELS[$p['status']] ?? $p['status']) ?></span></td>
       <td class="num"><?= (int) $p['sales_count'] ?></td><td class="small"><?= e(thai_date($p['updated_at'])) ?></td></tr>

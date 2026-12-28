@@ -4,7 +4,7 @@ $cred = $_SESSION['adm_cred'] ?? null;
 unset($_SESSION['adm_cred']);
 if (is_array($cred)): ?>
 <section class="card cred-box" role="status">
-  <h3><?= e($cred['title']) ?>: <a href="<?= e(url('admin/user.php')) ?>?id=<?= (int) $cred['id'] ?>"><?= e($cred['name']) ?></a></h3>
+  <h3><?= e($cred['title']) ?>: <a class="pill-link" href="<?= e(url('admin/user.php')) ?>?id=<?= (int) $cred['id'] ?>"><?= e($cred['name']) ?></a></h3>
   <dl class="uv-dl">
     <dt>เข้าสู่ระบบด้วย</dt><dd class="mono"><?= e($cred['login']) ?></dd>
     <dt>รหัสผ่าน</dt><dd class="mono"><?= e($cred['password']) ?></dd>

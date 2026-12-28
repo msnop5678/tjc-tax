@@ -26,11 +26,11 @@ require APP_ROOT . '/src/views/layout_top.php';
 ?>
 <div class="adm-head is-title"><?= $admTitleIcon() ?><div>
   <h2>ข้อความจากฟอร์มติดต่อเรา</h2>
-  <p>
-    <a href="<?= e(url('admin/messages.php')) ?>" class="<?= $show === 'new' ? 'strong' : '' ?>">รอตอบ</a> ·
-    <a href="<?= e(url('admin/messages.php?show=done')) ?>" class="<?= $show === 'done' ? 'strong' : '' ?>">จัดการแล้ว</a>
-  </p>
 </div></div>
+<nav class="adm-subtabs" data-swap>
+  <a href="<?= e(url('admin/messages.php')) ?>"<?= $show === 'new' ? ' class="active" aria-current="page"' : '' ?>>รอตอบ</a>
+  <a href="<?= e(url('admin/messages.php?show=done')) ?>"<?= $show === 'done' ? ' class="active" aria-current="page"' : '' ?>>จัดการแล้ว</a>
+</nav>
 
 <?php if (!$rows): ?>
   <div class="card muted">ไม่มีข้อความ<?= $show === 'new' ? 'ที่รอตอบ' : '' ?></div>
@@ -40,10 +40,10 @@ require APP_ROOT . '/src/views/layout_top.php';
     <div class="msg-head">
       <span class="badge live"><?= e($topics[$r['topic']] ?? $r['topic']) ?></span>
       <strong><?= e($r['name']) ?></strong>
-      <?php if ($r['email']): ?> · <a href="mailto:<?= e($r['email']) ?>?subject=<?= rawurlencode('ตอบกลับ: ' . ($topics[$r['topic']] ?? '')) ?>"><?= e($r['email']) ?></a><?php endif; ?>
-      <?php if ($r['phone']): ?> · <a href="tel:<?= e($r['phone']) ?>"><?= e($r['phone']) ?></a><?php endif; ?>
-      <?php if ($r['user_id']): ?> · <a href="<?= e(url('admin/user.php?id=' . (int) $r['user_id'])) ?>">ดูบัญชีผู้ใช้</a><?php endif; ?>
-      <span class="muted small"> · <?= e(thai_date($r['created_at'])) ?></span>
+      <?php if ($r['email']): ?> <a class="pill-link is-out" href="mailto:<?= e($r['email']) ?>?subject=<?= rawurlencode('ตอบกลับ: ' . ($topics[$r['topic']] ?? '')) ?>"><?= e($r['email']) ?></a><?php endif; ?>
+      <?php if ($r['phone']): ?> <a class="pill-link is-out" href="tel:<?= e($r['phone']) ?>"><?= e($r['phone']) ?></a><?php endif; ?>
+      <?php if ($r['user_id']): ?> <a class="pill-link" href="<?= e(url('admin/user.php?id=' . (int) $r['user_id'])) ?>">ดูบัญชีผู้ใช้</a><?php endif; ?>
+      <span class="muted small"><?= e(thai_date($r['created_at'])) ?></span>
     </div>
     <p class="msg-body"><?= nl2br(e($r['message'])) ?></p>
     <form method="post">
