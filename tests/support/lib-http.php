@@ -109,6 +109,21 @@ function noPhpErrors(Client $c): bool
     return !preg_match('/(Warning|Fatal error|Deprecated|Notice|Uncaught)\b.*?(on line|in [A-Z]:)/s', $c->body);
 }
 
+/** env สำหรับเซิร์ฟเวอร์ที่ชุดทดสอบเปิดเอง: หยุดถ้าพอร์ตไม่ว่าง (ไม่งั้นจะไปทดสอบเว็บอื่นที่เปิดค้าง) และส่ง DB_* ต่อให้ใช้ฐานข้อมูลเดียวกับชุดทดสอบ */
+function test_server_env(int ...$ports): array
+{
+    foreach ($ports as $port) {
+        if (!@fsockopen('127.0.0.1', $port, $no, $msg, 0.5)) continue;
+        echo "  ✗ พอร์ต $port ไม่ว่าง ให้ปิดเว็บหรือโปรแกรมที่ใช้พอร์ตนี้ก่อน แล้วรันใหม่ (ยังไม่ได้ทดสอบอะไร)\n";
+        exit(1);
+    }
+    $env = ['TEMP' => sys_get_temp_dir(), 'TMP' => sys_get_temp_dir()];
+    foreach (['SystemRoot', 'PATH', 'DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASS'] as $k) {
+        if (getenv($k) !== false) $env[$k] = getenv($k);
+    }
+    return $env;
+}
+
 /** จำ id อีเมลล่าสุดตอนเริ่มทดสอบ แล้วลบอีเมลที่เกิดระหว่างทดสอบตอนจบ */
 function outbox_mark(): int
 {

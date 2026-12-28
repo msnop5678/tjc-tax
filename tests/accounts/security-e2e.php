@@ -18,7 +18,7 @@ $logDir = sys_get_temp_dir() . "/alerts-$stamp";
 $alertTo = "alert$stamp@example.com";
 
 $env = ['APP_DEBUG' => '0', 'APP_TEST_HOOKS' => '1', 'ALERT_EMAIL' => $alertTo, 'ALERT_LOG_DIR' => $logDir, 'SITE_URL' => 'http://127.0.0.1:8090',
-        'SystemRoot' => getenv('SystemRoot'), 'TEMP' => sys_get_temp_dir(), 'TMP' => sys_get_temp_dir(), 'PATH' => getenv('PATH')];
+        ...test_server_env(8090)];
 $proc = proc_open([PHP_BINARY, '-S', '127.0.0.1:8090', __DIR__ . '/../app-router.php'], [1 => ['file', 'NUL', 'w'], 2 => ['file', 'NUL', 'w']], $pp, dirname(__DIR__, 2), $env);
 for ($i = 0; $i < 50; $i++) { if (@file_get_contents(BASE . 'health.php') !== false) break; usleep(100000); }
 
