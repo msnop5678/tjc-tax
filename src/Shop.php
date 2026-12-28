@@ -585,19 +585,27 @@ final class Shop
 
     /**
      * คืน true ถ้าสถานะเปลี่ยนจริง (กันแจ้งเตือนซ้ำเมื่อกดซ้ำ)
-     * สแกนไฟล์ที่ยังไม่ได้สแกนอีกรอบก่อน (เผื่อ ClamAV เพิ่งติดตั้ง/อัปเดต) — พบมัลแวร์ → ไม่อนุมัติ
+     * สแกนไฟล์ที่ยังไม่ได้สแกนอีกรอบก่อน (เผื่อ ClamAV เพิ่งติดตั้ง/อัปเดต) — พบมัลแวร์หรือไฟล์หายจากเครื่อง → ไม่อนุมัติ
      * ไม่ตั้งสถานะ "ปกติ" ให้เองถ้าไม่ได้สแกนจริง
      */
     public static function approve(int $productId, ?int $actorId = null): bool
     {
         $pdo = self::pdo();
         Scanner::scanPending($productId);
-        if (Scanner::hasInfected($productId)) return false;
+        if (Scanner::hasInfected($productId) || self::fileMissing($productId)) return false;
         $st = $pdo->prepare("UPDATE products SET status = 'approved', reject_reason = NULL, approved_at = COALESCE(approved_at, NOW()) WHERE id = ? AND status = 'pending'");
         $st->execute([$productId]);
         if ($st->rowCount() !== 1) return false;
         self::logEvent($productId, $actorId, 'approve', 'pending', 'approved');
         return true;
+    }
+
+    /** ไม่มีไฟล์ที่ผู้ซื้อดาวน์โหลดได้ (ไม่มีรายการไฟล์ หรือไฟล์หายจากเครื่อง) */
+    public static function fileMissing(int $productId): bool
+    {
+        $file = self::currentFile($productId);
+        if (!$file) return true;
+        try { Uploads::absolutePath($file['storage_path']); return false; } catch (RuntimeException) { return true; }
     }
 
     public static function reject(int $productId, string $reason, ?int $actorId = null): bool
