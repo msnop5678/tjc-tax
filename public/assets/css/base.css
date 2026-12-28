@@ -389,7 +389,7 @@ table.detail tr.hit td { color: var(--primary-dark); }
 .role-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: .72rem; font-weight: 600; line-height: 1.5; white-space: nowrap; border: 1px solid transparent; }
 .role-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .role-chip.role-customer { background: #eef2f6; color: #4a5a6e; border-color: #dde4ec; }
-.role-chip.role-accountant { background: var(--primary-soft); color: var(--primary-dark); border-color: #ecdcc0; }
+.role-chip.role-accountant { background: var(--primary-soft); color: var(--primary-dark); border-color: #c8dfef; }
 .nav-actions .icon-link .role-chip { margin-left: 6px; }
 @media (max-width: 1000px) { .nav-actions .icon-link .role-chip { margin-left: 2px; } }
 @media (max-width: 420px) {

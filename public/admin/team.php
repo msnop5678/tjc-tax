@@ -56,51 +56,53 @@ $activeNav = 'admin';
 require APP_ROOT . '/src/views/layout_top.php';
 ?>
 <div class="container">
-  <div class="adm-head is-title"><?= $admTitleIcon() ?><div><h2>ทีมงานและสิทธิ์</h2><p>เพิ่มผู้ใช้คนใดก็ได้เป็นทีมงาน แล้วเลือกเมนูที่เขาใช้ได้ทีละเมนู — ทุกการเปลี่ยนแปลงถูกบันทึกและส่งอีเมลแจ้งเจ้าตัว</p></div></div>
+  <div class="adm-head is-title"><?= $admTitleIcon() ?><div><h2>ทีมงานและสิทธิ์</h2><p>เลือกเมนูที่ทีมงานแต่ละคนใช้ได้ · ระบบบันทึกทุกการเปลี่ยนแปลงและส่งอีเมลแจ้งเจ้าตัว</p></div>
+    <a class="btn btn-primary" id="adm-add-btn" aria-controls="adm-add" aria-expanded="<?= isset($_GET['q']) ? 'true' : 'false' ?>" href="?q=">+ เพิ่มทีมงาน</a></div>
 
-  <details class="card team-add"<?= $q !== '' ? ' open' : '' ?>>
-    <summary class="btn btn-primary">+ เพิ่มทีมงาน</summary>
-    <form method="get" class="team-search">
-      <label for="team-q">ค้นหาผู้ใช้ (ชื่อ อีเมล หรือเลข ID)</label>
-      <div class="team-search-row"><input id="team-q" name="q" value="<?= e($q) ?>" minlength="2" required placeholder="เช่น somchai@ หรือ สมชาย"><button class="btn btn-ghost">ค้นหา</button></div>
+  <section class="card team-add" id="adm-add"<?= isset($_GET['q']) ? '' : ' hidden' ?>>
+    <h3>เพิ่มทีมงาน</h3>
+    <form method="get" class="team-search" id="live-search">
+      <input type="search" name="q" value="<?= e($q) ?>" autofocus autocomplete="off" placeholder="ค้นหาชื่อ อีเมล หรือเลข ID" aria-label="ค้นหาผู้ใช้ด้วยชื่อ อีเมล หรือเลข ID">
+      <button class="btn btn-primary btn-sm">ค้นหา</button>
+      <a class="btn btn-ghost btn-sm" id="adm-add-cancel" href="<?= e(url('admin/team.php')) ?>">ยกเลิก</a>
     </form>
-    <?php if ($q !== ''): ?>
-      <?php if (!$found): ?><p class="muted small">ไม่พบผู้ใช้ที่ค้นหา (หรืออยู่ในทีมงานแล้ว)</p><?php endif; ?>
+    <div id="live-results" tabindex="-1">
+      <?php if ($q !== '' && !$found): ?><p class="muted small"><?= mb_strlen($q) < 2 ? 'พิมพ์อย่างน้อย 2 ตัวอักษร' : 'ไม่พบผู้ใช้ที่ค้นหา หรืออยู่ในทีมงานแล้ว' ?></p><?php endif; ?>
       <?php foreach ($found as $f): $fs = Auth::side($f); ?>
         <div class="team-cand">
           <span class="ov-av" aria-hidden="true"><?= e(mb_substr($f['display_name'], 0, 1)) ?></span>
           <span class="ov-main"><strong><?= e($f['display_name']) ?></strong><span><?= e(Auth::loginName($f['email'])) ?> · ID <?= (int) $f['id'] ?></span></span>
           <span class="role-chip role-<?= e($fs) ?>"><?= e(Auth::SIDES[$fs]['label']) ?></span>
-          <?php if (Auth::hasEmail($f['email'])): ?><a class="btn btn-ghost" href="?add=<?= (int) $f['id'] ?>">เลือก</a>
+          <?php if (Auth::hasEmail($f['email'])): ?><a class="pill-link" href="?add=<?= (int) $f['id'] ?>">เลือก</a>
           <?php else: ?><span class="muted small">ยังไม่มีอีเมล</span><?php endif; ?>
         </div>
       <?php endforeach; ?>
-    <?php endif; ?>
-    <p class="muted small team-note">ทีมงานต้องมีอีเมลจริง — เข้าสู่ระบบจากเครื่องใหม่ต้องกรอกรหัส 6 หลักที่ส่งไปทางอีเมล</p>
-  </details>
+    </div>
+    <p class="muted small team-note">ทีมงานต้องมีอีเมลจริง เพราะเข้าสู่ระบบจากเครื่องใหม่ต้องกรอกรหัส 6 หลักที่ส่งไปทางอีเมล</p>
+  </section>
 
   <div class="team-grid">
     <section class="card team-list">
-      <h3>ทีมงานทั้งหมด <span class="muted">(<?= count($members) ?> คน)</span></h3>
+      <h3>ทีมงานทั้งหมด <span class="users-n"><?= count($members) ?></span></h3>
       <div class="team-members">
         <?php foreach ($members as $m): $on = $sel && !$isNew && (int) $sel['id'] === (int) $m['id']; ?>
           <a class="team-member<?= $on ? ' is-sel' : '' ?>" href="?id=<?= (int) $m['id'] ?>"<?= $on ? ' aria-current="true"' : '' ?>>
             <span class="ov-av" aria-hidden="true"><?= e(mb_substr($m['display_name'], 0, 1)) ?></span>
             <span class="ov-main"><strong><?= e($m['display_name']) ?></strong><span><?= e(Auth::loginName($m['email'])) ?></span>
-              <span><?= $m['owner'] ? 'ทุกเมนู' : count($m['perm_list']) . ' เมนู' ?> · 2 ขั้น<?= $twoFaOn($m) ? 'เปิด' : 'ปิด' ?> · ใช้งานล่าสุด <?= $m['last_active'] ? e(thai_date($m['last_active'])) : '—' ?></span></span>
-            <span class="role-chip <?= $m['owner'] ? 'role-admin' : 'role-team' ?>"><?= e($roleOf($m)) ?></span>
+              <span class="team-meta"><span class="role-chip <?= $m['owner'] ? 'role-admin' : 'role-team' ?>"><?= e($roleOf($m)) ?></span> <?= $m['owner'] ? 'ทุกเมนู' : count($m['perm_list']) . ' เมนู' ?></span></span>
           </a>
         <?php endforeach; ?>
       </div>
     </section>
 
-    <section class="card team-edit">
+    <section class="card team-edit" tabindex="-1">
       <?php if (!$sel): ?>
         <div class="adm-empty"><p>เลือกทีมงานจากรายการเพื่อดูและแก้สิทธิ์<br>หรือกด "+ เพิ่มทีมงาน" เพื่อเพิ่มคนใหม่</p></div>
       <?php else: $locked = $sel['owner'] || (int) $sel['id'] === (int) $me['id']; ?>
         <div class="team-who">
           <span class="ov-av" aria-hidden="true"><?= e(mb_substr($sel['display_name'], 0, 1)) ?></span>
-          <div><h3><?= $isNew ? 'เพิ่ม ' : '' ?><?= e($sel['display_name']) ?></h3><p class="muted small"><?= e(Auth::loginName($sel['email'])) ?> · ฝั่ง<?= e(Auth::sideLabel($sel)) ?><?= !$isNew && !$sel['owner'] && $sel['added_by_name'] ? ' · เพิ่มโดย ' . e($sel['added_by_name']) : '' ?></p></div>
+          <div><h3><?= $isNew ? 'เพิ่ม ' : '' ?><?= e($sel['display_name']) ?></h3><p class="muted small"><?= e(Auth::loginName($sel['email'])) ?> · ฝั่ง<?= e(Auth::sideLabel($sel)) ?><?= !$isNew && !$sel['owner'] && $sel['added_by_name'] ? ' · เพิ่มโดย ' . e($sel['added_by_name']) : '' ?></p>
+            <?php if (!$isNew): ?><p class="muted small">ยืนยันตัวตน 2 ขั้น: <?= $twoFaOn($sel) ? 'เปิด' : 'ปิด' ?> · ใช้หลังบ้านล่าสุด: <?= $sel['last_active'] ? e(thai_date($sel['last_active'])) : 'ยังไม่เคย' ?></p><?php endif; ?></div>
         </div>
         <?php if ($sel['owner']): ?>
           <p class="alert alert-info">เจ้าของระบบมีสิทธิ์ทุกเมนูเสมอ แก้ไขหรือนำออกจากหน้านี้ไม่ได้</p>
@@ -120,6 +122,7 @@ require APP_ROOT . '/src/views/layout_top.php';
             </fieldset>
           <?php endif; ?>
 
+          <div class="perm-groups">
           <?php foreach (Team::GROUPS as $gName => $gPerms): ?>
             <fieldset class="perm-group">
               <legend><?= e($gName) ?></legend>
@@ -133,11 +136,12 @@ require APP_ROOT . '/src/views/layout_top.php';
               <?php endforeach; ?>
             </fieldset>
           <?php endforeach; ?>
+          </div>
 
           <?php if (!$locked): ?>
             <div class="team-actions">
               <button class="btn btn-primary" name="op" value="<?= $isNew ? 'add' : 'save' ?>"><?= $isNew ? 'เพิ่มเป็นทีมงาน' : 'บันทึกสิทธิ์' ?></button>
-              <a class="btn btn-ghost" href="<?= e(url('admin/team.php')) ?>">ยกเลิก</a>
+              <a class="btn btn-ghost" id="team-cancel" href="<?= e(url('admin/team.php')) ?>">ยกเลิก</a>
               <?php if (!$isNew): ?>
                 <button class="btn btn-ghost team-remove" name="op" value="remove" formnovalidate data-confirm="นำ <?= e($sel['display_name']) ?> ออกจากทีมงาน? เขาจะเข้าหลังบ้านไม่ได้อีก">นำออกจากทีมงาน</button>
               <?php endif; ?>

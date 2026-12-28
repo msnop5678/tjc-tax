@@ -84,11 +84,11 @@ require APP_ROOT . '/src/views/layout_top.php';
 <div class="adm-head is-title"><?= $admTitleIcon() ?><div>
   <h2>ผู้ใช้ทั้งหมด</h2>
   <p>กดที่ชื่อเพื่อดูข้อมูลทั้งหมดของผู้ใช้<?= $canManage && $isOwner ? ' · แอดมินใช้หลังบ้านได้ทุกเมนู ถ้าต้องการให้บางเมนู ใช้หน้า <a href="' . e(url('admin/team.php')) . '">ทีมงานและสิทธิ์</a>' : '' ?></p>
-</div><?php if ($canManage): ?><a class="btn btn-primary" id="users-add-btn" aria-controls="users-add" aria-expanded="<?= $adding ? 'true' : 'false' ?>" href="<?= e($link(['add' => 1])) ?>">+ เพิ่มผู้ใช้</a><?php endif; ?></div>
+</div><?php if ($canManage): ?><a class="btn btn-primary" id="adm-add-btn" aria-controls="adm-add" aria-expanded="<?= $adding ? 'true' : 'false' ?>" href="<?= e($link(['add' => 1])) ?>">+ เพิ่มผู้ใช้</a><?php endif; ?></div>
 
 <?php require APP_ROOT . '/src/views/admin_cred.php'; ?>
 <?php if ($canManage): ?>
-<section class="card adm-add-user" id="users-add"<?= $adding ? '' : ' hidden' ?>>
+<section class="card adm-add-user" id="adm-add"<?= $adding ? '' : ' hidden' ?>>
   <h3>เพิ่มผู้ใช้</h3>
   <form method="post" action="<?= e(url('admin/users.php')) ?>" class="adm-add-form" autocomplete="off">
     <?= csrf_field() ?>
@@ -101,7 +101,7 @@ require APP_ROOT . '/src/views/layout_top.php';
         <option value="<?= e($sk) ?>"><?= e(Auth::SIDES[$sk]['label']) ?></option>
       <?php endforeach; ?>
     </select></label>
-    <div class="adm-add-actions"><button class="btn btn-primary">เพิ่มผู้ใช้</button><a class="btn btn-ghost" id="users-add-cancel" href="<?= e($link([])) ?>">ยกเลิก</a></div>
+    <div class="adm-add-actions"><button class="btn btn-primary">เพิ่มผู้ใช้</button><a class="btn btn-ghost" id="adm-add-cancel" href="<?= e($link([])) ?>">ยกเลิก</a></div>
   </form>
   <p class="muted small">ใช้สร้างบัญชีทดสอบได้โดยไม่ต้องมีอีเมล · ชื่อผู้ใช้ใช้ a-z 0-9 . _ - ถ้ากรอกอีเมล ระบบจะถือว่ายืนยันอีเมลแล้ว · แอดมินต้องมีอีเมลจริง</p>
 </section>
