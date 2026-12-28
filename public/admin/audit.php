@@ -44,7 +44,8 @@ require APP_ROOT . '/src/views/layout_top.php';
 <div class="adm-table adm-cards table-wrap"><table class="data">
   <thead><tr><th>เวลา</th><th>แอดมิน</th><th>คำสั่ง</th><th>หน้า / รายการ</th><th>รายละเอียด</th><th>IP</th></tr></thead>
   <tbody>
-  <?php foreach ($rows as $r): ?>
+  <?php $detailTh = ['reason' => 'เหตุผล', 'note' => 'หมายเหตุ', 'date' => 'วันที่', 'ref' => 'เลขอ้างอิง', 'status' => 'สถานะ', 'plan' => 'แพ็กเกจ', 'name' => 'ชื่อ'];
+  foreach ($rows as $r): ?>
     <tr>
       <td class="nowrap"><?= e(thai_date($r['created_at'])) ?> <?= e(substr($r['created_at'], 11, 5)) ?></td>
       <td class="nowrap"><?= $r['admin_id'] ? '<a class="pill-link" href="' . e(url('admin/user.php?id=' . (int) $r['admin_id'])) . '">' . e($r['display_name']) . '</a>' : '<span class="muted">-</span>' ?></td>
@@ -52,8 +53,8 @@ require APP_ROOT . '/src/views/layout_top.php';
       <td class="small"><?= e($r['page']) ?><?= $r['target_id'] !== null ? ' #' . e($r['target_id']) : '' ?></td>
       <td class="audit-detail"><?php
         $d = $r['detail'] !== null ? json_decode($r['detail'], true) : null;
-        if (is_array($d)) { foreach ($d as $k => $v) echo '<div><strong>' . e((string) $k) . ':</strong> ' . e((string) $v) . '</div>'; }
-        elseif ($r['detail'] !== null) echo e($r['detail']);
+        if (is_array($d)) { foreach ($d as $k => $v) echo '<div><strong>' . e($detailTh[$k] ?? (string) $k) . ':</strong> ' . e((string) $v) . '</div>'; }
+        elseif ($r['detail'] !== null) echo e(preg_replace_callback('/(?<=[+-])[a-z_]+\b/', fn($x) => Team::label($x[0]), $r['detail']));
       ?></td>
       <td class="small muted"><?= e($r['ip']) ?></td>
     </tr>

@@ -4,6 +4,7 @@
  * @var array $pa สินค้า (ต้องมี id, status) @var string $paBack หน้าที่จะกลับไปหลังทำเสร็จ (path ใต้ url())
  */
 $paActs = Shop::adminActionsFor($pa['status']);
+usort($paActs, fn($a, $b) => (int) Shop::ADMIN_ACTIONS[$a][3] <=> (int) Shop::ADMIN_ACTIONS[$b][3]);   // คำสั่งที่กดได้เลยมาก่อน
 ?>
 <?php if (!$paActs): ?>
   <p class="muted small pa-none"><?= $pa['status'] === 'rejected' ? 'รอผู้ขายแก้ไขและส่งตรวจใหม่' : ($pa['status'] === 'draft' ? 'ผู้ขายยังไม่ส่งตรวจ' : 'ไม่มีคำสั่งสำหรับสถานะนี้') ?></p>

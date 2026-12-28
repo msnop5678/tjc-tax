@@ -166,6 +166,19 @@ require APP_ROOT . '/src/views/layout_top.php';
         $barMax = max(1, ...array_column($bars, 1));
     }
     ?>
+    <?php if ($todo): ?>
+    <div class="adm-head"><div><h2>งานที่ต้องทำ</h2><p><?= $todoN ? 'มีงานรอคุณ ' . $todoN . ' รายการ' : 'ไม่มีงานค้าง เรียบร้อยดี' ?></p></div></div>
+    <div class="todo-grid">
+      <?php foreach ($todo as [$k, $label, $href, $cnt]): ?>
+        <a class="todo-card<?= $cnt ? ' is-due' : '' ?>" href="<?= e($href) ?>">
+          <span class="todo-ico"><?= $ico($k) ?></span>
+          <span class="todo-label"><?= e($label) ?></span>
+          <strong class="todo-n"><?= $cnt ?: '✓' ?></strong>
+        </a>
+      <?php endforeach; ?>
+    </div>
+    <?php endif; ?>
+
     <?php if ($can('orders_view')): ?>
     <div class="adm-head"><div><h2>ยอดขาย</h2><p>นับเฉพาะคำสั่งซื้อที่ชำระแล้ว ตามวันที่ชำระ</p></div>
       <nav class="period-tabs" data-swap aria-label="ช่วงเวลา"><?php foreach ($periods as $pk => $pl): ?><a href="?p=<?= e((string) $pk) ?>"<?= $per === (string) $pk ? ' class="active" aria-current="true"' : '' ?>><?= e($pl) ?></a><?php endforeach; ?></nav></div>
@@ -183,19 +196,6 @@ require APP_ROOT . '/src/views/layout_top.php';
       </div>
       <figcaption class="muted small">สูงสุด ฿<?= number_format($barMax / 100, 2) ?> ต่อ<?= $per === 'year' ? 'เดือน' : 'วัน' ?> — ชี้ที่แท่งเพื่อดูยอด</figcaption>
     </figure>
-    <?php endif; ?>
-
-    <?php if ($todo): ?>
-    <div class="adm-head"><div><h2>งานที่ต้องทำ</h2><p><?= $todoN ? 'มีงานรอคุณ ' . $todoN . ' รายการ' : 'ไม่มีงานค้าง เรียบร้อยดี' ?></p></div></div>
-    <div class="todo-grid">
-      <?php foreach ($todo as [$k, $label, $href, $cnt]): ?>
-        <a class="todo-card<?= $cnt ? ' is-due' : '' ?>" href="<?= e($href) ?>">
-          <span class="todo-ico"><?= $ico($k) ?></span>
-          <span class="todo-label"><?= e($label) ?></span>
-          <strong class="todo-n"><?= $cnt ?: '✓' ?></strong>
-        </a>
-      <?php endforeach; ?>
-    </div>
     <?php endif; ?>
 
     <div class="adm-head"><div><h2>ภาพรวมทั้งระบบ</h2><p>ตัวเลขทั้งหมดของเว็บไซต์ — กดการ์ดเพื่อดูรายละเอียด</p></div></div>
@@ -379,7 +379,7 @@ require APP_ROOT . '/src/views/layout_top.php';
       $driver = $GLOBALS['config']['mail']['driver']; ?>
     <div class="adm-head is-title"><?= $admTitleIcon() ?>
       <div><h2>อีเมล</h2>
-        <p>วิธีส่ง: <strong><?= e($driver) ?></strong><?= $driver === 'log' ? ' — โหมดทดสอบ ไม่ได้ส่งอีเมลจริง (ดูเนื้อหาได้ที่นี่ และไฟล์ใน storage/mail/)' : ' — ส่งผ่าน ' . e($GLOBALS['config']['mail']['smtp']['host']) ?>
+        <p>วิธีส่ง: <strong><?= e($driver === 'log' ? 'บันทึกลงไฟล์' : $driver) ?></strong><?= $driver === 'log' ? ' — โหมดทดสอบ ไม่ได้ส่งอีเมลจริง (ดูเนื้อหาได้ที่นี่ และไฟล์ใน storage/mail/)' : ' — ส่งผ่าน ' . e($GLOBALS['config']['mail']['smtp']['host']) ?>
           · จาก <?= e($GLOBALS['config']['mail']['from_email']) ?></p></div>
       <form method="post"><?= csrf_field() ?><input type="hidden" name="tab" value="emails">
         <button class="btn btn-outline" name="action" value="mail_process">ส่งอีเมลที่ค้างในคิวตอนนี้</button></form>
@@ -399,9 +399,9 @@ require APP_ROOT . '/src/views/layout_top.php';
       <tbody><?php foreach ($rows as $r): ?>
         <tr class="<?= $view === (int) $r['id'] ? 'hit' : '' ?>">
           <td class="muted"><?= (int) $r['id'] ?></td><td class="small"><?= e($r['to_email']) ?></td>
-          <td><?= e($r['subject']) ?><div class="muted small"><?= e($r['template']) ?></div>
+          <td><span title="<?= e($r['template']) ?>"><?= e($r['subject']) ?></span>
             <?php if ($r['last_error']): ?><div class="error small"><?= e($r['last_error']) ?></div><?php endif; ?></td>
-          <td><span class="badge status-<?= e(['sent' => 'paid', 'queued' => 'pending', 'sending' => 'pending', 'failed' => 'failed'][$r['status']]) ?>"><?= e($r['status']) ?></span>
+          <td><span class="badge status-<?= e(['sent' => 'paid', 'queued' => 'pending', 'sending' => 'pending', 'failed' => 'failed'][$r['status']]) ?>"><?= e(['sent' => 'ส่งแล้ว', 'queued' => 'รอส่ง', 'sending' => 'กำลังส่ง', 'failed' => 'ล้มเหลว'][$r['status']]) ?></span>
             <?php if ($r['attempts'] > 1): ?><div class="muted small">ลอง <?= (int) $r['attempts'] ?> ครั้ง</div><?php endif; ?></td>
           <td class="small"><?= e(date('d/m H:i', strtotime($r['sent_at'] ?? $r['created_at']))) ?></td>
           <td class="actions"><a data-swap class="btn btn-sm btn-ghost" href="?tab=emails<?= $mf ? '&status=' . $mf : '' ?>&view=<?= (int) $r['id'] ?>">ดู</a>
@@ -414,6 +414,9 @@ require APP_ROOT . '/src/views/layout_top.php';
     <?php endif; ?>
 
   <?php else:
+      // แปลเฉพาะ 2 คำแรก (ผู้ให้บริการ/วิธีจ่าย/สถานะ) ที่เหลือเป็นเลขอ้างอิง
+      $payWord = ['mock' => 'จำลอง', 'promptpay' => 'พร้อมเพย์', 'card' => 'บัตร', 'free' => 'ฟรี', 'pending' => 'รอชำระ', 'successful' => 'สำเร็จ', 'failed' => 'ไม่สำเร็จ', 'expired' => 'หมดอายุ', 'reversed' => 'ยกเลิกแล้ว', 'duplicate' => 'จ่ายซ้ำ', 'refunded' => 'คืนเงินแล้ว'];
+      $payTh = fn(string $line) => implode(' ', array_map(fn($w) => $payWord[$w] ?? $w, explode(' ', $line, 3)));
       $dups = $pdo->query("SELECT a.*, o.order_no FROM payment_attempts a JOIN orders o ON o.id = a.order_id WHERE a.status = 'duplicate' ORDER BY a.id DESC")->fetchAll();
       $rows = $pdo->query("SELECT o.*, u.email,
             (SELECT COUNT(*) FROM payout_items pi JOIN order_items oi ON oi.id = pi.order_item_id WHERE oi.order_id = o.id) AS in_payout,
@@ -432,13 +435,13 @@ require APP_ROOT . '/src/views/layout_top.php';
       <thead><tr><th>เลขที่ / วันที่</th><th>ผู้ซื้อ</th><th class="num">ยอด (บาท)</th><th>สถานะ</th><th>การชำระเงิน</th><th>ใบกำกับ</th></tr></thead>
       <tbody><?php foreach ($rows as $r): ?>
         <tr><td><span class="mono"><?= e($r['order_no']) ?></span><div class="muted small"><?= e(thai_date($r['created_at'])) ?></div><?php if (in_array($r['status'], ['paid', 'refunded'], true)): ?><div class="ord-receipt"><a class="pill-link is-out" href="<?= e(url('account/receipt.php?order=' . rawurlencode($r['order_no']))) ?>" target="_blank" rel="noopener">ใบเสร็จ</a></div><?php endif; ?></td><td class="small"><?= e($r['email']) ?></td><td class="num"><strong><?= number_format($r['total_satang'] / 100, 2) ?></strong></td>
-          <td><span class="badge status-<?= e($r['status']) ?>" title="<?= e($r['status']) ?>"><?= e($statusTh[$r['status']] ?? $r['status']) ?></span>
+          <td><span class="badge status-<?= e($r['status']) ?>"><?= e($statusTh[$r['status']] ?? $r['status']) ?></span>
             <?php if ($r['status'] === 'paid' && (int) $r['total_satang'] > 0): ?>
               <?php if ((int) $r['in_payout']): ?><div class="muted small">โอนให้ผู้ขายแล้ว</div>
               <?php elseif ($can('orders_refund')): ?><form method="post"><?= csrf_field() ?><input type="hidden" name="tab" value="orders"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
                 <button class="btn btn-sm btn-ghost" name="action" value="order_refund" data-confirm="คืนเงินลูกค้าใน Opn Dashboard แล้ว? ระบบจะยกเลิกสิทธิ์ดาวน์โหลดของคำสั่งซื้อนี้">บันทึกคืนเงิน</button></form><?php endif; ?>
             <?php endif; ?></td>
-          <td class="small"><?= $r['paid_by'] ? e($r['paid_by']) : '' ?><?php if ($r['attempts']): ?><div class="muted mono prewrap"><?= e($r['attempts']) ?></div><?php endif; ?></td>
+          <td class="small"><?= e($payTh((string) $r['paid_by'])) ?><?php if ($r['attempts']): ?><div class="muted mono prewrap"><?= e(implode("\n", array_map($payTh, explode("\n", $r['attempts'])))) ?></div><?php endif; ?></td>
           <td class="small"><?= $r['invoice_tax_id'] ? e($r['invoice_name']) . '<br>' . e($r['invoice_tax_id']) : '-' ?></td></tr>
       <?php endforeach; ?></tbody></table></div>
     <?php endif; ?>

@@ -64,6 +64,13 @@ require APP_ROOT . '/src/views/layout_top.php';
 </div></div>
 
 <?php require APP_ROOT . '/src/views/admin_cred.php'; ?>
+<div class="dash-stats uv-stats">
+  <div class="dash-stat"><span class="ds-label">สินค้า</span><span class="ds-num"><?= count($products) ?></span><span class="ds-sub">วางขาย <?= count(array_filter($products, fn($p) => $p['status'] === 'approved')) ?></span></div>
+  <div class="dash-stat"><span class="ds-label">ขายได้ (บาท)</span><span class="ds-num"><?= number_format($sales['gross'] / 100) ?></span><span class="ds-sub"><?= (int) $sales['n'] ?> รายการ · ผู้ขายได้ ฿<?= number_format($sales['net'] / 100, 2) ?></span></div>
+  <div class="dash-stat"><span class="ds-label">คำสั่งซื้อของผู้ใช้</span><span class="ds-num"><?= count($orders) ?></span><span class="ds-sub">ชำระแล้ว <?= count(array_filter($orders, fn($o) => $o['status'] === 'paid')) ?></span></div>
+  <div class="dash-stat"><span class="ds-label">คำขอติดต่อที่ได้รับ</span><span class="ds-num"><?= count($leads) ?></span><span class="ds-sub">รีวิวที่เขียน <?= count($reviews) ?></span></div>
+</div>
+
 <div class="uv-grid">
   <section class="card uv-card">
     <h3>บัญชี</h3>
@@ -144,18 +151,12 @@ require APP_ROOT . '/src/views/layout_top.php';
   </section>
 </div>
 
-<div class="dash-stats uv-stats">
-  <div class="dash-stat"><span class="ds-label">สินค้า</span><span class="ds-num"><?= count($products) ?></span><span class="ds-sub">วางขาย <?= count(array_filter($products, fn($p) => $p['status'] === 'approved')) ?></span></div>
-  <div class="dash-stat"><span class="ds-label">ขายได้ (บาท)</span><span class="ds-num"><?= number_format($sales['gross'] / 100) ?></span><span class="ds-sub"><?= (int) $sales['n'] ?> รายการ · ผู้ขายได้ ฿<?= number_format($sales['net'] / 100, 2) ?></span></div>
-  <div class="dash-stat"><span class="ds-label">คำสั่งซื้อของผู้ใช้</span><span class="ds-num"><?= count($orders) ?></span><span class="ds-sub">ชำระแล้ว <?= count(array_filter($orders, fn($o) => $o['status'] === 'paid')) ?></span></div>
-  <div class="dash-stat"><span class="ds-label">คำขอติดต่อที่ได้รับ</span><span class="ds-num"><?= count($leads) ?></span><span class="ds-sub">รีวิวที่เขียน <?= count($reviews) ?></span></div>
-</div>
-
-<h3 class="uv-h">สินค้าที่ลงขาย</h3>
+<?php $moreUrl = count($products) > 10 && Team::can($me, 'products_manage', 'products_review') ? url('admin/products.php?q=' . rawurlencode($u['display_name'])) : null; ?>
+<h3 class="uv-h">สินค้าที่ลงขาย<?php if ($moreUrl): ?> <a class="pill-link" href="<?= e($moreUrl) ?>">ดูทั้งหมด <?= count($products) ?></a><?php endif; ?></h3>
 <?php if (!$products): ?><p class="muted">ไม่มี</p><?php else: ?>
 <div class="adm-table adm-cards table-wrap"><table class="data">
   <thead><tr><th>สินค้า</th><th>หมวด</th><th class="num">ราคา</th><th>สถานะ</th><th class="num">ขายได้</th><th>แก้ไขล่าสุด</th></tr></thead>
-  <tbody><?php foreach ($products as $p): ?>
+  <tbody><?php foreach ($moreUrl ? array_slice($products, 0, 10) : $products as $p): ?>
     <tr><td><a class="title-link" href="<?= e(url('product.php?slug=' . rawurlencode($p['slug']))) ?>" target="_blank"><?= e($p['title']) ?></a><?php if ($p['reject_reason'] && $p['status'] === 'rejected'): ?><div class="error small"><?= e($p['reject_reason']) ?></div><?php endif; ?></td>
       <td class="small"><?= e($p['category_name'] ?? '-') ?></td><td class="num"><?= e(Shop::baht($p['price_satang'])) ?></td>
       <td><span class="badge status-<?= e($p['status']) ?>"><?= e(Shop::STATUS_LABELS[$p['status']] ?? $p['status']) ?></span></td>

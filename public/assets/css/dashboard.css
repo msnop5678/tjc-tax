@@ -105,17 +105,17 @@
 .ov-av { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--primary-soft); color: var(--primary-dark); font-weight: 600; }
 .ov-main { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
 .ov-main strong { display: block; font-size: .9rem; font-weight: 600; color: var(--heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-main .title-link { max-width: 100%; align-self: flex-start; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ov-main span { font-size: .76rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ov-row .role-chip, .ov-row .badge { flex: none; margin-bottom: 0; }
 .ov-empty { margin: 4px 12px 12px; color: var(--muted); font-size: .88rem; }
-@media (max-width: 1200px) { .ov-panels { grid-template-columns: 1fr 1fr; } .ov-panels .ov-panel:first-child { grid-row: span 2; } }
+@media (max-width: 1200px) { .ov-panels { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 760px) {
   .adm-welcome { padding: 18px; gap: 14px; margin-bottom: 20px; }
   .adm-welcome h1 { font-size: 1.35rem; }
   .adm-welcome-actions { width: 100%; }
   .adm-welcome-actions .btn { flex: 1; }
   .ov-panels { grid-template-columns: 1fr; }
-  .ov-panels .ov-panel:first-child { grid-row: auto; }
 }
 
 /* ===== หลังบ้าน: หัวข้อหน้า + กล่องว่าง + แท็บย่อย ให้เข้าธีมเดียวกับหน้าภาพรวม ===== */
@@ -131,7 +131,7 @@
 .kpi-card.is-dark span, .kpi-card.is-dark small { color: #cfe6f7; }
 .kpi-card.is-dark strong { color: #b6efff; }
 a.kpi-card:hover { border-color: #c8dfef; }
-.ov-panels { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.ov-panels { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: stretch; }
 /* การ์ด 4 ใบ: จอที่วางได้แค่ 3 ใบต่อแถว ให้เป็น 2+2 แทน 3+1 */
 @media (max-width: 1180px) { .kpi-row:has(> .kpi-card:nth-child(4):last-child) { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 760px) {
