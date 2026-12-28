@@ -94,7 +94,7 @@ require APP_ROOT . '/src/views/layout_top.php';
         <?php else: ?><span class="muted">ยังไม่มีรีวิว</span><?php endif; ?>
         <span class="pd-divider" aria-hidden="true"></span><span class="muted">ขายแล้ว <?= number_format((int) $p['sales_count']) ?></span>
       </div>
-      <p class="pd-lead"><?= e(str_limit(preg_replace('/\s+/u', ' ', $p['description']), 220)) ?></p>
+      <?php if (mb_strlen($p['description']) > 220): ?><p class="pd-lead"><?= e(str_limit(preg_replace('/\s+/u', ' ', $p['description']), 220)) ?></p><?php endif; ?>
 
       <div class="pd-actions">
         <?php if ($isSeller): ?>
@@ -102,7 +102,7 @@ require APP_ROOT . '/src/views/layout_top.php';
           <a class="btn btn-outline" href="<?= e(url('download.php?product=' . $pid)) ?>">ดาวน์โหลดไฟล์ของฉัน</a>
         <?php elseif ($owned): ?>
           <a class="btn btn-primary btn-lg" href="<?= e(url('download.php?product=' . $pid)) ?>">ดาวน์โหลด</a>
-          <p class="muted small">คุณมีไฟล์นี้แล้ว · <a href="<?= e(url('account/purchases.php')) ?>">ไฟล์ของฉัน</a></p>
+          <p class="muted small">คุณมีไฟล์นี้แล้ว <a class="pill-link" href="<?= e(url('account/purchases.php')) ?>">ไฟล์ของฉัน</a></p>
         <?php elseif ($p['status'] === 'approved'): ?>
           <form method="post">
             <?= csrf_field() ?>
@@ -121,9 +121,9 @@ require APP_ROOT . '/src/views/layout_top.php';
         <dt>เวอร์ชัน</dt><dd><?= $file ? (int) $file['version'] : '-' ?></dd>
         <dt>สิทธิ์การใช้งาน</dt><dd><?= e(Shop::LICENSE_LABELS[$p['license_type']]) ?></dd>
         <dt>ดาวน์โหลดได้</dt><dd><?= (int) $GLOBALS['config']['shop']['max_downloads'] ?> ครั้ง</dd>
-        <?php if ($p['category_name']): ?><dt>หมวดหมู่</dt><dd><a href="<?= e(url('shop.php?category=' . (int) $p['category_id'])) ?>"><?= e($p['category_name']) ?></a></dd><?php endif; ?>
+        <?php if ($p['category_name']): ?><dt>หมวดหมู่</dt><dd><a class="pill-link" href="<?= e(url('shop.php?category=' . (int) $p['category_id'])) ?>"><?= e($p['category_name']) ?></a></dd><?php endif; ?>
         <dt>ผู้ขาย</dt><dd><strong><?= e($p['seller_name']) ?></strong>
-          <?php if ($sellerOffice): ?> <a class="pill-link" href="<?= e(url('accountant.php?slug=' . rawurlencode($sellerOffice['slug']))) ?>">ดูโปรไฟล์สำนักงาน <?= e($sellerOffice['office_name']) ?></a><?php endif; ?></dd>
+          <?php if ($sellerOffice): ?> <a class="pill-link" href="<?= e(url('accountant.php?slug=' . rawurlencode($sellerOffice['slug']))) ?>">ดูโปรไฟล์สำนักงาน</a><?php endif; ?></dd>
       </dl>
       <?php if ($p['has_macro']): ?>
         <p class="alert alert-info small">ไฟล์นี้มี Macro (VBA) ผ่านการตรวจสอบโดยทีมงานแล้ว เมื่อเปิดใน Excel ให้กด "Enable Content" เพื่อใช้งาน</p>
