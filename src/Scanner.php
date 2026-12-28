@@ -74,7 +74,12 @@ final class Scanner
         $sql = "SELECT id, storage_path FROM product_files WHERE scan_status = 'pending'" . ($productId ? ' AND product_id = ' . $productId : '');
         $res = ['clean' => 0, 'infected' => 0, 'error' => 0, 'skipped' => 0];
         foreach ($pdo->query($sql)->fetchAll() as $f) {
-            $r = self::scan(Uploads::absolutePath($f['storage_path']));
+            try {
+                $r = self::scan(Uploads::absolutePath($f['storage_path']));
+            } catch (RuntimeException) {   // ไฟล์หายจากเครื่อง: ข้ามไป ไม่ให้ไฟล์ที่เหลือไม่ถูกสแกน
+                error_log("[scanner] missing file for product_files #{$f['id']}");
+                $r = ['status' => 'error'];
+            }
             $res[$r['status']]++;
             if (in_array($r['status'], ['clean', 'infected'], true)) {
                 $pdo->prepare('UPDATE product_files SET scan_status = ?, scan_detail = ?, scanned_at = NOW() WHERE id = ?')

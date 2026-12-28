@@ -70,8 +70,8 @@ if (is_post()) {
     } else {
         $pid = Shop::saveProduct($uid, $d, $existing, $file, $newImages, $deleteIds, $submit);
         if ($submit && $isAdmin) {
-            Shop::approve($pid, $uid);
-            flash('success', 'เผยแพร่สินค้าในร้านแล้ว');
+            if (Shop::approve($pid, $uid)) flash('success', 'เผยแพร่สินค้าในร้านแล้ว');
+            else flash('error', 'บันทึกแล้วแต่ยังไม่เผยแพร่: ' . (Scanner::hasInfected($pid) ? 'ตรวจพบมัลแวร์ในไฟล์' : 'ไม่พบไฟล์ของสินค้านี้ในระบบ') . ' กรุณาอัปโหลดไฟล์ใหม่');
         } else {
             if ($submit) Notify::productSubmitted($pid);
             flash('success', $submit ? 'ส่งให้ทีมงานตรวจสอบแล้ว โดยปกติใช้เวลาไม่เกิน 1–2 วันทำการ' : 'บันทึกร่างแล้ว');

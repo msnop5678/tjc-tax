@@ -20,7 +20,7 @@ $clean = "$tmp/clean.csv";   file_put_contents($clean, "รายการ,จ�
 $bad   = "$tmp/bad.csv";     file_put_contents($bad, "a,b\nFAKE-MALWARE-FOR-TESTS,1\n");
 
 $env = ['SCANNER_DRIVER' => 'clamd', 'CLAMD_HOST' => '127.0.0.1', 'CLAMD_PORT' => (string) CLAMD_PORT, 'SITE_URL' => 'http://127.0.0.1:8090',
-        'SystemRoot' => getenv('SystemRoot'), 'TEMP' => sys_get_temp_dir(), 'TMP' => sys_get_temp_dir(), 'PATH' => getenv('PATH')];
+        ...test_server_env(8090, CLAMD_PORT)];
 $procs = [];
 $procs[] = proc_open([PHP_BINARY, __DIR__ . '/../support/fake-clamd.php', '127.0.0.1:' . CLAMD_PORT], [1 => ['file', 'NUL', 'w'], 2 => ['file', 'NUL', 'w']], $p1, dirname(__DIR__, 2), $env);
 $procs[] = proc_open([PHP_BINARY, '-S', '127.0.0.1:8090', __DIR__ . '/../app-router.php'], [1 => ['file', 'NUL', 'w'], 2 => ['file', 'NUL', 'w']], $p2, dirname(__DIR__, 2), $env);
@@ -59,9 +59,20 @@ try {
     check('อัปโหลดไฟล์มีมัลแวร์ → ถูกปฏิเสธพร้อมชื่อมัลแวร์', $seller->status === 200 && str_contains($seller->body, 'ตรวจพบมัลแวร์') && str_contains($seller->body, 'Test.Fake-Malware'));
     check('ไฟล์มัลแวร์ไม่ค้างในเครื่อง + ไม่สร้างสินค้า', count(glob(APP_ROOT . '/storage/products/*/*/*')) === $before
         && !$pdo->query("SELECT 1 FROM products WHERE seller_id = $sid")->fetchColumn());
+    $newest = "SELECT f.*, p.id pid FROM product_files f JOIN products p ON p.id = f.product_id WHERE p.seller_id = $sid ORDER BY f.id DESC LIMIT 1";
+    // สินค้าที่ไฟล์หายจากเครื่อง — สร้างก่อน เพื่อให้ถูกสแกนก่อนไฟล์มัลแวร์ด้านล่าง
+    $seller->get('account/product-edit.php');
+    $seller->postMultipart('account/product-edit.php', $form('gone'), ['file' => [$clean, 'หาย.csv']]);
+    $gone = $pdo->query($newest)->fetch();
+    $goneId = (int) $gone['pid'];
+    $productIds[] = $goneId;
+    unlink(Uploads::absolutePath($gone['storage_path']));
+    $pdo->exec("UPDATE product_files SET scan_status = 'pending', scanned_at = NULL WHERE product_id = $goneId");
+    $pdo->exec("UPDATE products SET status = 'pending' WHERE id = $goneId");
+
     $seller->get('account/product-edit.php');
     $seller->postMultipart('account/product-edit.php', $form('ok'), ['file' => [$clean, 'งบ.csv']]);
-    $f = $pdo->query("SELECT f.*, p.id pid FROM product_files f JOIN products p ON p.id = f.product_id WHERE p.seller_id = $sid")->fetch();
+    $f = $pdo->query($newest)->fetch();
     if ($f) $productIds[] = (int) $f['pid'];
     check('ไฟล์ปกติ → บันทึกเป็น "ปกติ" พร้อมเวลาสแกน', $f && $f['scan_status'] === 'clean' && $f['scanned_at'] !== null, $f ? $f['scan_status'] : 'no file');
 
@@ -73,6 +84,8 @@ try {
     check('อนุมัติได้', Shop::approve($pid));
     check('ไม่ตั้งสถานะ "ปกติ" ให้เองเมื่อไม่ได้สแกนจริง', $pdo->query("SELECT scan_status FROM product_files WHERE product_id = $pid")->fetchColumn() === 'pending');
 
+    check('ไฟล์หายจากเครื่อง → ไม่อนุมัติ', !Shop::approve($goneId) && $pdo->query("SELECT status FROM products WHERE id = $goneId")->fetchColumn() === 'pending');
+
     echo "สแกนย้อนหลัง (tools/cron/scan-files.php)\n";
     // จำลองไฟล์ที่ขายอยู่แล้วถูกแทนที่ด้วยไฟล์มัลแวร์ (เช่น อัปโหลดก่อนติดตั้ง ClamAV)
     copy($bad, Uploads::absolutePath($f['storage_path']));
@@ -80,6 +93,7 @@ try {
     $envStr = 'set SCANNER_DRIVER=clamd&& set CLAMD_PORT=' . CLAMD_PORT . '&& ';
     exec($envStr . '"' . PHP_BINARY . '" "' . APP_ROOT . '/tools/cron/scan-files.php"', $out, $code);
     check('สคริปต์รายงานพบมัลแวร์', str_contains(implode("\n", $out), 'พบมัลแวร์ 1'), implode(' | ', $out));
+    check('ไฟล์ที่หายนับเป็น error และยังสแกนไฟล์ที่เหลือต่อ', $code === 2 && preg_match('/error [1-9]/', implode("\n", $out)) === 1, "exit $code");
     check('ไฟล์ถูกตั้งเป็น infected', $pdo->query("SELECT scan_status FROM product_files WHERE product_id = $pid")->fetchColumn() === 'infected');
     check('สินค้าที่ขายอยู่ถูกซ่อนอัตโนมัติ', $pdo->query("SELECT status FROM products WHERE id = $pid")->fetchColumn() === 'hidden');
     check('แจ้งแอดมินทางอีเมล', (bool) $pdo->query("SELECT 1 FROM email_outbox WHERE id > $mark AND template = 'malware_found_admin'")->fetchColumn()
@@ -100,10 +114,14 @@ try {
     $admin->post('admin/', ['action' => 'approve', 'id' => $pid]);
     $admin->follow();
     check('กดอนุมัติ → ถูกปฏิเสธ', str_contains($admin->body, 'ตรวจพบมัลแวร์') && $pdo->query("SELECT status FROM products WHERE id = $pid")->fetchColumn() === 'pending');
+    $admin->get('admin/?tab=products');
+    $admin->post('admin/', ['action' => 'approve', 'id' => $goneId]);
+    $admin->follow();
+    check('กดอนุมัติสินค้าที่ไฟล์หาย → บอกว่าไม่พบไฟล์', $admin->status === 200 && str_contains($admin->body, 'ไม่พบไฟล์ของสินค้านี้'));
 } finally {
     foreach ($procs as $p) { proc_terminate($p); proc_close($p); }
     foreach ($productIds as $pid) {
-        foreach ($pdo->query("SELECT storage_path FROM product_files WHERE product_id = $pid")->fetchAll() as $r) @unlink(Uploads::absolutePath($r['storage_path']));
+        foreach ($pdo->query("SELECT storage_path FROM product_files WHERE product_id = $pid")->fetchAll() as $r) @unlink(APP_ROOT . '/storage/products/' . $r['storage_path']);
         $pdo->exec("DELETE FROM products WHERE id = $pid");
     }
     dev_delete_users($testUsers);
