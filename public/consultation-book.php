@@ -15,7 +15,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 ?>
 <section class="section"><div class="container consult-book-wrap"><nav class="breadcrumb"><a href="<?= e(url('consultations.php')) ?>">ปรึกษาด่วน</a><span>›</span><span>จองเวลา</span></nav>
 <div class="consult-book-head"><span class="acc-avatar xl"><?= e(mb_substr($a['office_name'],0,1)) ?></span><div><h1>ปรึกษากับ <?= e($a['office_name']) ?></h1><p class="muted"><?= e($offer['topics'] ?: 'บัญชีและภาษี') ?></p></div><div class="consult-price"><strong>฿<?= number_format($offer['price_satang']/100) ?></strong><span>/ <?= (int)$offer['duration_minutes'] ?> นาที</span></div></div>
-<div class="consult-book-grid"><form method="post" class="card consult-form"><?= csrf_field() ?>
+<div class="consult-book-grid"><form method="post" class="card consult-form form-stack"><?= csrf_field() ?>
   <h2 class="card-title">เลือกช่วงเวลาและเล่าเคสของคุณ</h2><?php if($error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endif; ?>
   <label class="field"><span>วันและเวลาที่สะดวก <small class="muted">จ.-ส. 09:00–19:00 น.</small></span><input type="datetime-local" name="scheduled_at" min="<?= e(date('Y-m-d\TH:i',strtotime('+1 hour'))) ?>" required></label>
   <label class="field"><span>หัวข้อที่ต้องการปรึกษา</span><input name="topic" maxlength="150" required placeholder="เช่น ได้หนังสือเชิญพบจากสรรพากร"></label>

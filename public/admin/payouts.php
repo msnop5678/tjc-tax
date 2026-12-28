@@ -68,7 +68,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 <div class="container">
   <div class="adm-head is-title"><?= $admTitleIcon() ?><div><h2>โอนรายได้ผู้ขาย</h2>
     <p>สร้างรอบโอน ดาวน์โหลดไฟล์โอนเงินให้ธนาคาร บันทึกผล และออกรายงานภาษีหัก ณ ที่จ่าย</p></div></div>
-  <nav class="adm-subtabs">
+  <nav class="adm-subtabs" data-swap>
     <a href="<?= e(url('admin/payouts.php')) ?>" class="<?= $view === 'overview' ? 'active' : '' ?>">รอบโอน</a>
     <?php if ($view === 'batch'): ?><a class="active">รอบ #<?= (int) $batchId ?></a><?php endif; ?>
     <a href="<?= e(url('admin/payouts.php?view=wht')) ?>" class="<?= $view === 'wht' ? 'active' : '' ?>">รายงานภาษีหัก ณ ที่จ่าย</a>
@@ -108,7 +108,7 @@ require APP_ROOT . '/src/views/layout_top.php';
       <form method="post" class="adm-info adm-batch-form"><?= csrf_field() ?>
         <label class="field"><span>หมายเหตุรอบนี้ (ไม่บังคับ)</span><input type="text" name="note" maxlength="500"></label>
         <button class="btn btn-primary" name="action" value="create_batch" data-confirm="สร้างรอบโอนสำหรับผู้ขาย <?= count($ready) ?> ราย ยอดรวม ฿<?= $m($sum($ready, 'net')) ?> ?">สร้างรอบโอน (<?= count($ready) ?> ราย)</button>
-        <span class="muted small">ผู้ขายที่ยังมีปัญหาจะยกไปรอบหน้า ยืนยันบัญชีผู้ขายได้ที่ <a href="<?= e(url('admin/?tab=sellers')) ?>">แท็บผู้ขาย</a></span>
+        <span class="muted small">ผู้ขายที่ยังมีปัญหาจะยกไปรอบหน้า ยืนยันบัญชีผู้ขายได้ที่ <a class="pill-link" href="<?= e(url('admin/?tab=sellers')) ?>">แท็บผู้ขาย</a></span>
       </form>
     <?php endif; ?>
   <?php endif; ?>
@@ -120,7 +120,7 @@ require APP_ROOT . '/src/views/layout_top.php';
     <div class="adm-table adm-cards table-wrap"><table class="data">
       <thead><tr><th>รอบ</th><th>สร้างเมื่อ</th><th class="num">ผู้ขาย</th><th class="num">โอนสุทธิ</th><th class="num">ภาษีหัก</th><th>สถานะ</th></tr></thead>
       <tbody><?php foreach ($batches as $b): ?>
-        <tr><td><a href="?batch=<?= (int) $b['id'] ?>">#<?= (int) $b['id'] ?></a><?php if ($b['note']): ?><div class="muted small"><?= e($b['note']) ?></div><?php endif; ?></td>
+        <tr><td><a class="pill-link" data-swap href="?batch=<?= (int) $b['id'] ?>">รอบ #<?= (int) $b['id'] ?></a><?php if ($b['note']): ?><div class="muted small"><?= e($b['note']) ?></div><?php endif; ?></td>
           <td class="small"><?= e(thai_date($b['created_at'])) ?> <?= e(date('H:i', strtotime($b['created_at']))) ?><div class="muted"><?= e((string) $b['created_by_name']) ?></div></td>
           <td class="num"><?= (int) $b['payout_count'] ?></td><td class="num"><?= $m((int) $b['net_total']) ?></td><td class="num"><?= $m((int) $b['wht_total']) ?></td>
           <td><span class="badge status-<?= e($b['status']) ?>"><?= $b['status'] === 'completed' ? 'เสร็จสิ้น' : 'รอโอน ' . (int) $b['pending_count'] . ' ราย' ?></span>
@@ -158,13 +158,13 @@ require APP_ROOT . '/src/views/layout_top.php';
           <?php else: ?>
             <span class="badge status-<?= e($p['status']) ?>"><?= e(Payouts::STATUS_LABELS[$p['status']]) ?></span>
             <div class="small"><?php if ($p['status'] === 'paid'): ?><?= e(thai_date($p['paid_at'])) ?> <?= e((string) $p['transfer_ref']) ?>
-              <?php if ($p['wht_doc_no']): ?> · <a href="<?= e(url('account/wht-cert.php?id=' . (int) $p['id'])) ?>" target="_blank">50 ทวิ <?= e($p['wht_doc_no']) ?></a><?php endif; ?>
+              <?php if ($p['wht_doc_no']): ?><br><a class="pill-link is-out" href="<?= e(url('account/wht-cert.php?id=' . (int) $p['id'])) ?>" target="_blank">50 ทวิ <?= e($p['wht_doc_no']) ?></a><?php endif; ?>
               <?php else: ?><span class="error"><?= e((string) $p['failure_reason']) ?></span><?php endif; ?></div>
           <?php endif; ?></td></tr>
     <?php endforeach; ?></tbody></table></div>
 
 <?php else: $rep = Payouts::whtReport($month); [$y, $mo] = array_map('intval', explode('-', $month)); ?>
-  <form class="adm-info" method="get"><input type="hidden" name="view" value="wht">
+  <form class="adm-info" method="get" data-swap><input type="hidden" name="view" value="wht">
     <label class="field"><span>เดือนที่จ่ายเงิน</span><input type="month" name="month" value="<?= e($month) ?>" data-autosubmit></label>
     <p class="muted small">ยื่นแบบและนำส่งภาษีภายในวันที่ 7 ของเดือนถัดไป (ยื่นทางอินเทอร์เน็ตได้ถึงวันที่ 15) — ภ.ง.ด.3 สำหรับผู้ขายบุคคลธรรมดา, ภ.ง.ด.53 สำหรับนิติบุคคล</p>
   </form>
@@ -178,7 +178,7 @@ require APP_ROOT . '/src/views/layout_top.php';
         <tbody><?php foreach ($rs as $i => $r): ?>
           <tr><td><?= $i + 1 ?></td><td class="mono"><?= e((string) $r['tax_id']) ?></td><td><?= e((string) $r['legal_name']) ?></td><td><?= e(thai_date($r['paid_at'])) ?></td>
             <td class="num"><?= e(rtrim(rtrim((string) $r['wht_rate'], '0'), '.')) ?>%</td><td class="num"><?= $m((int) $r['gross_satang']) ?></td><td class="num"><?= $m((int) $r['wht_satang']) ?></td>
-            <td><a href="<?= e(url('account/wht-cert.php?id=' . (int) $r['id'])) ?>" target="_blank"><?= e($r['wht_doc_no']) ?></a></td></tr>
+            <td><a class="pill-link is-out" href="<?= e(url('account/wht-cert.php?id=' . (int) $r['id'])) ?>" target="_blank"><?= e($r['wht_doc_no']) ?></a></td></tr>
         <?php endforeach; ?></tbody>
         <tfoot><tr><th colspan="5">รวม <?= count($rs) ?> ราย</th><th class="num"><?= $m(array_sum(array_column($rs, 'gross_satang'))) ?></th><th class="num"><?= $m(array_sum(array_column($rs, 'wht_satang'))) ?></th><th></th></tr></tfoot>
       </table></div>

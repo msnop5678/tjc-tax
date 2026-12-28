@@ -29,7 +29,7 @@ require APP_ROOT . '/src/views/layout_top.php';
   <?php if ($isAdmin): ?>
     <p>สินค้าที่เว็บขายเอง — เผยแพร่ได้ทันทีโดยไม่ต้องรอตรวจ รายได้เข้าเว็บทั้งหมด</p>
   <?php else: ?>
-    <p>รายได้สุทธิทั้งหมด <strong>฿<?= number_format((int) $totalNet / 100, 2) ?></strong> · <a href="<?= e(url('account/sales.php')) ?>">ดูรายการขาย</a> · <a href="<?= e(url('account/payouts.php')) ?>">การโอนรายได้</a></p>
+    <p>รายได้สุทธิทั้งหมด <strong>฿<?= number_format((int) $totalNet / 100, 2) ?></strong> · <a class="pill-link" href="<?= e(url('account/sales.php')) ?>">ดูรายการขาย</a> · <a class="pill-link" href="<?= e(url('account/payouts.php')) ?>">การโอนรายได้</a></p>
   <?php endif; ?>
 </div></section>
 <div class="container">
@@ -48,17 +48,17 @@ require APP_ROOT . '/src/views/layout_top.php';
         <tbody>
         <?php foreach ($products as $p): ?>
           <tr>
-            <td><a href="<?= e(url('product.php?slug=' . rawurlencode($p['slug']))) ?>"><?= e($p['title']) ?></a><div class="muted small"><?= e($p['category_name'] ?? '') ?> · <?= e(strtoupper($p['file_types'] ?: 'ยังไม่มีไฟล์')) ?></div>
+            <td><a class="title-link" href="<?= e(url('product.php?slug=' . rawurlencode($p['slug']))) ?>"><?= e($p['title']) ?></a><div class="muted small"><?= e($p['category_name'] ?? '') ?> · <?= e(strtoupper($p['file_types'] ?: 'ยังไม่มีไฟล์')) ?></div>
               <?php if (in_array($p['status'], ['rejected', 'suspended'], true) && $p['reject_reason']): ?><div class="error small">เหตุผล: <?= e($p['reject_reason']) ?></div><?php endif; ?></td>
             <td><?= e(Shop::baht($p['price_satang'])) ?></td>
-            <td><span class="badge status-<?= e($p['status']) ?>"><?= e(Shop::STATUS_LABELS[$p['status']]) ?></span></td>
+            <td class="nowrap"><span class="badge status-<?= e($p['status']) ?>"><?= e(Shop::STATUS_LABELS[$p['status']]) ?></span></td>
             <td class="num"><?= number_format((int) $p['sales_count']) ?></td>
             <td class="num"><?= number_format((int) $p['net_satang'] / 100, 2) ?></td>
             <td class="actions">
-              <?php if ($p['status'] !== 'suspended'): ?><a href="<?= e(url('account/product-edit.php?id=' . (int) $p['id'])) ?>">แก้ไข</a><?php endif; ?>
+              <?php if ($p['status'] !== 'suspended'): ?><a class="btn btn-sm btn-outline" href="<?= e(url('account/product-edit.php?id=' . (int) $p['id'])) ?>">แก้ไข</a><?php endif; ?>
               <?php if (in_array($p['status'], ['approved', 'hidden'], true)): ?>
                 <form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="product_id" value="<?= (int) $p['id'] ?>">
-                  <button class="linklike" name="action" value="<?= $p['status'] === 'approved' ? 'hide' : 'show' ?>"><?= $p['status'] === 'approved' ? 'ซ่อน' : 'แสดง' ?></button></form>
+                  <button class="btn btn-sm btn-ghost" name="action" value="<?= $p['status'] === 'approved' ? 'hide' : 'show' ?>"><?= $p['status'] === 'approved' ? 'ซ่อน' : 'แสดง' ?></button></form>
               <?php endif; ?>
             </td>
           </tr>

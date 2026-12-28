@@ -78,7 +78,7 @@ require APP_ROOT . '/src/views/settings_head.php';
       <input type="password" name="new_password_confirm" id="new_password_confirm" required autocomplete="new-password">
       <small id="pw-match" class="pw-match" aria-live="polite"></small>
       <?= $err('new_password_confirm') ?></label>
-    <p class="small"><a href="<?= e(url('forgot-password.php')) ?>">ลืมรหัสผ่านปัจจุบัน?</a></p>
+    <p class="small"><a class="pill-link" href="<?= e(url('forgot-password.php')) ?>">ลืมรหัสผ่านปัจจุบัน?</a></p>
     <div class="set-actions">
       <a class="btn btn-ghost" href="<?= e(url('account/')) ?>">ยกเลิก</a>
       <button class="btn btn-primary">บันทึกรหัสผ่านใหม่</button>

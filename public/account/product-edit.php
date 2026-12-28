@@ -101,7 +101,7 @@ require APP_ROOT . '/src/views/layout_top.php';
     <div class="alert alert-info">สินค้านี้วางขายอยู่ เมื่อบันทึกการแก้ไข สินค้าจะถูกซ่อนจนกว่าทีมงานจะตรวจสอบใหม่</div>
   <?php endif; ?>
 
-  <form method="post" enctype="multipart/form-data" novalidate>
+  <form method="post" class="form-stack" enctype="multipart/form-data" novalidate>
     <?= csrf_field() ?>
     <fieldset class="card">
       <legend>ข้อมูลสินค้า</legend>

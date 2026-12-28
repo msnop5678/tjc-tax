@@ -54,7 +54,7 @@ require APP_ROOT . '/src/views/layout_top.php';
     <div class="cart-total"><span>ยอดชำระ</span><strong><?= e($total ? Shop::baht($total) : 'ฟรี') ?></strong></div>
   </div>
 
-  <form method="post" class="card" novalidate>
+  <form method="post" class="card form-stack" novalidate>
     <?= csrf_field() ?>
     <?php if ($total > 0): ?>
       <label class="check"><input type="checkbox" name="want_invoice" value="1" <?= $inv['want'] ? 'checked' : '' ?> data-toggle="inv">

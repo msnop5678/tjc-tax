@@ -76,7 +76,7 @@ require APP_ROOT . '/src/views/layout_top.php';
   <section class="card uv-card">
     <h3>ข้อมูลสินค้า</h3>
     <dl class="uv-dl">
-      <dt>ผู้ขาย</dt><dd><a href="<?= e(url('admin/user.php?id=' . (int) $seller['id'])) ?>"><?= e($seller['display_name']) ?></a>
+      <dt>ผู้ขาย</dt><dd><a class="pill-link" href="<?= e(url('admin/user.php?id=' . (int) $seller['id'])) ?>"><?= e($seller['display_name']) ?></a>
         <?= $seller['role'] === 'admin' ? '<span class="role-chip role-admin">เว็บ</span>' : '' ?>
         <div class="muted small"><?= e(Auth::loginName($seller['email'])) ?><?= $seller['legal_name'] ? ' · ' . e($seller['legal_name']) . ($seller['verified'] ? ' (ตรวจแล้ว)' : ' (ยังไม่ตรวจ)') : '' ?></div></dd>
       <dt>สิทธิ์การใช้งาน</dt><dd><?= e(Shop::LICENSE_LABELS[$p['license_type']] ?? $p['license_type']) ?></dd>
@@ -113,7 +113,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 <div class="adm-table adm-cards table-wrap"><table class="data">
   <thead><tr><th>ผู้ซื้อ</th><th>คำสั่งซื้อ</th><th class="num">ราคา</th><th>สถานะ</th><th class="num">ดาวน์โหลด</th><th>ดาวน์โหลดล่าสุด</th></tr></thead>
   <tbody><?php foreach ($buyers as $b): ?>
-    <tr><td><a href="<?= e(url('admin/user.php?id=' . (int) $b['buyer_id'])) ?>"><?= e($b['display_name']) ?></a><div class="muted small"><?= e(Auth::loginName($b['email'])) ?></div></td>
+    <tr><td><a class="pill-link" href="<?= e(url('admin/user.php?id=' . (int) $b['buyer_id'])) ?>"><?= e($b['display_name']) ?></a><div class="muted small"><?= e(Auth::loginName($b['email'])) ?></div></td>
       <td class="mono small"><?= e($b['order_no']) ?><div class="muted"><?= e(thai_date($b['paid_at'] ?? $b['created_at'])) ?></div></td>
       <td class="num"><?= e(Shop::baht($b['price_satang'])) ?></td>
       <td><span class="badge status-<?= e($b['status']) ?>"><?= e($orderTh[$b['status']] ?? $b['status']) ?></span></td>

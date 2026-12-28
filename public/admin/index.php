@@ -168,7 +168,7 @@ require APP_ROOT . '/src/views/layout_top.php';
     ?>
     <?php if ($can('orders_view')): ?>
     <div class="adm-head"><div><h2>ยอดขาย</h2><p>นับเฉพาะคำสั่งซื้อที่ชำระแล้ว ตามวันที่ชำระ</p></div>
-      <nav class="period-tabs" aria-label="ช่วงเวลา"><?php foreach ($periods as $pk => $pl): ?><a href="?p=<?= e((string) $pk) ?>"<?= $per === (string) $pk ? ' class="active" aria-current="true"' : '' ?>><?= e($pl) ?></a><?php endforeach; ?></nav></div>
+      <nav class="period-tabs" data-swap aria-label="ช่วงเวลา"><?php foreach ($periods as $pk => $pl): ?><a href="?p=<?= e((string) $pk) ?>"<?= $per === (string) $pk ? ' class="active" aria-current="true"' : '' ?>><?= e($pl) ?></a><?php endforeach; ?></nav></div>
     <div class="kpi-row">
       <div class="kpi-card is-dark"><span>ยอดขาย <?= e($periods[$per]) ?></span><strong>฿<?= number_format($kpi['gmv'] / 100, 2) ?></strong><small><?= number_format((int) $kpi['n']) ?> คำสั่งซื้อ</small></div>
       <div class="kpi-card"><span>รายได้เว็บ <?= e($periods[$per]) ?></span><strong>฿<?= number_format($kpi['fee'] / 100, 2) ?></strong><small>ค่าธรรมเนียม + สินค้าของเว็บ</small></div>
@@ -269,11 +269,11 @@ require APP_ROOT . '/src/views/layout_top.php';
       <div class="adm-review">
         <span class="recent-ext"><?= e(strtoupper($f ? (pathinfo((string) $f['file_name'], PATHINFO_EXTENSION) ?: 'FILE') : '—')) ?></span>
         <div class="adm-review-body">
-          <a class="adm-review-title" href="<?= e(url('product.php?slug=' . rawurlencode($p['slug']))) ?>" target="_blank"><?= e($p['title']) ?></a>
+          <a class="adm-review-title title-link" href="<?= e(url('product.php?slug=' . rawurlencode($p['slug']))) ?>" target="_blank"><?= e($p['title']) ?></a>
           <div class="adm-meta"><span><?= e($p['category_name'] ?? '-') ?></span><span class="adm-price"><?= e(Shop::baht($p['price_satang'])) ?></span><span>ส่งเมื่อ <?= e($p['submitted_at'] ? thai_date($p['submitted_at']) : '-') ?></span></div>
           <div class="small">ผู้ขาย: <strong><?= e($p['seller_name']) ?></strong> <span class="muted">(<?= e($p['seller_email']) ?>)</span> <?= $p['seller_verified'] ? '<span class="badge live">ตรวจแล้ว</span>' : '<span class="badge">ยังไม่ตรวจ</span>' ?></div>
           <?php if ($f): ?>
-            <div class="small">ไฟล์: <a href="<?= e(url('download.php?product=' . (int) $p['id'])) ?>"><?= e($f['file_name']) ?></a> · <?= e(Uploads::humanSize((int) $f['size_bytes'])) ?> · <?= e((string) $f['mime']) ?>
+            <div class="small">ไฟล์: <a class="pill-link" href="<?= e(url('download.php?product=' . (int) $p['id'])) ?>"><?= e($f['file_name']) ?></a> · <?= e(Uploads::humanSize((int) $f['size_bytes'])) ?> · <?= e((string) $f['mime']) ?>
               <?php if ($p['has_macro']): ?><span class="badge status-rejected">มี Macro — ตรวจโค้ด VBA ก่อนอนุมัติ</span><?php endif; ?>
               <span class="badge status-<?= $f['scan_status'] === 'infected' ? 'rejected' : ($f['scan_status'] === 'clean' ? 'approved' : 'pending') ?>">สแกนไวรัส: <?= e(Scanner::STATUS_TH[$f['scan_status']] ?? $f['scan_status']) ?><?= $f['scan_status'] === 'infected' && $f['scan_detail'] ? ' (' . e($f['scan_detail']) . ')' : '' ?></span>
               <?php if ($f['scan_status'] === 'pending' && !Scanner::enabled()): ?><span class="muted">— ยังไม่ได้ติดตั้ง ClamAV ควรเปิดไฟล์ตรวจเองในเครื่องที่มีแอนตี้ไวรัส</span><?php endif; ?></div>
@@ -350,7 +350,7 @@ require APP_ROOT . '/src/views/layout_top.php';
     <div class="adm-table adm-cards table-wrap"><table class="data list-table ofc-table">
       <thead><tr><th>สำนักงาน</th><th>ผู้ให้บริการ (ไม่เปิดเผย)</th><th>ใบอนุญาต</th><th>แพ็กเกจ</th><th>ยืนยันตัวตน</th></tr></thead>
       <tbody><?php foreach ($rows as $r): $ok = (bool) $r['is_verified']; ?>
-        <tr><td><div class="users-who"><?= avatar_html(['display_name' => $r['office_name'], 'avatar_url' => $r['avatar_url']], 'set-avatar-sm') ?><div><a href="<?= e(url('accountant.php?slug=' . rawurlencode($r['slug']))) ?>" target="_blank"><strong><?= e($r['office_name']) ?></strong></a>
+        <tr><td><div class="users-who"><?= avatar_html(['display_name' => $r['office_name'], 'avatar_url' => $r['avatar_url']], 'set-avatar-sm') ?><div><a class="title-link" href="<?= e(url('accountant.php?slug=' . rawurlencode($r['slug']))) ?>" target="_blank"><strong><?= e($r['office_name']) ?></strong></a>
             <div class="muted small"><?= e($r['province']) ?> · <?= e($r['email']) ?></div></div></div></td>
           <td><?php if ($r['pv_id']): ?><?= e($r['pv_title'] . $r['pv_first'] . ' ' . $r['pv_last']) ?><div class="muted small"><?= e($r['pv_id']) ?> · <?= e(Providers::workLabel($r['pv_work'])) ?></div><?php else: ?><span class="muted small">ยังไม่กรอก</span><?php endif; ?></td>
           <td><?php foreach (['CPA' => $r['license_cpa'], 'TA' => $r['license_ta']] as $lk => $lv): if ((string) $lv !== ''): ?><div class="ofc-lic"><span><?= $lk ?></span> <?= e($lv) ?></div><?php endif; endforeach; ?></td>
@@ -384,7 +384,7 @@ require APP_ROOT . '/src/views/layout_top.php';
       <form method="post"><?= csrf_field() ?><input type="hidden" name="tab" value="emails">
         <button class="btn btn-outline" name="action" value="mail_process">ส่งอีเมลที่ค้างในคิวตอนนี้</button></form>
     </div>
-    <div class="adm-filters">
+    <div class="adm-filters" data-swap>
       <a href="?tab=emails" class="chip <?= $mf ? '' : 'active' ?>">ทั้งหมด</a>
       <?php foreach (['queued' => 'รอส่ง', 'sent' => 'ส่งแล้ว', 'failed' => 'ล้มเหลว'] as $k => $label): ?>
         <a href="?tab=emails&status=<?= $k ?>" class="chip <?= $mf === $k ? 'active' : '' ?> <?= $k === 'failed' && !empty($mailStats['failed']) ? 'is-alert' : '' ?>"><?= $label ?> <?= (int) ($mailStats[$k] ?? 0) ?></a>
@@ -394,7 +394,7 @@ require APP_ROOT . '/src/views/layout_top.php';
       <div class="adm-preview"><iframe class="mail-preview" src="<?= e(url('admin/email.php?id=' . $view)) ?>" title="ตัวอย่างอีเมล" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe></div>
     <?php endif; ?>
     <?php if (!$rows): ?><div class="adm-empty"><p>ไม่มีอีเมล</p></div><?php else: ?>
-    <div class="adm-table adm-cards table-wrap"><table class="data">
+    <div class="adm-table adm-cards table-wrap"><table class="data mail-table">
       <thead><tr><th>#</th><th>ถึง</th><th>เรื่อง</th><th>สถานะ</th><th>เวลา</th><th></th></tr></thead>
       <tbody><?php foreach ($rows as $r): ?>
         <tr class="<?= $view === (int) $r['id'] ? 'hit' : '' ?>">
@@ -404,7 +404,7 @@ require APP_ROOT . '/src/views/layout_top.php';
           <td><span class="badge status-<?= e(['sent' => 'paid', 'queued' => 'pending', 'sending' => 'pending', 'failed' => 'failed'][$r['status']]) ?>"><?= e($r['status']) ?></span>
             <?php if ($r['attempts'] > 1): ?><div class="muted small">ลอง <?= (int) $r['attempts'] ?> ครั้ง</div><?php endif; ?></td>
           <td class="small"><?= e(date('d/m H:i', strtotime($r['sent_at'] ?? $r['created_at']))) ?></td>
-          <td class="actions"><a href="?tab=emails<?= $mf ? '&status=' . $mf : '' ?>&view=<?= (int) $r['id'] ?>">ดู</a>
+          <td class="actions"><a data-swap class="btn btn-sm btn-ghost" href="?tab=emails<?= $mf ? '&status=' . $mf : '' ?>&view=<?= (int) $r['id'] ?>">ดู</a>
             <?php if ($r['status'] === 'failed'): ?>
               <form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="tab" value="emails"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
                 <button class="btn btn-sm btn-ghost" name="action" value="mail_retry">ส่งใหม่</button></form>
@@ -425,13 +425,13 @@ require APP_ROOT . '/src/views/layout_top.php';
       <div class="alert alert-error"><strong>มีรายการที่ต้องคืนเงิน <?= count($dups) ?> รายการ</strong> (ลูกค้าจ่ายซ้ำ หรือจ่ายหลังยกเลิกคำสั่งซื้อ) — คืนเงินได้ที่ Opn Dashboard → Charges
         <?php foreach ($dups as $d): ?><br><?= e($d['order_no']) ?> · <?= e(Shop::baht($d['amount_satang'])) ?> · <span class="mono"><?= e($d['charge_id']) ?></span>
           <?php if ($can('orders_refund')): ?><form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="tab" value="orders"><input type="hidden" name="id" value="<?= (int) $d['id'] ?>">
-            <button class="linklike" name="action" value="attempt_refunded" data-confirm="คืนเงินรายการนี้ใน Opn Dashboard แล้ว?">คืนเงินแล้ว</button></form><?php endif; endforeach; ?></div>
+            <button class="btn btn-sm btn-ghost" name="action" value="attempt_refunded" data-confirm="คืนเงินรายการนี้ใน Opn Dashboard แล้ว?">คืนเงินแล้ว</button></form><?php endif; endforeach; ?></div>
     <?php endif; ?>
     <?php if (!$rows): ?><div class="adm-empty"><p>ยังไม่มีคำสั่งซื้อ</p></div><?php else: ?>
     <div class="adm-table adm-cards table-wrap"><table class="data ord-table">
       <thead><tr><th>เลขที่ / วันที่</th><th>ผู้ซื้อ</th><th class="num">ยอด (บาท)</th><th>สถานะ</th><th>การชำระเงิน</th><th>ใบกำกับ</th></tr></thead>
       <tbody><?php foreach ($rows as $r): ?>
-        <tr><td><span class="mono"><?= e($r['order_no']) ?></span><div class="muted small"><?= e(thai_date($r['created_at'])) ?></div><?php if (in_array($r['status'], ['paid', 'refunded'], true)): ?><div><a class="small" href="<?= e(url('account/receipt.php?order=' . rawurlencode($r['order_no']))) ?>" target="_blank" rel="noopener">ใบเสร็จ</a></div><?php endif; ?></td><td class="small"><?= e($r['email']) ?></td><td class="num"><strong><?= number_format($r['total_satang'] / 100, 2) ?></strong></td>
+        <tr><td><span class="mono"><?= e($r['order_no']) ?></span><div class="muted small"><?= e(thai_date($r['created_at'])) ?></div><?php if (in_array($r['status'], ['paid', 'refunded'], true)): ?><div class="ord-receipt"><a class="pill-link is-out" href="<?= e(url('account/receipt.php?order=' . rawurlencode($r['order_no']))) ?>" target="_blank" rel="noopener">ใบเสร็จ</a></div><?php endif; ?></td><td class="small"><?= e($r['email']) ?></td><td class="num"><strong><?= number_format($r['total_satang'] / 100, 2) ?></strong></td>
           <td><span class="badge status-<?= e($r['status']) ?>" title="<?= e($r['status']) ?>"><?= e($statusTh[$r['status']] ?? $r['status']) ?></span>
             <?php if ($r['status'] === 'paid' && (int) $r['total_satang'] > 0): ?>
               <?php if ((int) $r['in_payout']): ?><div class="muted small">โอนให้ผู้ขายแล้ว</div>

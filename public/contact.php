@@ -56,7 +56,7 @@ require APP_ROOT . '/src/views/layout_top.php';
     <div class="alert alert-success">ส่งข้อความเรียบร้อย ขอบคุณที่ติดต่อเรา ทีมงานจะติดต่อกลับโดยเร็วที่สุด</div>
   <?php endif; ?>
   <?php if (isset($errors['form'])): ?><div class="alert alert-error"><?= e($errors['form']) ?></div><?php endif; ?>
-  <form method="post" class="card" novalidate>
+  <form method="post" class="card form-stack" novalidate>
     <?= csrf_field() ?>
     <div class="hp" aria-hidden="true"><label>เว็บไซต์<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
     <label class="field"><span>เรื่อง</span>

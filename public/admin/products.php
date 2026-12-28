@@ -111,7 +111,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 
 <div class="live-info">
   <p class="muted small live-found" role="status">พบ <?= number_format($total) ?> รายการ<?= $pages > 1 ? ' · หน้า ' . $page . '/' . $pages : '' ?></p>
-  <span class="live-clear"><?php if ($hasFilter || $sort !== 'updated'): ?><a class="small" href="<?= e(url('admin/products.php') . ($flt['status'] ? '?status=' . rawurlencode($flt['status']) : '')) ?>">ล้างตัวกรอง</a><?php endif; ?></span>
+  <span class="live-clear"><?php if ($hasFilter || $sort !== 'updated'): ?><a class="btn btn-sm btn-ghost" href="<?= e(url('admin/products.php') . ($flt['status'] ? '?status=' . rawurlencode($flt['status']) : '')) ?>">ล้างตัวกรอง</a><?php endif; ?></span>
 </div>
 <div id="live-results" tabindex="-1">
 <?php if (!$rows): ?><div class="adm-empty"><p>ไม่พบสินค้า<?= $hasFilter ? ' ตามตัวกรองที่เลือก' : '' ?></p></div><?php else: ?>
@@ -119,9 +119,9 @@ require APP_ROOT . '/src/views/layout_top.php';
   <thead><tr><th>สินค้า</th><th>ผู้ขาย</th><th class="num">ราคา</th><th>สถานะ / แก้ไข</th><th class="num">ขายได้</th><th></th></tr></thead>
   <tbody><?php foreach ($rows as $p): ?>
     <tr><td><div class="pf-item"><span class="pf-thumb" aria-hidden="true"><?php if ($p['cover'] && existing_images([['url' => $p['cover']]])): ?><img src="<?= e(url($p['cover'])) ?>" alt="" loading="lazy"><?php else: ?><?= e(strtoupper(trim(explode(',', $p['file_types'] ?: 'FILE')[0]))) ?><?php endif; ?></span><div>
-        <a class="pf-title" href="<?= e(url('admin/product.php?id=' . (int) $p['id'])) ?>" title="<?= e($p['title']) ?>"><strong><?= e($p['title']) ?></strong></a><div class="muted small pf-line">#<?= (int) $p['id'] ?> · <?= e($p['category_name'] ?? '-') ?></div>
+        <a class="pf-title title-link" href="<?= e(url('admin/product.php?id=' . (int) $p['id'])) ?>" title="<?= e($p['title']) ?>"><strong><?= e($p['title']) ?></strong></a><div class="muted small pf-line">#<?= (int) $p['id'] ?> · <?= e($p['category_name'] ?? '-') ?></div>
         <?php if ($p['reject_reason'] && in_array($p['status'], ['rejected', 'suspended'], true)): ?><div class="error small"><?= e(str_limit($p['reject_reason'], 80)) ?></div><?php endif; ?></div></div></td>
-      <td class="pf-seller"><a class="pf-line" href="<?= e(url('admin/user.php?id=' . (int) $p['seller_uid'])) ?>" title="<?= e($p['seller_name']) ?>"><?= e($p['seller_name']) ?></a><?= $p['seller_role'] === 'admin' ? ' <span class="role-chip role-admin">เว็บ</span>' : '' ?></td>
+      <td class="pf-seller"><a class="pill-link" href="<?= e(url('admin/user.php?id=' . (int) $p['seller_uid'])) ?>" title="<?= e($p['seller_name']) ?>"><span class="pf-line"><?= e($p['seller_name']) ?></span></a><?= $p['seller_role'] === 'admin' ? ' <span class="role-chip role-admin">เว็บ</span>' : '' ?></td>
       <td class="num"><?= e(Shop::baht($p['price_satang'])) ?></td>
       <td><span class="badge status-<?= e($p['status']) ?>"><?= e(Shop::STATUS_LABELS[$p['status']] ?? $p['status']) ?></span><div class="muted small nowrap"><?= e(thai_date($p['updated_at'])) ?></div></td>
       <td class="num"><?php if ($p['sales_count'] || $p['gross']): ?><?= (int) $p['sales_count'] ?><div class="muted small">฿<?= number_format($p['gross'] / 100) ?></div><?php endif; ?></td>

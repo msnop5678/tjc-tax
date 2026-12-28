@@ -67,7 +67,7 @@ require APP_ROOT . '/src/views/layout_top.php';
           <input type="text" name="name" value="<?= e($r['name']) ?>" maxlength="150" aria-label="ชื่อตำแหน่ง" required>
           <button class="btn btn-sm btn-outline">บันทึก</button></form>
       </td>
-      <td class="num"><a href="<?= e(url('accountants.php?position=' . $pid)) ?>" target="_blank"><?= number_format((int) $r['used']) ?> คน</a></td>
+      <td class="num"><a class="pill-link is-out" href="<?= e(url('accountants.php?position=' . $pid)) ?>" target="_blank"><?= number_format((int) $r['used']) ?> คน</a></td>
       <td>
         <details class="pos-del">
           <summary class="btn btn-sm btn-ghost">ลบ</summary>

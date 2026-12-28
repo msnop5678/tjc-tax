@@ -79,7 +79,7 @@ $shield = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="c
       <span class="set-ico is-ok" aria-hidden="true"><?= $shield ?><path d="M9 12l2 2 4-4"/></svg></span>
       <div class="set-status-main"><strong>เปิดอยู่เสมอ</strong><span class="muted small">บัญชีทีมงาน/แอดมินปิดไม่ได้ — รหัสส่งไปที่ <?= e($masked ?: '-') ?></span></div>
     </div>
-    <?php if (!$hasEmail): ?><div class="alert alert-error">บัญชีนี้ยังไม่มีอีเมล จะเข้าสู่ระบบครั้งหน้าไม่ได้ — <a href="<?= e(url('account/email.php')) ?>">เพิ่มอีเมลตอนนี้</a></div><?php endif; ?>
+    <?php if (!$hasEmail): ?><div class="alert alert-error">บัญชีนี้ยังไม่มีอีเมล จะเข้าสู่ระบบครั้งหน้าไม่ได้ <a class="pill-link" href="<?= e(url('account/email.php')) ?>">เพิ่มอีเมลตอนนี้</a></div><?php endif; ?>
 
   <?php elseif (!$hasEmail): ?>
     <div class="set-status-row">
@@ -91,7 +91,7 @@ $shield = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="c
   <?php elseif ($enabled): ?>
     <div class="set-status-row">
       <span class="set-ico is-ok" aria-hidden="true"><?= $shield ?><path d="M9 12l2 2 4-4"/></svg></span>
-      <div class="set-status-main"><strong>เปิดอยู่</strong><span class="muted small">ตั้งแต่ <?= e(thai_date($me['totp_enabled_at'])) ?> · รหัสส่งไปที่ <?= e($masked) ?> (<a href="<?= e(url('account/email.php')) ?>">เปลี่ยนอีเมล</a>)</span></div>
+      <div class="set-status-main"><strong>เปิดอยู่</strong><span class="muted small">ตั้งแต่ <?= e(thai_date($me['totp_enabled_at'])) ?> · รหัสส่งไปที่ <?= e($masked) ?> <a class="pill-link" href="<?= e(url('account/email.php')) ?>">เปลี่ยนอีเมล</a></span></div>
     </div>
     <details class="set-danger"<?= $errors || $sent ? ' open' : '' ?>>
       <summary>ปิดยืนยันตัวตน 2 ขั้น</summary>
@@ -124,7 +124,7 @@ $shield = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="c
           <label class="sr-only" for="otp-enable">รหัส 6 หลัก</label>
           <input type="text" id="otp-enable" name="code" inputmode="numeric" maxlength="7" autocomplete="one-time-code" class="otp-input" placeholder="123456" autofocus>
           <button class="btn btn-primary" name="action" value="enable">ยืนยันรหัส</button>
-          <?= $sendBtn('ส่งรหัสใหม่', 'linklike small') ?>
+          <?= $sendBtn('ส่งรหัสใหม่', 'btn btn-sm btn-ghost') ?>
         </form>
         <?= $err('code') ?>
       </div>
@@ -137,7 +137,7 @@ $shield = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="c
     <div class="set-card-head">
       <h2 class="set-card-title">เครื่องที่จดจำไว้</h2>
       <?php if (count($devices) > 1): ?>
-        <form method="post" data-ajax><?= csrf_field() ?><button class="linklike small set-danger-link" name="action" value="forget_all" data-confirm="ลืมเครื่องที่จดจำไว้ทั้งหมด? ทุกเครื่องรวมเครื่องนี้ต้องกรอกรหัสจากอีเมลครั้งหน้า" data-confirm-title="ลืมทุกเครื่อง" data-confirm-ok="ลืมทุกเครื่อง">ลืมทุกเครื่อง</button></form>
+        <form method="post" data-ajax><?= csrf_field() ?><button class="btn btn-sm btn-ghost set-danger-link" name="action" value="forget_all" data-confirm="ลืมเครื่องที่จดจำไว้ทั้งหมด? ทุกเครื่องรวมเครื่องนี้ต้องกรอกรหัสจากอีเมลครั้งหน้า" data-confirm-title="ลืมทุกเครื่อง" data-confirm-ok="ลืมทุกเครื่อง">ลืมทุกเครื่อง</button></form>
       <?php endif; ?>
     </div>
     <?php if (!$devices): ?><p class="ov-empty">ยังไม่มีเครื่องที่จดจำไว้</p><?php endif; ?>

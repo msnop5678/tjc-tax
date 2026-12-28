@@ -51,7 +51,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 
 <div class="container narrow-lg">
   <?php if ($errors): ?><div class="alert alert-error">กรุณาตรวจสอบข้อมูลที่ไฮไลต์ไว้</div><?php endif; ?>
-  <form method="post" novalidate>
+  <form method="post" class="form-stack" novalidate>
     <?= csrf_field() ?>
     <fieldset class="card">
       <legend>ข้อมูลสำนักงาน</legend>
