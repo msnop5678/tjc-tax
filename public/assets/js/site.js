@@ -429,7 +429,7 @@ document.addEventListener('DOMContentLoaded', function () {
 document.addEventListener('DOMContentLoaded', function () { tjcLabelTables(document); tjcShowTab(); });
 // มือถือ: แท็บหลังบ้านอยู่แถวเดียวและเลื่อนได้ — เลื่อนให้เห็นแท็บที่เลือกอยู่
 function tjcShowTab() {
-  document.querySelectorAll('.adm-subtabs .active, .adm-filters .active').forEach(function (a) {
+  document.querySelectorAll('.adm-subtabs .active, [data-swap] > .active').forEach(function (a) {
     var box = a.parentNode;
     box.scrollLeft += a.getBoundingClientRect().left - box.getBoundingClientRect().left - (box.clientWidth - a.offsetWidth) / 2;
   });
@@ -500,9 +500,11 @@ function tjcAjaxForm(f) {
     && window.location.pathname.indexOf('/admin/') !== -1 && !!f.closest('.acc-main');
 }
 
+// ส่วนที่เปลี่ยนได้โดยไม่โหลดทั้งหน้า: หลังบ้าน/บัญชี = .acc-main, หน้าสาธารณะ = data-swap-root
+var tjcRoot = '.acc-main, [data-swap-root]';
 function tjcSwap(html, url) {
   var doc = new DOMParser().parseFromString(html, 'text/html');
-  var neu = doc.querySelector('.acc-main'), cur = document.querySelector('.acc-main');
+  var neu = doc.querySelector(tjcRoot), cur = document.querySelector(tjcRoot);
   if (!neu || !cur) { window.location.href = url || window.location.href; return; }
   cur.innerHTML = neu.innerHTML;
   cur.querySelectorAll('#toast-stack').forEach(function (x) { x.remove(); });   // ตัวซ้ำจากหน้าใหม่ (ข้อความถูกแปลงเป็นป๊อปอัปด้านล่างแล้ว)
@@ -671,14 +673,14 @@ document.addEventListener('click', function (ev) {
   (box.hidden ? btn : box.querySelector('[autofocus]')).focus();
 });
 
-// หลังบ้าน: เปลี่ยนแท็บ / ตัวกรอง / เลือกทีมงาน โดยไม่โหลดทั้งหน้า
+// หลังบ้าน บัญชี ร้านไฟล์: เปลี่ยนแท็บ / ตัวกรอง / เลือกทีมงาน โดยไม่โหลดทั้งหน้า
 //   data-swap ที่ลิงก์ กล่องลิงก์ หรือฟอร์ม GET ที่เปิดหน้าเดิมด้วยค่าอื่น
 (function () {
   if (!window.fetch || !window.DOMParser || !history.pushState) return;
   var seq = 0;
   // focus: ตัวที่ต้องได้โฟกัสคืนหลังเปลี่ยนเนื้อหา (หน้าทีมงานโฟกัสกล่องแก้สิทธิ์แทน)
   function go(url, push, focus) {
-    var my = ++seq, grid = document.querySelector('.team-grid') || document.querySelector('.acc-main');
+    var my = ++seq, grid = document.querySelector('.team-grid') || document.querySelector(tjcRoot);
     grid.setAttribute('aria-busy', 'true');
     fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'text/html' } })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text().then(function (h) { return [h, r.url]; }); })
@@ -723,7 +725,9 @@ document.addEventListener('click', function (ev) {
     if (!f.matches('form[data-swap]')) return;
     ev.preventDefault();
     var el = document.activeElement;
-    go(window.location.pathname + '?' + new URLSearchParams(new FormData(f)), true, el && el.name ? 'form[data-swap] [name="' + el.name + '"]' : 'form[data-swap] button');
+    var qs = new URLSearchParams();
+    new FormData(f).forEach(function (v, k) { if (v) qs.append(k, v); });
+    go(window.location.pathname + (qs.toString() ? '?' + qs : ''), true, el && el.name ? 'form[data-swap] [name="' + el.name + '"]' : 'form[data-swap] button');
   });
   window.addEventListener('popstate', function () { if (document.querySelector('.team-grid, [data-swap]')) go(window.location.href, false); });
 })();

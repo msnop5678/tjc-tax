@@ -111,6 +111,7 @@
 .pd-info .price-lg.free { color: var(--refund); }
 .pd-rating { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: .92rem; }
 .pd-divider { width: 1px; height: 26px; background: #9f9f9f; }
+.pd-rating + .pd-actions { margin-top: 20px; }
 .pd-lead { margin: 16px 0 24px; color: #444; line-height: 1.7; }
 .pd-actions form { display: flex; gap: 12px; flex-wrap: wrap; margin: 0; }
 .pd-actions .btn-lg { padding: 15px 36px; border-radius: 10px; }
@@ -187,7 +188,6 @@
 .cart-side { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; }
 .cart-side strong { color: var(--heading); font-size: 1.1rem; white-space: nowrap; }
 .cart-side form, .cart-foot form { margin: 0; }
-.cart-side .linklike { margin: 0 -12px -8px 0; }
 .cart-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 14px 0 16px; }
 .cart-summary { position: sticky; top: 90px; }
 .cart-sum { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 14px; }
@@ -199,5 +199,4 @@
 @media (max-width: 560px) {
   .cart-item { grid-template-columns: 112px minmax(0, 1fr); gap: 8px 12px; }
   .cart-side { grid-column: 1 / -1; flex-direction: row; align-items: center; }
-  .cart-side .linklike { margin: 0 -12px 0 0; }
 }
