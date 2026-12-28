@@ -74,13 +74,13 @@ require APP_ROOT . '/src/views/layout_top.php';
     <label class="check small"><input type="checkbox" name="consent" value="1" <?= !empty($_POST['consent']) ? 'checked' : '' ?>>
       <span>ยินยอมให้เก็บข้อมูลนี้เพื่อตอบกลับข้อความ ตาม<a href="<?= e(url('privacy.php')) ?>" target="_blank">นโยบายความเป็นส่วนตัว</a></span></label>
     <?= $err('consent') ?>
-    <button class="btn btn-primary btn-lg">ส่งข้อความ</button>
+    <button class="btn btn-primary btn-block">ส่งข้อความ</button>
   </form>
   <?php if ($co['email'] !== '' || $co['address'] !== ''): ?>
     <div class="card small">
       <strong><?= e($co['name'] ?: $GLOBALS['config']['app_name']) ?></strong>
       <?php if ($co['address'] !== ''): ?><br><?= e($co['address']) ?><?php endif; ?>
-      <?php if ($co['email'] !== ''): ?><br>อีเมล: <a href="mailto:<?= e($co['email']) ?>"><?= e($co['email']) ?></a><?php endif; ?>
+      <?php if ($co['email'] !== ''): ?><br>อีเมล: <a class="pill-link is-out" href="mailto:<?= e($co['email']) ?>"><?= e($co['email']) ?></a><?php endif; ?>
     </div>
   <?php endif; ?>
 </div>
