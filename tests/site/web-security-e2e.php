@@ -15,8 +15,7 @@ $auditMark = (int) $pdo->query('SELECT COALESCE(MAX(id), 0) FROM admin_audit_log
 $testUsers = [];
 
 // APP_DEBUG=1: error ของ SQL ต้องโผล่ในหน้า ไม่ถูกซ่อนเป็นหน้า 500 และแอดมินไม่ต้องกรอกรหัสจากอีเมล
-$env = ['APP_DEBUG' => '1', 'PAYMENT_PROVIDER' => 'mock', 'SITE_URL' => 'http://127.0.0.1:8090', 'SystemRoot' => getenv('SystemRoot'),
-        'TEMP' => sys_get_temp_dir(), 'TMP' => sys_get_temp_dir(), 'PATH' => getenv('PATH')];
+$env = ['APP_DEBUG' => '1', 'PAYMENT_PROVIDER' => 'mock', 'SITE_URL' => 'http://127.0.0.1:8090', ...test_server_env(8090)];
 $proc = proc_open([PHP_BINARY, '-S', '127.0.0.1:8090', __DIR__ . '/../app-router.php'], [1 => ['file', 'NUL', 'w'], 2 => ['file', 'NUL', 'w']], $pp, dirname(__DIR__, 2), $env);
 for ($i = 0; $i < 50; $i++) { if (@file_get_contents(BASE . 'index.php') !== false) break; usleep(100000); }
 

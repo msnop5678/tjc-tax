@@ -15,7 +15,7 @@ $stateFile = sys_get_temp_dir() . "/fake-omise-$stamp.json";
 $env = [
     'PAYMENT_PROVIDER' => 'omise', 'OMISE_PUBLIC_KEY' => 'pkey_test_fake', 'OMISE_SECRET_KEY' => 'skey_test_fake',
     'OMISE_API_BASE' => FAKE, 'SITE_URL' => 'http://127.0.0.1:8090', 'FAKE_OMISE_STATE' => $stateFile,
-    'SystemRoot' => getenv('SystemRoot'), 'TEMP' => sys_get_temp_dir(), 'TMP' => sys_get_temp_dir(), 'PATH' => getenv('PATH'),
+    ...test_server_env(8090, 8765),
 ];
 $procs = [];
 foreach ([['127.0.0.1:8765', __DIR__ . '/../support/fake-omise.php'], ['127.0.0.1:8090', __DIR__ . '/../app-router.php']] as [$addr, $router]) {
