@@ -79,6 +79,12 @@ require APP_ROOT . '/src/views/layout_top.php';
   <p>รวมสินค้าที่ผู้ขายซ่อนหรือยังเป็นร่าง · กดชื่อสินค้าเพื่อดูไฟล์ ผู้ซื้อ และประวัติ</p>
 </div></div>
 
+<nav class="adm-subtabs live-tabs" aria-label="กรองตามสถานะ">
+  <a href="<?= e($link(['status' => '', 'page' => ''])) ?>" <?= $flt['status'] === '' ? 'class="active" aria-current="page"' : '' ?>>ทั้งหมด <?= array_sum(array_map('intval', $counts)) ?></a>
+  <?php foreach (Shop::STATUS_LABELS as $k => $label): ?>
+    <a href="<?= e($link(['status' => $k, 'page' => ''])) ?>" <?= $flt['status'] === $k ? 'class="active" aria-current="page"' : '' ?>><?= e($label) ?> <?= (int) ($counts[$k] ?? 0) ?></a>
+  <?php endforeach; ?>
+</nav>
 <form method="get" class="card pf-filters" id="live-search" action="<?= e(url('admin/products.php')) ?>">
   <input type="hidden" name="status" value="<?= e($flt['status']) ?>">
   <div class="pf-q"><input type="search" name="q" value="<?= e($flt['q']) ?>" placeholder="ชื่อสินค้า ผู้ขาย หรือรหัสสินค้า" aria-label="ค้นหาสินค้า"><button class="btn btn-primary btn-sm">ค้นหา</button></div>
@@ -102,12 +108,6 @@ require APP_ROOT . '/src/views/layout_top.php';
   <label class="pf-date"><span>ตั้งแต่</span><input type="date" name="from" value="<?= e($flt['from']) ?>" aria-label="สร้างตั้งแต่วันที่"></label>
   <label class="pf-date"><span>ถึง</span><input type="date" name="to" value="<?= e($flt['to']) ?>" aria-label="สร้างถึงวันที่"></label>
 </form>
-<nav class="adm-subtabs live-tabs" aria-label="กรองตามสถานะ">
-  <a href="<?= e($link(['status' => '', 'page' => ''])) ?>" <?= $flt['status'] === '' ? 'class="active" aria-current="page"' : '' ?>>ทั้งหมด <?= array_sum(array_map('intval', $counts)) ?></a>
-  <?php foreach (Shop::STATUS_LABELS as $k => $label): ?>
-    <a href="<?= e($link(['status' => $k, 'page' => ''])) ?>" <?= $flt['status'] === $k ? 'class="active" aria-current="page"' : '' ?>><?= e($label) ?> <?= (int) ($counts[$k] ?? 0) ?></a>
-  <?php endforeach; ?>
-</nav>
 
 <div class="live-info">
   <p class="muted small live-found" role="status">พบ <?= number_format($total) ?> รายการ<?= $pages > 1 ? ' · หน้า ' . $page . '/' . $pages : '' ?></p>

@@ -75,6 +75,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 <div class="uv-grid">
   <section class="card uv-card">
     <h3>ข้อมูลสินค้า</h3>
+    <div class="pa-thumbs"><?php if (!$images): ?><span class="pf-thumb" role="img" aria-label="ไม่มีรูปตัวอย่าง"><?= e(strtoupper(trim(explode(',', $p['file_types'] ?: 'FILE')[0]))) ?></span><?php endif; foreach ($images as $im): ?><a href="<?= e(url($im['url'])) ?>" target="_blank"><img src="<?= e(url($im['url'])) ?>" alt="รูปตัวอย่าง" loading="lazy"></a><?php endforeach; ?></div>
     <dl class="uv-dl">
       <dt>ผู้ขาย</dt><dd><a class="pill-link" href="<?= e(url('admin/user.php?id=' . (int) $seller['id'])) ?>"><?= e($seller['display_name']) ?></a>
         <?= $seller['role'] === 'admin' ? '<span class="role-chip role-admin">เว็บ</span>' : '' ?>
@@ -84,7 +85,6 @@ require APP_ROOT . '/src/views/layout_top.php';
       <dt>ส่งตรวจ / อนุมัติ</dt><dd><?= $p['submitted_at'] ? e(thai_date($p['submitted_at'])) : $dash ?> / <?= $p['approved_at'] ? e(thai_date($p['approved_at'])) : $dash ?></dd>
       <dt>แก้ไขล่าสุด</dt><dd><?= e(thai_date($p['updated_at'])) ?></dd>
     </dl>
-    <div class="pa-thumbs"><?php if (!$images): ?><span class="pf-thumb" role="img" aria-label="ไม่มีรูปตัวอย่าง"><?= e(strtoupper(trim(explode(',', $p['file_types'] ?: 'FILE')[0]))) ?></span><?php endif; foreach ($images as $im): ?><a href="<?= e(url($im['url'])) ?>" target="_blank"><img src="<?= e(url($im['url'])) ?>" alt="รูปตัวอย่าง" loading="lazy"></a><?php endforeach; ?></div>
   </section>
   <section class="card uv-card">
     <h3>รายละเอียด</h3>
