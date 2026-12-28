@@ -30,7 +30,7 @@ $q = function (string $sql) use ($pdo, $pid): array { $s = $pdo->prepare($sql); 
 $seller = $q('SELECT u.id, u.display_name, u.email, u.role, s.legal_name, s.verified FROM products p JOIN users u ON u.id = p.seller_id
               LEFT JOIN seller_accounts s ON s.user_id = u.id WHERE p.id = ?')[0];
 $files = $q('SELECT * FROM product_files WHERE product_id = ? ORDER BY version DESC');
-$images = Shop::images($pid);
+$images = existing_images(Shop::images($pid));
 $money = $q("SELECT
         COALESCE(SUM(o.status = 'paid'), 0) n_paid, COALESCE(SUM(IF(o.status = 'paid', i.price_satang, 0)), 0) gross,
         COALESCE(SUM(IF(o.status = 'paid', i.commission_satang, 0)), 0) fee, COALESCE(SUM(IF(o.status = 'paid', i.seller_net_satang, 0)), 0) net,
@@ -84,7 +84,7 @@ require APP_ROOT . '/src/views/layout_top.php';
       <dt>ส่งตรวจ / อนุมัติ</dt><dd><?= $p['submitted_at'] ? e(thai_date($p['submitted_at'])) : $dash ?> / <?= $p['approved_at'] ? e(thai_date($p['approved_at'])) : $dash ?></dd>
       <dt>แก้ไขล่าสุด</dt><dd><?= e(thai_date($p['updated_at'])) ?></dd>
     </dl>
-    <?php if ($images): ?><div class="pa-thumbs"><?php foreach ($images as $im): ?><a href="<?= e(url($im['url'])) ?>" target="_blank"><img src="<?= e(url($im['url'])) ?>" alt="รูปตัวอย่าง" loading="lazy"></a><?php endforeach; ?></div><?php endif; ?>
+    <div class="pa-thumbs"><?php if (!$images): ?><span class="pf-thumb" role="img" aria-label="ไม่มีรูปตัวอย่าง"><?= e(strtoupper(trim(explode(',', $p['file_types'] ?: 'FILE')[0]))) ?></span><?php endif; foreach ($images as $im): ?><a href="<?= e(url($im['url'])) ?>" target="_blank"><img src="<?= e(url($im['url'])) ?>" alt="รูปตัวอย่าง" loading="lazy"></a><?php endforeach; ?></div>
   </section>
   <section class="card uv-card">
     <h3>รายละเอียด</h3>

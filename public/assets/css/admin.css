@@ -42,7 +42,7 @@
 .dash-stat:hover { transform: translateY(-3px); color: var(--heading); }
 .dash-stat.is-hot { border-top-color: var(--pay); }
 .dash-stat.is-hot .ds-num { color: var(--pay); }
-.dash-icon { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: #fff; color: var(--primary); box-shadow: 0 4px 12px rgba(120, 90, 40, .10); }
+.dash-icon { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: #fff; color: var(--primary); box-shadow: 0 4px 12px rgba(7, 61, 112, .10); }
 
 /* ===== หน้าแอดมิน ===== */
 .adm-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin: 8px 0 16px; }
@@ -53,18 +53,18 @@
 .adm-table { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 28px; }
 .adm-table table.data { width: 100%; border-collapse: collapse; }
 .adm-table table.data th { background: var(--primary-soft); color: var(--primary-dark); font-size: .8rem; text-transform: none; letter-spacing: .01em; padding: 12px 16px; }
-.adm-table table.data td { padding: 14px 16px; border-bottom: 1px solid #f3ede3; }
+.adm-table table.data td { padding: 14px 16px; border-bottom: 1px solid #e8f0f7; }
 .adm-table table.data tbody tr:last-child td { border-bottom: 0; }
-.adm-table table.data tbody tr:hover td { background: #fdfaf5; }
-.adm-table table.data tfoot th { background: #fbf8f3; color: var(--heading); border-top: 1px solid var(--line); border-bottom: 0; }
+.adm-table table.data tbody tr:hover td { background: #f3f9fe; }
+.adm-table table.data tfoot th { background: #f3f9fe; color: var(--heading); border-top: 1px solid var(--line); border-bottom: 0; }
 .adm-table td a strong { color: var(--heading); }
 .adm-table td a:hover strong { color: var(--primary); }
-.btn-verified { background: var(--primary-soft); color: var(--primary-dark); border-color: #ecdcc0; }
-.btn-verified:hover { background: #f3e6d2; }
+.btn-verified { background: var(--primary-soft); color: var(--primary-dark); border-color: #c8dfef; }
+.btn-verified:hover { background: #dcf0fb; }
 .adm-select { font: inherit; font-size: .85rem; padding: 6px 28px 6px 10px; border: 1px solid var(--line); border-radius: 4px; background: #fff; text-transform: capitalize; }
 .adm-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 44px 20px; margin-bottom: 28px; background: var(--gray-card); border-radius: var(--radius); text-align: center; }
 .adm-empty p { margin: 0; color: #6d6d6d; }
-.adm-info { background: var(--cream); border: 1px solid #f1e2c8; border-radius: var(--radius); padding: 16px 20px; margin-bottom: 24px; }
+.adm-info { background: var(--cream); border: 1px solid #c8dfef; border-radius: var(--radius); padding: 16px 20px; margin-bottom: 24px; }
 .adm-info p { margin: 0 0 6px; }
 .adm-info p:last-child { margin-bottom: 0; }
 .adm-info .field { max-width: 420px; }
@@ -73,7 +73,7 @@
 .adm-subtabs { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 20px; background: var(--gray-card); border-radius: 6px; flex-wrap: wrap; }
 .adm-subtabs a { padding: 8px 16px; border-radius: 4px; color: #6d6d6d; text-decoration: none; font-size: .9rem; }
 .adm-subtabs a:hover { color: var(--heading); }
-.adm-subtabs a.active { background: #fff; color: var(--primary-dark); font-weight: 600; box-shadow: 0 1px 4px rgba(58, 42, 20, .10); }
+.adm-subtabs a.active { background: #fff; color: var(--primary-dark); font-weight: 600; box-shadow: 0 1px 4px rgba(7, 61, 112, .10); }
 .adm-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .adm-filters .chip { text-decoration: none; }
 .adm-filters .chip:hover { border-color: var(--primary); }
@@ -88,7 +88,7 @@
 .adm-price { color: var(--primary-dark); font-weight: 600; }
 .adm-hash { overflow-wrap: anywhere; }
 .adm-review .badge { margin-bottom: 0; }
-.adm-review .admin-actions { margin-top: 8px; padding-top: 14px; border-top: 1px dashed #efe7da; }
+.adm-review .admin-actions { margin-top: 8px; padding-top: 14px; border-top: 1px dashed #e8f0f7; }
 .adm-review .reject-form input { border-radius: 4px; }
 @media (max-width: 560px) {
   .adm-review { grid-template-columns: 1fr; padding: 16px; }
@@ -117,10 +117,10 @@
 /* เนื้อหาด้านขวา: hero เป็นกล่องมุมมน ไม่เต็มจอ */
 .acc-main .dash-stats { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin: -36px 20px 28px; }
 @media (max-width: 900px) {
-  .adm-side { background: #2f2a22; border-color: #2f2a22; }
+  .adm-side { background: #073d70; border-color: #073d70; }
   .adm-side .side-menu-btn { color: #fff; }
-  .adm-side .side-menu-btn > svg:first-child { color: #f3d48a; }
-  .adm-side .side-menu-chev { color: #bdb3a2; }
+  .adm-side .side-menu-btn > svg:first-child { color: #b6efff; }
+  .adm-side .side-menu-chev { color: #cfe6f7; }
   .adm-side .account-nav { background: #fff; }
   .acc-main .dash-stats { margin: -36px 12px 24px; }
 }
@@ -129,7 +129,7 @@
 }
 
 /* ===== แอดมิน: เมนูด้านซ้าย ===== */
-.adm-side .acc-side-user { background: linear-gradient(180deg, #f3ede3, #fbf8f3); }
+.adm-side .acc-side-user { background: linear-gradient(180deg, #e8f0f7, #f3f9fe); }
 .adm-acct { margin: 4px 0 0 34px; }
 @media (min-width: 561px) and (max-width: 1100px) {
   .acc-main .dash-stats { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
@@ -144,19 +144,22 @@
 .pos-move .btn { padding: 4px 10px; }
 .pos-move .btn:disabled { opacity: .35; cursor: default; }
 .pos-rename { display: flex; gap: 8px; align-items: center; }
-.pos-rename input { flex: 1; min-width: 220px; padding: 8px 10px; border: 1px solid #d9d0c2; border-radius: 6px; font: inherit; }
+.pos-rename input { flex: 1; min-width: 220px; padding: 8px 10px; border: 1px solid #c8dfef; border-radius: 6px; font: inherit; }
 .pos-rename input:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
 .pos-del summary { list-style: none; cursor: pointer; }
 .pos-del summary::-webkit-details-marker { display: none; }
 .pos-del[open] summary { display: none; }
 .pos-del form { max-width: 260px; white-space: normal; }
+.ord-table td:nth-child(2) { min-width: 170px; overflow-wrap: anywhere; }
+.ord-table td .btn { margin-top: 6px; }
 .pos-del p { margin: 0 0 6px; color: #8f1b21; }
 @media (max-width: 640px) { .pos-add { flex-direction: column; align-items: stretch; } }
+@media (max-width: 760px) { .pos-rename input { min-width: 0; } }
 
 /* ===== แอดมิน: ผู้ใช้ทั้งหมด / ข้อมูลผู้ใช้ / สินค้าทั้งหมด ===== */
 .adm-search { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; max-width: 560px; }
-.adm-search select { flex: 1 1 150px; min-width: 0; padding: 9px 12px; border: 1px solid #d9d0c2; border-radius: 6px; font: inherit; background: #fff; }
-.adm-search input { flex: 1; min-width: 0; padding: 9px 12px; border: 1px solid #d9d0c2; border-radius: 6px; font: inherit; background: #fff; }
+.adm-search select { flex: 1 1 150px; min-width: 0; padding: 9px 12px; border: 1px solid #c8dfef; border-radius: 6px; font: inherit; background: #fff; }
+.adm-search input { flex: 1; min-width: 0; padding: 9px 12px; border: 1px solid #c8dfef; border-radius: 6px; font: inherit; background: #fff; }
 .adm-search input:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
 .uv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 8px; }
 .uv-card { margin: 0; }
@@ -199,24 +202,27 @@ a.ov-card:hover { border-color: var(--primary); box-shadow: var(--shadow); }
 .pa-pop .pa-form input[type=text] { flex: 1 1 100%; border-color: #c8dfef; border-radius: 8px; }
 .pa-pop .pa-form .btn { flex: 1 1 100%; }
 .pa-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: 340px; background: #fff; border: 1px solid var(--line); border-radius: 10px;
-  box-shadow: 0 12px 32px rgba(40, 30, 10, .14); padding: 14px; white-space: normal; text-align: left; display: grid; gap: 10px; }
+  box-shadow: 0 12px 32px rgba(7, 61, 112, .14); padding: 14px; white-space: normal; text-align: left; display: grid; gap: 10px; }
 .pa-forms { display: grid; gap: 8px; }
 .pa-form { display: flex; gap: 6px; align-items: center; }
-.pa-form input[type=text] { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid #d9d0c2; border-radius: 6px; font: inherit; font-size: .85rem; text-align: left; }
+.pa-form input[type=text] { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid #c8dfef; border-radius: 6px; font: inherit; font-size: .85rem; text-align: left; }
 .pa-form .btn { white-space: nowrap; }
 .pa-forms > p, .pa-none { margin: 0; }
 .pa-card { margin-bottom: 8px; }
 .pa-card h3 { margin: 0 0 10px; font-size: 1rem; }
 .pa-card .pa-forms { max-width: 640px; }
-.pa-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.pa-thumbs img { width: 84px; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); display: block; }
+/* รูปแรกกว้างเต็มกล่อง รูปที่เหลือเรียงแถวละ 3 */
+.pa-thumbs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.pa-thumbs > :first-child { grid-column: 1 / -1; }
+.pa-thumbs .pf-thumb { display: grid; width: 100%; height: auto; aspect-ratio: 16 / 9; font-size: 2rem; }
+.pa-thumbs img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #f3f9fe; border-radius: 8px; border: 1px solid var(--line); display: block; }
+.pa-thumbs > :first-child img { height: auto; max-height: 480px; aspect-ratio: auto; }
 .pa-desc { max-height: 280px; overflow: auto; font-size: .92rem; line-height: 1.7; color: var(--heading); }
 .adm-table td.nowrap { white-space: nowrap; }
 @media (max-width: 640px) { .pa-form { flex-wrap: wrap; } }
 .adm-table.table-wrap:has(.pf-table) { overflow: visible; }
 .adm-table table.pf-table { min-width: 0; }
 .pf-table .badge { margin: 0; }
-.pf-table .badge.status-suspended { background: var(--pay); color: #fff; }
 .pf-item { display: flex; align-items: center; gap: 14px; }
 .pf-item > div { flex: 1; min-width: 0; }
 .pf-thumb { flex: none; display: grid; place-items: center; width: 60px; height: 46px; overflow: hidden; border: 1px solid #d5e8f5; border-radius: 8px; background: #eaf6fd; color: var(--primary-dark); font-size: .72rem; font-weight: 700; }
@@ -251,25 +257,25 @@ a.ov-card:hover { border-color: var(--primary); box-shadow: var(--shadow); }
 .audit-detail { font-size: .8rem; color: var(--muted); word-break: break-word; max-width: 36em; }
 
 /* ===== หลังบ้าน: หน้าภาพรวม (ธีมครีม-ทอง) ===== */
-.adm-welcome-mark { flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 16px; background: #2f2a22; color: #f3d48a; box-shadow: 0 8px 20px rgba(60, 45, 20, .18); }
+.adm-welcome-mark { flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 16px; background: #073d70; color: #b6efff; box-shadow: 0 8px 20px rgba(7, 61, 112, .18); }
 .todo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 28px; }
 .todo-card { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; padding: 14px 16px; min-height: 44px;
   background: #fff; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); text-decoration: none; transition: border-color .15s, transform .15s; }
 .todo-card:hover { border-color: var(--primary); transform: translateY(-1px); }
-.todo-ico { grid-row: 1 / 3; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: #f6f1e8; color: #b5a48a; }
+.todo-ico { grid-row: 1 / 3; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: #f3f9fe; color: #7c9ab5; }
 .todo-label { font-size: .8rem; line-height: 1.35; }
 .todo-n { font-size: 1.15rem; color: #9fb89f; line-height: 1.2; }
-.todo-card.is-due { background: #fff8ea; border-color: #e7cf9a; color: var(--heading); }
+.todo-card.is-due { background: #f3f9fe; border-color: #c8dfef; color: var(--heading); }
 .todo-card.is-due .todo-ico { background: var(--primary); color: #fff; }
 .todo-card.is-due .todo-n { color: var(--primary-dark); font-size: 1.35rem; }
 .ov-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-bottom: 28px; }
 .ov-card { position: relative; padding: 18px 18px 16px; border-radius: 14px; }
-.ov-card:hover { border-color: var(--primary); box-shadow: 0 8px 22px rgba(120, 90, 40, .08); }
+.ov-card:hover { border-color: var(--primary); box-shadow: 0 8px 22px rgba(7, 61, 112, .08); }
 .ov-ico { display: grid; place-items: center; width: 38px; height: 38px; margin-bottom: 6px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); }
-.ov-money { background: #2f2a22; border-color: #2f2a22; }
-.ov-money .ov-ico { background: rgba(243, 212, 138, .14); color: #f3d48a; }
-.ov-money .ov-label, .ov-money .ov-sub { color: #cfc5b3; }
-.ov-money strong { color: #f3d48a; }
+.ov-money { background: #073d70; border-color: #073d70; }
+.ov-money .ov-ico { background: rgba(182, 239, 255, .14); color: #b6efff; }
+.ov-money .ov-label, .ov-money .ov-sub { color: #cfe6f7; }
+.ov-money strong { color: #b6efff; }
 @media (max-width: 760px) {
   .adm-welcome-mark { width: 48px; height: 48px; border-radius: 13px; }
   .todo-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -281,15 +287,15 @@ a.ov-card:hover { border-color: var(--primary); box-shadow: var(--shadow); }
 
 /* ===== หลังบ้าน: หัวข้อหน้า + กล่องว่าง + แท็บย่อย ให้เข้าธีมเดียวกับหน้าภาพรวม ===== */
 .adm-head.is-title { align-items: center; flex-wrap: nowrap; gap: 16px; padding: 20px 24px; margin: 0 0 24px; border: 1px solid var(--line); border-radius: var(--radius);
-  background: linear-gradient(135deg, #fbf3e2 0%, #fdfaf5 60%, #fff 100%); }
+  background: linear-gradient(135deg, #e5f5ff 0%, #f3f9fe 60%, #fff 100%); }
 .adm-head.is-title > div { flex: 1; min-width: 0; }
 .adm-head.is-title h2 { font-size: 1.45rem; padding-left: 0; margin-bottom: 2px; }
 .adm-head.is-title h2::before { display: none; }
-.adm-head.is-title p { color: #6f6a62; }
+.adm-head.is-title p { color: var(--muted); }
 .adm-head.is-title > form, .adm-head.is-title > .btn, .adm-head.is-title > a.btn, .adm-head.is-title > .pill-link { flex: none; }
-.adm-title-ico { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 14px; background: #2f2a22; color: #f3d48a; box-shadow: 0 6px 16px rgba(60, 45, 20, .16); }
-.adm-empty { background: #fff; border: 1px dashed #e3d6bf; }
-.adm-subtabs { background: #f6f1e8; border-radius: 10px; }
+.adm-title-ico { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 14px; background: #073d70; color: #b6efff; box-shadow: 0 6px 16px rgba(7, 61, 112, .16); }
+.adm-empty { background: #fff; border: 1px dashed #c8dfef; }
+.adm-subtabs { background: #f3f9fe; border-radius: 10px; }
 .adm-subtabs a { border-radius: 8px; }
 .adm-table.table-wrap { border-radius: 14px; }
 @media (max-width: 760px) {
@@ -368,8 +374,8 @@ input.switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 
 
 /* ===== แดชบอร์ดหลังบ้าน: ช่วงเวลา / KPI / กราฟยอดขาย ===== */
 .adm-head:has(.period-tabs) { align-items: center; }
-.period-tabs { display: inline-flex; gap: 4px; padding: 4px; background: #f1ebe1; border-radius: 12px; margin-left: auto; }
-.period-tabs a { padding: 6px 14px; border-radius: 9px; font-size: .88rem; color: #6f6a62; text-decoration: none; }
+.period-tabs { display: inline-flex; gap: 4px; padding: 4px; background: #e8f0f7; border-radius: 12px; margin-left: auto; }
+.period-tabs a { padding: 6px 14px; border-radius: 9px; font-size: .88rem; color: var(--muted); text-decoration: none; }
 .period-tabs a.active { background: #fff; color: var(--heading); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
 .sales-chart { margin: 0 0 28px; padding: 18px 20px 12px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
 .sales-bars { display: flex; align-items: flex-end; gap: 6px; height: 180px; padding-bottom: 22px; }
@@ -377,8 +383,8 @@ input.switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 
 .sales-bar { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; position: relative; min-width: 0; }
 .sales-bar span { display: block; background: linear-gradient(#4cc8f5, #056aa8); border-radius: 5px 5px 2px 2px; min-height: 0; }
 .sales-bar:hover span { background: #087fc4; }
-.sales-bar::before { content: ""; position: absolute; inset: 0 0 0 0; border-bottom: 1px solid #efe6d6; z-index: -1; }
-.sales-bar em { position: absolute; bottom: -22px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: .7rem; color: #8a8377; white-space: nowrap; }
+.sales-bar::before { content: ""; position: absolute; inset: 0 0 0 0; border-bottom: 1px solid #e8f0f7; z-index: -1; }
+.sales-bar em { position: absolute; bottom: -22px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: .7rem; color: var(--muted); white-space: nowrap; }
 .sales-bar em.is-hidden { visibility: hidden; }
 .sales-chart figcaption { margin-top: 6px; }
 @media (max-width: 760px) {
@@ -412,10 +418,10 @@ input.switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 
 .cred-box dd.mono { font-size: 16px; font-weight: 700; user-select: all; }
 .cred-box p { margin: 6px 0 0; }
 .uv-pw-form { display: flex; gap: 8px; margin-top: 10px; }
-.uv-pw-form input { flex: 1; min-width: 0; }
+.uv-pw-form input { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid #c8dfef; border-radius: 6px; font: inherit; font-size: .9rem; }
 .uv-pw-show summary { cursor: pointer; color: var(--btn); font-weight: 600; font-size: .9rem; }
 .uv-pw-show[open] summary { margin-bottom: 4px; }
-.uv-pw-show code { display: inline-block; padding: 3px 10px; border: 1px dashed var(--line); border-radius: 6px; background: #fffdf7; font-size: .95rem; user-select: all; }
+.uv-pw-show code { display: inline-block; padding: 3px 10px; border: 1px dashed var(--line); border-radius: 6px; background: #f3f9fe; font-size: .95rem; user-select: all; }
 @media (max-width: 900px) { .adm-add-form { grid-template-columns: minmax(0, 1fr); } }
 
 /* ===== ธีมน้ำเงิน-ฟ้า: เก็บสีเฉพาะหน้าที่เคยเป็นครีม/ทอง ===== */
@@ -467,6 +473,17 @@ input.switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 
 }
 @media (min-width: 761px) { .users-who { min-width: 230px; } .users-table th:nth-child(3) { width: 28%; } }
 @media (max-width: 760px) { .users-bar .adm-search { max-width: none; } }
+
+/* สำนักงานบัญชี (admin/?tab=accountants) */
+.adm-table table.ofc-table { min-width: 0; }
+.ofc-table form { margin: 0; }
+.ofc-table .adm-select { border-color: #c8dfef; border-radius: 8px; }
+.ofc-lic { white-space: nowrap; font-size: .9rem; }
+.ofc-lic span { display: inline-block; min-width: 32px; color: var(--muted); font-size: .78rem; }
+.ofc-verify { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.ofc-ok { color: var(--refund); font-size: .88rem; font-weight: 600; white-space: nowrap; }
+@media (min-width: 1101px) { .ofc-table th:first-child { width: 38%; } }
+@media (min-width: 761px) and (max-width: 1100px) { .adm-table .ofc-table th { white-space: normal; } .ofc-table .set-avatar-sm { display: none; } .ofc-table .users-who { min-width: 150px; } }
 
 /* ต้องอยู่ท้ายไฟล์เพื่อทับ .uv-pw-form ที่ใช้กับกล่องตั้งรหัสผ่าน */
 .uv-pw-form.uv-account-form {

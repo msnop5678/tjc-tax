@@ -51,7 +51,7 @@ require APP_ROOT . '/src/views/layout_top.php';
   <button class="btn btn-primary">+ เพิ่ม</button>
 </form>
 
-<div class="adm-table table-wrap"><table class="data pos-table">
+<div class="adm-table adm-cards table-wrap"><table class="data pos-table">
   <thead><tr><th class="num">ลำดับ</th><th>ชื่อตำแหน่ง</th><th class="num">ผู้เลือก</th><th>จัดการ</th></tr></thead>
   <tbody>
   <?php foreach ($rows as $i => $r): $pid = (int) $r['id']; ?>

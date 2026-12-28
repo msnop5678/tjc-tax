@@ -80,47 +80,47 @@
 .calc-form legend { display: flex; align-items: center; gap: 10px; float: left; width: calc(100% + 48px); margin: 0 -24px 18px; padding: 16px 24px; background: var(--primary-soft); border-radius: var(--radius) var(--radius) 0 0; font-size: 1.15rem; color: var(--heading); }
 .calc-form legend + * { clear: both; }
 .calc-form .field > span { color: var(--heading); }
-.calc-form .field input[type="text"], .calc-form .field input[type="number"] { padding: 12px 14px; font-size: 1.05rem; border-color: #d9d0c2; border-radius: 6px; background: #fff; }
-.calc-form .field input:hover { border-color: #c9b998; }
+.calc-form .field input[type="text"], .calc-form .field input[type="number"] { padding: 12px 14px; font-size: 1.05rem; border-color: #c8dfef; border-radius: 6px; background: #fff; }
+.calc-form .field input:hover { border-color: #8fbfdd; }
 
 /* ช่องในแถวเดียวกันตรงกันเสมอ แม้ชื่อช่องยาวไม่เท่ากัน (ชื่อ / ช่องกรอก / คำอธิบาย ใช้แถวร่วมกัน) */
 .calc-form .grid-2 > .field { display: grid; grid-row: span 2; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); row-gap: 4px; }
 .calc-form .grid-2 > .field:has(small) { grid-row: span 3; }
 .calc-form .grid-2 > .field > span { align-self: end; }
 .calc-form .grid-2 > .field:nth-child(odd) { grid-column: 1; }
-.calc-note { background: var(--cream); border-radius: 6px; padding: 10px 14px; margin: 12px 0 4px; font-size: .92rem; color: #5c4a22; }
+.calc-note { background: var(--cream); border-radius: 6px; padding: 10px 14px; margin: 12px 0 4px; font-size: .92rem; color: #056aa8; }
 .calc-note strong { color: var(--primary-dark); }
 
 /* ค่าลดหย่อน: แถวละรายการ ชื่อ+เพดานซ้าย ช่องกรอกกว้างเท่ากันชิดขวา */
 .ded-sec > summary { display: flex; align-items: center; }
-.ded-count { margin-left: auto; padding: 2px 10px; border-radius: 999px; background: #f6f1e8; color: var(--muted); font-size: .75rem; font-weight: 500; }
+.ded-count { margin-left: auto; padding: 2px 10px; border-radius: 999px; background: #f3f9fe; color: var(--muted); font-size: .75rem; font-weight: 500; }
 .ded-list { border: 1px solid var(--line); border-radius: 8px; background: #fff; overflow: hidden; }
 .ded-row { display: grid; grid-template-columns: minmax(0, 1fr) 180px; align-items: center; gap: 16px; padding: 11px 14px; cursor: pointer; transition: background-color .15s; }
-.ded-row + .ded-row { border-top: 1px solid #f1ebe0; }
-.ded-row:hover, .ded-row:focus-within { background: #fdfaf4; }
+.ded-row + .ded-row { border-top: 1px solid #e8f0f7; }
+.ded-row:hover, .ded-row:focus-within { background: #f3f9fe; }
 .ded-info { min-width: 0; }
 .ded-name { display: block; color: var(--heading); font-size: .95rem; font-weight: 500; line-height: 1.45; }
 .ded-info small { display: block; margin-top: 2px; color: var(--muted); font-size: .8rem; line-height: 1.4; }
 .ded-input { position: relative; display: flex; align-items: center; }
 .ded-input input[type="text"], .ded-input input[type="number"] {
   width: 100%; padding: 9px 46px 9px 12px; font: inherit; font-size: 1rem; text-align: right; font-variant-numeric: tabular-nums;
-  border: 1px solid #d9d0c2; border-radius: 6px; background: #fff; -moz-appearance: textfield; appearance: textfield;
+  border: 1px solid #c8dfef; border-radius: 6px; background: #fff; -moz-appearance: textfield; appearance: textfield;
   transition: border-color .2s, box-shadow .2s;
 }
 .ded-input input::-webkit-outer-spin-button, .ded-input input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-.ded-input input:hover { border-color: #c9b998; }
-.ded-input input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(184, 142, 47, .16); }
+.ded-input input:hover { border-color: #8fbfdd; }
+.ded-input input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(8, 127, 196, .16); }
 .ded-unit { position: absolute; right: 12px; color: var(--muted); font-size: .82rem; pointer-events: none; }
 
 /* คู่สมรส: สวิตช์เปิด/ปิด */
 .ded-toggle { justify-content: flex-end; }
-.ded-toggle input { -webkit-appearance: none; appearance: none; position: relative; width: 44px; height: 24px; margin: 0; border-radius: 999px; background: #ddd3c3; cursor: pointer; transition: background-color .2s; }
+.ded-toggle input { -webkit-appearance: none; appearance: none; position: relative; width: 44px; height: 24px; margin: 0; border-radius: 999px; background: #c3d3e2; cursor: pointer; transition: background-color .2s; }
 .ded-toggle input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); transition: transform .2s; }
 .ded-toggle input:checked { background: var(--primary); }
 .ded-toggle input:checked::after { transform: translateX(20px); }
 .ded-toggle input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .ded-single { margin: 14px 0 12px; }
-.ded-cap { margin: 8px 0 0; padding: 8px 12px; border-radius: 6px; background: #fbf8f3; border: 1px dashed #e3d6bf; color: #6d6d6d; font-size: .82rem; line-height: 1.5; }
+.ded-cap { margin: 8px 0 0; padding: 8px 12px; border-radius: 6px; background: #f3f9fe; border: 1px dashed #c8dfef; color: #6d6d6d; font-size: .82rem; line-height: 1.5; }
 .ded-cap strong { color: var(--heading); white-space: nowrap; }
 @media (max-width: 560px) {
   .ded-row { grid-template-columns: minmax(0, 1fr) 130px; gap: 10px; padding: 10px 12px; }
@@ -129,7 +129,7 @@
 /* ผลลัพธ์ */
 .calc-result { top: 96px; }
 .result-main { background: var(--cream); border: 0; padding: 32px 24px; border-radius: var(--radius); }
-.result-eyebrow { font-size: .85rem; color: #7a6a4a; letter-spacing: .03em; margin-bottom: 6px; }
+.result-eyebrow { font-size: .85rem; color: #4d6580; letter-spacing: .03em; margin-bottom: 6px; }
 .result-label { color: var(--heading); font-size: 1.05rem; }
 .result-amount { color: var(--primary); font-size: clamp(2.4rem, 5vw, 3.2rem); }
 .result-sub { color: #6d6d6d; }
@@ -137,13 +137,13 @@
 .result-main.is-pay .result-amount, .result-main.is-pay .result-label { color: var(--pay); }
 .result-main.is-refund { background: #e5f6f2; border: 0; }
 .result-main.is-refund .result-amount, .result-main.is-refund .result-label { color: var(--refund); }
-.plan-item { border: 0; border-left: 3px solid var(--primary); border-radius: 0 6px 6px 0; background: #fbf8f3; padding: 12px 16px; }
+.plan-item { border: 0; border-left: 3px solid var(--primary); border-radius: 0 6px 6px 0; background: #f3f9fe; padding: 12px 16px; }
 .plan-name { color: var(--heading); }
 .plan-figs .save { color: var(--refund); font-weight: 600; }
-.cta { background: linear-gradient(135deg, #3a3a3a, #4a4236); border-radius: var(--radius); padding: 24px; }
+.cta { background: linear-gradient(135deg, #073d70, #056aa8); border-radius: var(--radius); padding: 24px; }
 .cta h3 { font-size: 1.2rem; margin-bottom: 4px; }
-.cta p { color: #e7dcc8; }
-.disclaimer { background: #fbf8f3; border-radius: 6px; padding: 12px 14px; color: #8a8a8a; }
+.cta p { color: #cfe6f7; }
+.disclaimer { background: #f3f9fe; border-radius: 6px; padding: 12px 14px; color: #8a8a8a; }
 .calc-layout + .features { margin-top: 48px; }
 @media (max-width: 900px) { .calc-result { position: static; } }
 
@@ -157,28 +157,28 @@
 #tax-business-panel .sme-form { padding: 22px; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: #fff; }
 #tax-business-panel .sme-form .field > span { color: var(--heading); font-weight: 600; }
 #tax-business-panel .sme-form input,
-#tax-business-panel .sme-form select { border-color: #d9d0c2; border-radius: 6px; padding: 12px 14px; color: var(--text); }
+#tax-business-panel .sme-form select { border-color: #c8dfef; border-radius: 6px; padding: 12px 14px; color: var(--text); }
 #tax-business-panel .sme-form input:hover,
-#tax-business-panel .sme-form select:hover { border-color: #c9b998; }
+#tax-business-panel .sme-form select:hover { border-color: #8fbfdd; }
 #tax-business-panel .sme-form input:focus,
-#tax-business-panel .sme-form select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(184, 142, 47, .16); }
+#tax-business-panel .sme-form select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(8, 127, 196, .16); }
 #tax-business-panel .sme-form small { color: var(--muted); }
 #tax-business-panel .sme-result { padding: 26px; background: #fdeee9; border: 0; border-radius: var(--radius); box-shadow: none; }
-#tax-business-panel .sme-result-label { color: #7a6a4a; font-weight: 600; }
+#tax-business-panel .sme-result-label { color: #4d6580; font-weight: 600; }
 #tax-business-panel .sme-total { color: var(--pay); font-size: clamp(2.2rem, 4.5vw, 3.15rem); }
-#tax-business-panel .sme-lines div { border-bottom-color: #ead9c7; }
+#tax-business-panel .sme-lines div { border-bottom-color: #e8f0f7; }
 #tax-business-panel .sme-lines dt { color: #6d6d6d; }
 #tax-business-panel .sme-lines dd { color: var(--heading); }
 #tax-business-panel .sme-answer { color: var(--primary-dark); }
 #tax-business-panel .sme-compare-result > div { border-color: var(--line); border-radius: 6px; }
 #tax-business-panel .sme-compare-result strong { color: var(--primary-dark); }
-#tax-business-panel .sme-disclaimer { background: #fbf8f3; border-left-color: var(--primary); color: var(--muted); }
+#tax-business-panel .sme-disclaimer { background: #f3f9fe; border-left-color: var(--primary); color: var(--muted); }
 #tax-business-panel .sme-disclaimer strong { color: var(--heading); }
 
 /* โครงหน้าธุรกิจให้ใช้เลย์เอาต์เดียวกับเครื่องคำนวณบุคคลธรรมดา */
 #tax-business-panel .sme-tax-layout { margin-top: 8px; }
 #tax-business-panel .sme-primary-form { display: block; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
-#tax-business-panel .sme-primary-form select { width: 100%; padding: 12px 14px; font: inherit; font-size: 1.05rem; border: 1px solid #d9d0c2; border-radius: 6px; background: #fff; color: var(--text); }
+#tax-business-panel .sme-primary-form select { width: 100%; padding: 12px 14px; font: inherit; font-size: 1.05rem; border: 1px solid #c8dfef; border-radius: 6px; background: #fff; color: var(--text); }
 #tax-business-panel .sme-primary-form .field small { display: block; margin-top: 5px; color: var(--muted); font-size: .82rem; line-height: 1.4; }
 #tax-business-panel .sme-corporate-result .result-main { text-align: center; }
 #tax-business-panel .sme-corporate-result .result-amount { font-variant-numeric: tabular-nums; }
@@ -214,12 +214,12 @@
 
 /* การ์ดกรอกข้อมูล: ตัวเลขขั้นตอนเรืองแสงเมื่อกำลังกรอกส่วนนั้น */
 .tc .calc-form > .card { transition: box-shadow .3s, border-color .3s; }
-.tc .calc-form > .card:focus-within { border-color: rgba(184, 142, 47, .45); box-shadow: 0 18px 36px -24px rgba(140, 100, 30, .45); }
+.tc .calc-form > .card:focus-within { border-color: rgba(8, 127, 196, .45); box-shadow: 0 18px 36px -24px rgba(7, 61, 112, .45); }
 .tc .step-no { transition: transform .3s cubic-bezier(.3, 1.6, .5, 1), box-shadow .3s; }
-.tc .card:focus-within .step-no { transform: scale(1.12); box-shadow: 0 0 0 6px rgba(184, 142, 47, .18); animation: tc-ring 1.8s ease-out infinite; }
-@keyframes tc-ring { 0% { box-shadow: 0 0 0 0 rgba(184, 142, 47, .35); } 100% { box-shadow: 0 0 0 12px rgba(184, 142, 47, 0); } }
+.tc .card:focus-within .step-no { transform: scale(1.12); box-shadow: 0 0 0 6px rgba(8, 127, 196, .18); animation: tc-ring 1.8s ease-out infinite; }
+@keyframes tc-ring { 0% { box-shadow: 0 0 0 0 rgba(8, 127, 196, .35); } 100% { box-shadow: 0 0 0 12px rgba(8, 127, 196, 0); } }
 .tc .field input { transition: border-color .2s, box-shadow .2s, background-color .2s; }
-.tc .field input:focus { box-shadow: 0 0 0 4px rgba(184, 142, 47, .16); }
+.tc .field input:focus { box-shadow: 0 0 0 4px rgba(8, 127, 196, .16); }
 
 /* กล่องพับ/กาง: เนื้อหาเลื่อนลงนุ่ม ๆ และเครื่องหมาย + หมุน */
 .tc details.more > summary::before { transition: transform .3s cubic-bezier(.2, .8, .2, 1), background-color .2s; }
@@ -238,27 +238,27 @@
 @keyframes tc-bump { 0% { transform: scale(1); } 35% { transform: scale(1.035); } 100% { transform: scale(1); } }
 
 /* แถบอัตราภาษีที่แท้จริง */
-.rate-meter { height: 8px; margin: 18px auto 6px; max-width: 280px; border-radius: 999px; background: rgba(184, 142, 47, .15); overflow: hidden; }
+.rate-meter { height: 8px; margin: 18px auto 6px; max-width: 280px; border-radius: 999px; background: rgba(8, 127, 196, .15); overflow: hidden; }
 .rate-fill { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #73d5f7, #087fc4);
   transition: width .8s cubic-bezier(.2, .8, .2, 1), background .4s; }
 .is-pay .rate-fill { background: linear-gradient(90deg, #f0a58f, var(--pay)); }
 .is-refund .rate-fill { background: linear-gradient(90deg, #9fd4b2, #2f8f5b); }
-.rate-cap { color: #7a6a4a; }
+.rate-cap { color: #4d6580; }
 
 /* ตัวเลขในสรุปกะพริบสีทองเมื่อเปลี่ยน */
 .tc-flash { animation: tc-flash .9s ease-out; }
-@keyframes tc-flash { 0% { background: rgba(232, 199, 124, .55); } 100% { background: transparent; } }
+@keyframes tc-flash { 0% { background: rgba(105, 200, 237, .55); } 100% { background: transparent; } }
 .tc table.summary td:last-child { border-radius: 4px; font-variant-numeric: tabular-nums; }
 
 /* ขั้นบันไดภาษีที่โดน: แถบทองไล่เข้ามา */
-.tc #r-brackets tr.hit td { background: linear-gradient(90deg, rgba(232, 199, 124, .35), rgba(232, 199, 124, 0)) no-repeat; background-size: 100% 100%;
+.tc #r-brackets tr.hit td { background: linear-gradient(90deg, rgba(105, 200, 237, .35), rgba(105, 200, 237, 0)) no-repeat; background-size: 100% 100%;
   animation: tc-hit .6s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes tc-hit { from { background-size: 0 100%; } }
 
 /* รายการแนะนำ: ไล่โผล่ทีละรายการ, ชี้แล้วเลื่อนเล็กน้อย */
 .tc .plan-item { animation: tc-plan .5s cubic-bezier(.2, .8, .2, 1) calc(var(--i, 0) * .08s) both; transition: transform .2s, box-shadow .2s; }
 .tc .tc-still .plan-item { animation: none; }
-.tc .plan-item:hover { transform: translateX(4px); box-shadow: 0 8px 18px -14px rgba(140, 100, 30, .6); }
+.tc .plan-item:hover { transform: translateX(4px); box-shadow: 0 8px 18px -14px rgba(7, 61, 112, .6); }
 @keyframes tc-plan { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .tc-hero h1, .tc-hero .breadcrumb, .tc .result-main::after, .tc .plan-item, .tc #r-brackets tr.hit td,
@@ -272,13 +272,13 @@
   /* คำนวณภาษี: แถบผลลัพธ์ติดล่าง เหนือแถบเมนู */
   .tax-dock { display: flex; align-items: center; gap: 12px; position: fixed; left: 10px; right: 10px; z-index: 29;
     bottom: calc(72px + env(safe-area-inset-bottom)); padding: 10px 10px 10px 16px; border-radius: 14px;
-    background: #2f2a22; color: #fff; box-shadow: 0 10px 28px rgba(40, 30, 15, .28); transition: transform .25s, opacity .25s; }
+    background: #073d70; color: #fff; box-shadow: 0 10px 28px rgba(7, 61, 112, .28); transition: transform .25s, opacity .25s; }
   .tax-dock.is-off { transform: translateY(16px); opacity: 0; pointer-events: none; }
   .dock-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
-  .dock-label { font-size: .72rem; color: #d9cfbd; }
-  .dock-amount { font-size: 1.3rem; color: #f3d48a; font-weight: 700; }
+  .dock-label { font-size: .72rem; color: #cfe6f7; }
+  .dock-amount { font-size: 1.3rem; color: #b6efff; font-weight: 700; }
   .tax-dock[data-state=refund] .dock-amount { color: #9fe0b5; }
-  .dock-sub { font-size: .7rem; color: #bdb3a2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dock-sub { font-size: .7rem; color: #cfe6f7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dock-btn { flex: none; padding: 10px 14px; border-radius: 10px; background: #056aa8; color: #fff; font-size: .85rem; font-weight: 600; text-decoration: none; }
   body:has(.tax-dock) .site-footer { padding-bottom: 90px; }
 }
