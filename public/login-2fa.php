@@ -54,6 +54,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 ?>
 <div class="container narrow">
   <div class="card auth-card">
+    <a class="pill-link is-back auth-back" href="<?= e(url('login-2fa.php')) ?>?cancel=1">ใช้บัญชีอื่น</a>
     <h1>กรอกรหัสจากอีเมล</h1>
     <p class="muted">เราส่งรหัส 6 หลักไปที่ <strong><?= e($masked) ?></strong> แล้ว รหัสใช้ได้ <?= intdiv(TwoFactor::CODE_TTL, 60) ?> นาที</p>
     <?php if ($error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endif; ?>
@@ -73,9 +74,8 @@ require APP_ROOT . '/src/views/layout_top.php';
     <form method="post" class="center otp-resend">
       <?= csrf_field() ?>
       <span class="muted small">ไม่ได้รับอีเมล? ดูในโฟลเดอร์ Junk / สแปม หรือ</span>
-      <button class="linklike small" name="action" value="resend"<?= $wait ? ' disabled title="รอ ' . $wait . ' วินาที"' : '' ?>>ส่งรหัสใหม่<?= $wait ? " (รอ {$wait} วินาที)" : '' ?></button>
+      <button class="btn btn-sm btn-ghost" name="action" value="resend"<?= $wait ? ' disabled title="รอ ' . $wait . ' วินาที"' : '' ?>>ส่งรหัสใหม่<?= $wait ? " (รอ {$wait} วินาที)" : '' ?></button>
     </form>
-    <p class="center small"><a href="<?= e(url('login-2fa.php')) ?>?cancel=1">ยกเลิก / เข้าสู่ระบบด้วยบัญชีอื่น</a></p>
   </div>
 </div>
 <?php require APP_ROOT . '/src/views/layout_bottom.php'; ?>
