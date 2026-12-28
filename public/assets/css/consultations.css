@@ -20,6 +20,7 @@
 .consult-card .btn { margin-top:auto; }
 .consult-note { margin:30px auto 0; max-width:850px; text-align:center; padding:16px; border-radius:12px; background:#e9f7ff; color:#075f96; }
 .consult-book-wrap { max-width: 1030px; }
+.consult-book-wrap .breadcrumb, .acc-main .breadcrumb { justify-content: flex-start; }
 .consult-book-head { display:flex; align-items:center; gap:16px; margin:20px 0; }
 .consult-book-head h1 { margin:0 0 4px; }
 .consult-book-head p { margin:0; }

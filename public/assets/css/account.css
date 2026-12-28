@@ -143,7 +143,6 @@ select.bank-select.is-enhanced { position: absolute; width: 1px; height: 1px; op
 .acc-steps li.is-done .acc-step-text strong { color: var(--muted); }
 .acc-steps .btn { padding: 6px 12px; font-size: .82rem; flex: none; }
 .acc-panels { margin-bottom: 8px; align-items: stretch; }
-.acc-panels .ov-panel:first-child { grid-row: auto; }   /* ยกเลิก span 2 ของหลังบ้านใน dashboard.css */
 .acc-panels .recent-ext { flex: none; }
 .acc-dl { flex: none; padding: 6px 12px; font-size: .82rem; }
 .acc-sec-ico { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: #fbe4df; color: #b4432f; }
@@ -159,6 +158,7 @@ select.bank-select.is-enhanced { position: absolute; width: 1px; height: 1px; op
   .acc-setup-bar { flex-basis: 100%; }
 }
 .acc-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.acc-panels > :last-child:nth-child(odd) { grid-column: 1 / -1; }   /* กล่องสุดท้ายที่เหลือเดี่ยว: กว้างเต็มแถว ไม่เหลือช่องว่าง */
 @media (max-width: 900px) { .acc-panels { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) { .acc-steps li.is-done { display: none; } }
 
@@ -293,13 +293,15 @@ select.bank-select.is-enhanced { position: absolute; width: 1px; height: 1px; op
 .set-card .field input:not(.otp-input) { text-align: left; }
 
 /* Micro-consultation */
-.consult-provider-settings { margin-bottom:20px; }
+.consult-provider-settings, .consult-queue { margin-bottom:20px; }
 .consult-provider-settings .check { grid-column:1/-1; margin-bottom:16px; }
 .set-inline .set-span { grid-column:1/-1; }
 .consult-booking { display:flex; justify-content:space-between; gap:22px; padding:18px 0; border-bottom:1px solid var(--line); }
 .consult-booking:last-child { border:0; padding-bottom:0; }
 .consult-booking p { margin:5px 0; font-size:.9rem; }
 .consult-booking-side { min-width:230px; display:flex; flex-direction:column; align-items:flex-end; gap:9px; }
+.consult-done { width:100%; text-align:right; }
+.consult-done[open] .consult-manage { margin-top:8px; }
 .consult-manage { width:100%; display:grid; gap:7px; }
 .consult-manage input,.consult-manage select,.consult-manage textarea { font:inherit; border:1px solid var(--line); border-radius:7px; padding:7px; width:100%; }
 .consult-manage .btn { align-self:end; }

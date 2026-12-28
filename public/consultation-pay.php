@@ -70,9 +70,9 @@ require APP_ROOT . '/src/views/layout_top.php';
     <div class="cart-total"><span>ยอดชำระ</span><strong>฿<?= number_format($booking['price_satang'] / 100) ?></strong></div>
     <?php if ($error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endif; ?>
     <?php if ($booking['status'] === 'confirmed'): ?>
-      <div class="alert alert-success">ชำระเงินแล้วและยืนยันนัดเรียบร้อย <a href="<?= e(url('account/consultations.php')) ?>">ดูรายละเอียดนัด</a></div>
+      <div class="alert alert-success">ชำระเงินแล้วและยืนยันนัดเรียบร้อย <a class="pill-link" href="<?= e(url('account/consultations.php')) ?>">ดูรายละเอียดนัด</a></div>
     <?php elseif ($booking['status'] !== 'payment_pending'): ?>
-      <div class="alert alert-info">รายการนี้ไม่อยู่ในสถานะรอชำระเงิน <a href="<?= e(url('account/consultations.php')) ?>">กลับไปดูนัดหมาย</a></div>
+      <div class="alert alert-info">รายการนี้ไม่อยู่ในสถานะรอชำระเงิน <a class="pill-link is-back" href="<?= e(url('account/consultations.php')) ?>">กลับไปดูนัดหมาย</a></div>
     <?php elseif ($provider === 'mock'): ?>
       <div class="alert alert-info small"><strong>โหมดจำลอง:</strong> ปุ่มด้านล่างใช้จำลองการชำระเงิน ไม่ตัดเงินจริง</div>
       <form method="post" class="pay-actions"><?= csrf_field() ?><input type="hidden" name="action" value="mock_pay">

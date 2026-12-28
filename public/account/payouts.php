@@ -19,11 +19,11 @@ require APP_ROOT . '/src/views/layout_top.php';
   <p><a class="pill-link is-back" href="<?= e(url('account/sales.php')) ?>">รายการขาย</a></p></div></section>
 <div class="container">
   <?php if (!$acct): ?>
-    <div class="alert alert-error">ยังไม่มีบัญชีรับเงิน — <a href="<?= e(url('account/seller.php?next=' . rawurlencode('account/payouts.php'))) ?>">กรอกข้อมูลผู้ขายและบัญชีรับเงิน</a> ก่อน จึงจะโอนรายได้ได้</div>
+    <div class="alert alert-error">ยังไม่มีบัญชีรับเงิน — <a class="pill-link" href="<?= e(url('account/seller.php?next=' . rawurlencode('account/payouts.php'))) ?>">กรอกข้อมูลผู้ขายและบัญชีรับเงิน</a> ก่อน จึงจะโอนรายได้ได้</div>
   <?php elseif (!$acct['verified'] || trim((string) $acct['address']) === ''): ?>
     <div class="alert alert-info">
       <?= !$acct['verified'] ? 'บัญชีรับเงินของคุณรอแอดมินตรวจสอบ ' : '' ?>
-      <?= trim((string) $acct['address']) === '' ? 'กรุณา<a href="' . e(url('account/seller.php')) . '">เพิ่มที่อยู่</a>สำหรับออกหนังสือรับรองการหักภาษี ณ ที่จ่าย ' : '' ?>
+      <?= trim((string) $acct['address']) === '' ? 'กรุณา <a class="pill-link" href="' . e(url('account/seller.php')) . '">เพิ่มที่อยู่</a>สำหรับออกหนังสือรับรองการหักภาษี ณ ที่จ่าย ' : '' ?>
       — ยอดจะรวมเข้ารอบโอนเมื่อข้อมูลครบและได้รับการยืนยัน</div>
   <?php endif; ?>
 
@@ -51,7 +51,7 @@ require APP_ROOT . '/src/views/layout_top.php';
     <div class="card table-wrap adm-cards"><table class="data">
       <thead><tr><th>อ้างอิง</th><th>ยอดขายช่วง</th><th class="num">รายการ</th><th class="num">รายได้</th><th class="num">ภาษีหัก</th><th class="num">โอนสุทธิ</th><th>สถานะ</th><th></th></tr></thead>
       <tbody><?php foreach ($list as $p): ?>
-        <tr><td class="mono"><?= e(Payouts::ref($p)) ?></td>
+        <tr><td class="mono nowrap"><?= e(Payouts::ref($p)) ?></td>
           <td class="small"><?= e(thai_date($p['period_start'])) ?> – <?= e(thai_date($p['period_end'])) ?></td>
           <td class="num"><?= (int) $p['item_count'] ?></td>
           <td class="num"><?= $m((int) $p['gross_satang']) ?></td><td class="num"><?= $m((int) $p['wht_satang']) ?></td>
@@ -60,7 +60,7 @@ require APP_ROOT . '/src/views/layout_top.php';
             <div class="muted small">
               <?php if ($p['status'] === 'paid'): ?><?= e(thai_date($p['paid_at'])) ?> · <?= Shop::bankBadge((string) $p['bank_code']) ?> xxx<?= e(substr((string) $p['bank_account'], -4)) ?>
               <?php elseif ($p['status'] === 'failed'): ?><?= e((string) $p['failure_reason']) ?> (ยอดกลับเข้ารอบถัดไป)<?php endif; ?></div></td>
-          <td><?php if ($p['wht_doc_no']): ?><a href="<?= e(url('account/wht-cert.php?id=' . (int) $p['id'])) ?>" target="_blank">50 ทวิ</a><?php endif; ?></td></tr>
+          <td class="nowrap"><?php if ($p['wht_doc_no']): ?><a class="pill-link is-out" href="<?= e(url('account/wht-cert.php?id=' . (int) $p['id'])) ?>" target="_blank" rel="noopener">50 ทวิ</a><?php endif; ?></td></tr>
       <?php endforeach; ?></tbody></table></div>
   <?php endif; ?>
 </div>
