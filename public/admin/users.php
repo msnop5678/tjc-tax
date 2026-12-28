@@ -108,22 +108,22 @@ require APP_ROOT . '/src/views/layout_top.php';
 <?php endif; ?>
 
 <div class="users-bar">
-  <nav class="adm-subtabs" aria-label="กรองตามฝั่ง">
+  <nav class="adm-subtabs live-tabs" aria-label="กรองตามฝั่ง">
     <?php foreach (['' => ['ทั้งหมด', $counts['total']], 'customer' => ['ลูกค้า', $counts['customer']], 'accountant' => ['นักบัญชี', $counts['accountant']], 'admin' => ['แอดมิน', $counts['admin']], 'deleted' => ['ลบบัญชีแล้ว', $counts['deleted']]] as $k => [$label, $n]): ?>
       <a href="<?= e($link(['side' => $k, 'page' => null])) ?>"<?= $side === $k ? ' class="active" aria-current="page"' : '' ?>><?= e($label) ?> <span class="users-n"><?= number_format((int) $n) ?></span></a>
     <?php endforeach; ?>
   </nav>
-  <form method="get" class="adm-search" id="users-search">
+  <form method="get" class="adm-search" id="live-search">
     <input type="hidden" name="side" value="<?= e($side) ?>">
     <input type="search" name="q" value="<?= e($q) ?>" placeholder="ชื่อ อีเมล เลขบัตร หรือสำนักงาน" aria-label="ค้นหาด้วยชื่อ ชื่อผู้ใช้ อีเมล เลขบัตรประชาชน หรือชื่อสำนักงาน">
     <button class="btn btn-primary btn-sm">ค้นหา</button>
   </form>
 </div>
 
-<p class="muted small users-found" role="status"><?= $q !== '' ? 'พบ ' . number_format($total) . ' คน' : '' ?></p>
-<div id="users-results" tabindex="-1">
+<p class="muted small live-found" role="status"><?= $q !== '' ? 'พบ ' . number_format($total) . ' คน' : '' ?></p>
+<div id="live-results" tabindex="-1">
 <?php if (!$rows): ?><div class="adm-empty"><p>ไม่พบผู้ใช้ตามเงื่อนไขนี้</p></div><?php else: ?>
-<div class="adm-table adm-cards table-wrap"><table class="data users-table">
+<div class="adm-table adm-cards table-wrap"><table class="data list-table users-table">
   <thead><tr><th>ผู้ใช้</th><th>ฝั่ง</th><th>ผู้ให้บริการ / สำนักงาน</th><th class="num">สินค้า</th><th class="num">ซื้อแล้ว</th><th>สมัครเมื่อ</th></tr></thead>
   <tbody><?php foreach ($rows as $r): $rs = Auth::side($r); ?>
     <tr>

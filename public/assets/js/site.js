@@ -548,33 +548,35 @@ document.addEventListener('ajax:done', function (ev) {
   sel.className = 'side-select role-' + side;
 });
 
-// ผู้ใช้ทั้งหมด (admin/users.php): ค้นหาระหว่างพิมพ์ / กดแท็บ / เปลี่ยนหน้า โดยเปลี่ยนเฉพาะรายชื่อ
+// รายการหลังบ้าน (admin/users.php, admin/products.php): ค้นหาระหว่างพิมพ์ / กรอง / กดแท็บ / เปลี่ยนหน้า โดยเปลี่ยนเฉพาะ #live-results
 // ฟังที่ document เพราะ tjcSwap เปลี่ยนเนื้อหาทั้งหน้าได้
 (function () {
   if (!window.fetch || !window.DOMParser || !window.URLSearchParams || !history.replaceState) return;
   var timer, seq = 0;
 
+  function fields(form) { return form.querySelectorAll('input[name], select[name]'); }
+
   function search(form) {
     var qs = new URLSearchParams();
-    form.querySelectorAll('input[name]').forEach(function (el) { if (el.value.trim()) qs.append(el.name, el.value.trim()); });
+    fields(form).forEach(function (el) { if (el.value.trim()) qs.append(el.name, el.value.trim()); });
     load(window.location.pathname + (qs.toString() ? '?' + qs : ''), 'replaceState');
   }
 
   // save: 'pushState' = แท็บ/เลขหน้า, 'replaceState' = ค้นหา, ไม่ระบุ = กดย้อนกลับ (URL เปลี่ยนไปแล้ว)
-  function load(url, save) {
+  // refill: เปลี่ยนค่าในช่องกรองให้ตรงกับผลลัพธ์ด้วย (ย้อนกลับ / ล้างตัวกรอง)
+  function load(url, save, refill) {
     clearTimeout(timer);
-    var my = ++seq, results = document.getElementById('users-results');
+    var my = ++seq, results = document.getElementById('live-results');
     results.setAttribute('aria-busy', 'true');
     return fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'text/html' } })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
       .then(function (html) {
         if (my !== seq) return;   // มีคำค้นหรือการกดใหม่กว่าแล้ว
-        var doc = new DOMParser().parseFromString(html, 'text/html'), neu = doc.getElementById('users-results');
+        var doc = new DOMParser().parseFromString(html, 'text/html'), neu = doc.getElementById('live-results');
         if (!neu) { window.location.href = url; return; }   // เช่น หมดเวลาเข้าสู่ระบบ
-        ['.users-found', '.users-bar .adm-subtabs'].forEach(function (s) { document.querySelector(s).innerHTML = doc.querySelector(s).innerHTML; });
-        var form = document.getElementById('users-search'), nForm = doc.getElementById('users-search');
-        form.elements.side.value = nForm.elements.side.value;
-        if (!save) form.elements.q.value = nForm.elements.q.value;
+        ['.live-found', '.live-tabs', '.live-clear'].forEach(function (s) { var el = document.querySelector(s); if (el) el.innerHTML = doc.querySelector(s).innerHTML; });
+        var form = document.getElementById('live-search');
+        fields(doc.getElementById('live-search')).forEach(function (n) { if (refill || n.type === 'hidden') form.elements[n.name].value = n.value; });
         results.innerHTML = neu.innerHTML;
         results.removeAttribute('aria-busy');
         tjcLabelTables(results);
@@ -585,37 +587,42 @@ document.addEventListener('ajax:done', function (ev) {
         if (my !== seq) return;
         if (!save) { window.location.reload(); return; }
         results.removeAttribute('aria-busy');
-        tjcToast('error', 'โหลดรายชื่อไม่สำเร็จ รายชื่อยังเป็นผลเดิม กรุณาลองใหม่');
+        tjcToast('error', 'โหลดรายการไม่สำเร็จ ข้อมูลที่เห็นยังเป็นผลเดิม กรุณาลองใหม่');
       });
   }
 
   document.addEventListener('input', function (ev) {
-    var form = ev.target.closest && ev.target.closest('#users-search');
+    var form = ev.target.closest && ev.target.closest('#live-search');
     if (!form) return;
     clearTimeout(timer);
     timer = setTimeout(function () { search(form); }, 300);
   });
   document.addEventListener('submit', function (ev) {
-    if (ev.target.id !== 'users-search') return;
+    if (ev.target.id !== 'live-search') return;
     ev.preventDefault();
     search(ev.target);
   });
   document.addEventListener('click', function (ev) {
-    var a = ev.target.closest && ev.target.closest('.users-bar .adm-subtabs a, #users-results .pager a');
+    var a = ev.target.closest && ev.target.closest('.live-tabs a, .live-clear a, #live-results .pager a');
     if (!a || ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
     ev.preventDefault();
-    var pager = !!a.closest('.pager'), url = new URL(a.href), q = document.getElementById('users-search').elements.q.value.trim();
-    // เพิ่งพิมพ์คำค้นแล้วกดทันที: ใช้คำล่าสุด และเริ่มที่หน้า 1
-    if (q !== (url.searchParams.get('q') || '')) { url.searchParams.set('q', q); url.searchParams.delete('page'); }
-    load(url.href, 'pushState').then(function (ok) {
+    var pager = !!a.closest('.pager'), clear = !!a.closest('.live-clear'), url = new URL(a.href);
+    // เพิ่งแก้ช่องกรองแล้วกดทันที: ใช้ค่าล่าสุด และเริ่มที่หน้า 1
+    if (!clear) fields(document.getElementById('live-search')).forEach(function (el) {
+      var v = el.value.trim();
+      if (el.type === 'hidden' || v === (url.searchParams.get(el.name) || '')) return;
+      if (v) url.searchParams.set(el.name, v); else url.searchParams.delete(el.name);
+      url.searchParams.delete('page');
+    });
+    load(url.href, 'pushState', clear).then(function (ok) {
       if (!ok) return;
       if (pager) {
-        document.getElementById('users-results').focus({ preventScroll: true });
-        window.scrollTo(0, document.querySelector('.users-bar').getBoundingClientRect().top + window.pageYOffset - 96);
-      } else document.querySelector('.users-bar .adm-subtabs .active').focus({ preventScroll: true });
+        document.getElementById('live-results').focus({ preventScroll: true });
+        window.scrollTo(0, document.querySelector('.live-tabs').getBoundingClientRect().top + window.pageYOffset - 96);
+      } else document.querySelector(clear ? '#live-search [name="q"]' : '.live-tabs .active').focus({ preventScroll: true });
     });
   });
-  window.addEventListener('popstate', function () { if (document.getElementById('users-results')) load(window.location.href); });
+  window.addEventListener('popstate', function () { if (document.getElementById('live-results')) load(window.location.href, null, true); });
 })();
 
 // ผู้ใช้ทั้งหมด: เปิด/ปิดฟอร์มเพิ่มผู้ใช้โดยไม่โหลดหน้า (ปิด JavaScript = ใช้ลิงก์ ?add=1 ตามปกติ)
@@ -699,10 +706,10 @@ document.addEventListener('DOMContentLoaded', function () {
   window.addEventListener('popstate', function () { load(window.location.href, false); });
 });
 
-// เมนู ☰ บนมือถือ (<details class="nav-menu">): กดนอกเมนู กด Esc หรือกดย้อนกลับมาหน้าเดิม = ปิด
+// เมนู ☰ บนมือถือ (<details class="nav-menu">) และเมนูจัดการสินค้า (.pa-menu): กดนอกเมนู กด Esc หรือกดย้อนกลับมาหน้าเดิม = ปิด
 (function () {
-  function close() { var m = document.querySelector('.nav-menu[open]'); if (m) m.open = false; return m; }
-  document.addEventListener('click', function (ev) { if (ev.target.closest && !ev.target.closest('.nav-menu')) close(); });
+  function close() { var m = document.querySelector('.nav-menu[open], .pa-menu[open]'); if (m) m.open = false; return m; }
+  document.addEventListener('click', function (ev) { if (ev.target.closest && !ev.target.closest('.nav-menu, .pa-menu')) close(); });
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { var m = close(); if (m) m.querySelector('summary').focus(); } });
   window.addEventListener('pagehide', close);
 })();
