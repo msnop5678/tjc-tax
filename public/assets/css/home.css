@@ -1,9 +1,9 @@
 /* home.css — หน้าแรก */
 
 /* hero (หน้าแรก) */
-.hero { background: linear-gradient(180deg, #fbf6ef 0%, #f6eee2 100%); overflow: hidden; }
+.hero { background: linear-gradient(180deg, #f3f9fe 0%, #dcf0fb 100%); overflow: hidden; }
 .hero-inner { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 24px; min-height: 520px; padding-top: 24px; padding-bottom: 24px; }
-.hero-art svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 18px 30px rgba(120, 90, 40, .10)); }
+.hero-art svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 18px 30px rgba(7, 61, 112, .10)); }
 .hero-card { background: var(--cream); border-radius: 10px; padding: clamp(28px, 4vw, 56px) clamp(24px, 3.5vw, 44px); }
 .hero-card h1 { font-size: clamp(1.9rem, 3.4vw, 2.7rem); color: var(--primary); line-height: 1.2; margin: 6px 0 14px; }
 .hero-card p { color: #333; font-size: 1.05rem; margin: 0 0 28px; max-width: 480px; }
@@ -35,7 +35,7 @@
 .hero-3d { perspective: 1100px; }
 .hero-3d svg { overflow: visible; transform-origin: 50% 60%; will-change: transform;
   transform: rotateX(calc(var(--rx, 0) * 1deg)) rotateY(calc(var(--ry, 0) * 1deg));
-  animation: h3-drift 14s ease-in-out infinite; filter: drop-shadow(0 26px 34px rgba(120, 90, 40, .16)); }
+  animation: h3-drift 14s ease-in-out infinite; filter: drop-shadow(0 26px 34px rgba(7, 61, 112, .16)); }
 @keyframes h3-drift {
   0%, 100% { translate: 0 0; rotate: 0deg; }
   50% { translate: 0 -6px; rotate: -.6deg; }
@@ -166,17 +166,17 @@
 /* การ์ดภาพ: เอียงตามเมาส์ (--rx/--ry จาก site.js), ไอคอนลอยออกมาด้านหน้า, แสงสะท้อนตามตำแหน่งเมาส์ */
 .range-art.tilt { position: relative; overflow: hidden; transform-style: preserve-3d; will-change: transform;
   transform: perspective(800px) rotateX(calc(var(--rx, 0) * 1deg)) rotateY(calc(var(--ry, 0) * 1deg));
-  transition: transform .5s cubic-bezier(.2, .8, .2, 1), box-shadow .3s; box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 10px 24px -18px rgba(90, 65, 20, .5); }
+  transition: transform .5s cubic-bezier(.2, .8, .2, 1), box-shadow .3s; box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 10px 24px -18px rgba(7, 61, 112, .5); }
 .range-art.tilt.is-tilting { transition: transform .08s linear, box-shadow .3s; }
-.range-item:hover .range-art.tilt { box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 26px 40px -22px rgba(90, 65, 20, .55); }
+.range-item:hover .range-art.tilt { box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 26px 40px -22px rgba(7, 61, 112, .55); }
 .range-art.tilt::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s;
   background: radial-gradient(circle at var(--gx, 50%) var(--gy, 30%), rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 55%); }
 .range-item:hover .range-art.tilt::after { opacity: 1; }
-.range-art.tilt svg { transition: transform .5s cubic-bezier(.2, .8, .2, 1), filter .3s; filter: drop-shadow(0 6px 6px rgba(80, 60, 20, .12));
+.range-art.tilt svg { transition: transform .5s cubic-bezier(.2, .8, .2, 1), filter .3s; filter: drop-shadow(0 6px 6px rgba(7, 61, 112, .12));
   animation: rs-float 5s ease-in-out infinite; }
 .range-item:nth-child(2) .range-art svg { animation-delay: -1.7s; }
 .range-item:nth-child(3) .range-art svg { animation-delay: -3.4s; }
-.range-item:hover .range-art.tilt svg { transform: translateZ(40px) scale(1.08); filter: drop-shadow(0 14px 12px rgba(80, 60, 20, .2)); }
+.range-item:hover .range-art.tilt svg { transform: translateZ(40px) scale(1.08); filter: drop-shadow(0 14px 12px rgba(7, 61, 112, .2)); }
 @keyframes rs-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
 
 /* เครื่องคิดเลข: กดปุ่มไล่ทีละปุ่ม แล้ว "=" สว่าง ตัวเลขบนจอยืด */

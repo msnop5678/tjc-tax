@@ -35,6 +35,9 @@ if (is_post()) {
             break;
         case 'verify_accountant':
             $pdo->prepare('UPDATE accountant_profiles SET is_verified = 1 - is_verified WHERE id = ?')->execute([$id]);
+            $on = $pdo->prepare('SELECT office_name, is_verified FROM accountant_profiles WHERE id = ?');
+            $on->execute([$id]);
+            if ($o = $on->fetch()) flash('success', ($o['is_verified'] ? 'ยืนยัน “' : 'ยกเลิกการยืนยัน “') . $o['office_name'] . '” แล้ว');
             break;
         case 'mail_retry':
             $pdo->prepare("UPDATE email_outbox SET status = 'queued', attempts = 0, send_after = NOW(), last_error = NULL WHERE id = ? AND status = 'failed'")->execute([$id]);
@@ -61,7 +64,7 @@ if (is_post()) {
             }
             break;
     }
-    redirect(url('admin/') . '?tab=' . rawurlencode(input('tab', 'products')));
+    redirect(safe_next(input('back'), 'admin/?tab=' . rawurlencode(input('tab', 'products'))));
 }
 
 $tabPerm = ['products' => 'products_review', 'sellers' => 'sellers_verify', 'accountants' => 'offices_verify', 'orders' => 'orders_view', 'emails' => 'emails'];
@@ -301,24 +304,71 @@ require APP_ROOT . '/src/views/layout_top.php';
       <?php endforeach; ?></tbody></table></div>
     <?php endif; ?>
 
-  <?php elseif ($tab === 'accountants'): $rows = $pdo->query('SELECT a.*, u.email, p.title pv_title, p.first_name pv_first, p.last_name pv_last, p.national_id pv_id, p.province pv_province, p.work_type pv_work FROM accountant_profiles a JOIN users u ON u.id = a.user_id LEFT JOIN provider_profiles p ON p.user_id = a.user_id ORDER BY a.created_at DESC LIMIT 300')->fetchAll(); ?>
-    <div class="adm-head is-title"><?= $admTitleIcon() ?><div><h2>สำนักงานบัญชี</h2><p>ตรวจชื่อ-เลขบัตรประชาชนของผู้ให้บริการ และเลขใบอนุญาต CPA / TA ก่อนกดยืนยัน สำนักงานที่ยืนยันแล้วจะมีป้าย "ยืนยันตัวตน" ในทำเนียบ และป้าย CPA / TA จะแสดงเฉพาะสำนักงานที่ยืนยันแล้ว (ตรวจ CPA กับสภาวิชาชีพบัญชี, TA กับกรมสรรพากร) · ถ้าเจ้าของแก้เลขใบอนุญาตภายหลัง สถานะจะกลับเป็นรอตรวจ</p></div></div>
-    <?php if (!$rows): ?><div class="adm-empty"><p>ยังไม่มีสำนักงานบัญชี</p></div><?php else: ?>
-    <div class="adm-table adm-cards table-wrap"><table class="data">
-      <thead><tr><th>สำนักงาน</th><th>ผู้ให้บริการ (ไม่เปิดเผย)</th><th>จังหวัด</th><th>CPA / TA</th><th>แพ็กเกจ</th><th>ยืนยันตัวตน</th></tr></thead>
-      <tbody><?php foreach ($rows as $r): ?>
-        <tr><td><a href="<?= e(url('accountant.php?slug=' . rawurlencode($r['slug']))) ?>" target="_blank"><strong><?= e($r['office_name']) ?></strong></a><div class="muted small"><?= e($r['email']) ?></div></td>
-          <td><?php if ($r['pv_id']): ?><strong><?= e($r['pv_title'] . $r['pv_first'] . ' ' . $r['pv_last']) ?></strong><div class="small mono"><?= e($r['pv_id']) ?></div><span class="work-badge work-<?= e($r['pv_work']) ?>"><?= e(Providers::workLabel($r['pv_work'])) ?></span><?php else: ?><span class="muted small">ยังไม่กรอก</span><?php endif; ?></td>
-          <td><?= e($r['province']) ?></td><td class="small mono"><?= e($r['license_cpa'] ?: '-') ?> / <?= e($r['license_ta'] ?: '-') ?></td>
-          <td><form method="post"><?= csrf_field() ?><input type="hidden" name="tab" value="accountants"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><input type="hidden" name="action" value="plan">
+  <?php elseif ($tab === 'accountants'):
+      $q = str_limit(input('q'), 100);
+      // "รอตรวจ" นับแบบเดียวกับตัวเลขในเมนูซ้าย (admin_nav.php)
+      $hasLic = "(COALESCE(a.license_cpa, '') <> '' OR COALESCE(a.license_ta, '') <> '')";
+      $ofcWhere = ['todo' => "a.is_verified = 0 AND $hasLic", 'verified' => 'a.is_verified = 1', 'nolic' => "a.is_verified = 0 AND NOT $hasLic"];
+      $state = isset($ofcWhere[input('state')]) ? input('state') : '';
+      $page = max(1, (int) input('page', '1'));
+      $per = 50;
+      $where = $state === '' ? '1=1' : $ofcWhere[$state];
+      $args = [];
+      if ($q !== '') {
+          $where .= ' AND (LOWER(a.office_name) LIKE ? OR LOWER(u.email) LIKE ? OR a.province LIKE ? OR p.national_id LIKE ? OR CONCAT(p.first_name, " ", p.last_name) LIKE ? OR a.license_cpa LIKE ? OR a.license_ta LIKE ?)';
+          $args = array_fill(0, 7, '%' . addcslashes(mb_strtolower($q), '%_\\') . '%');
+      }
+      $from = "FROM accountant_profiles a JOIN users u ON u.id = a.user_id LEFT JOIN provider_profiles p ON p.user_id = a.user_id WHERE $where";
+      $st = $pdo->prepare("SELECT COUNT(*) $from");
+      $st->execute($args);
+      $total = (int) $st->fetchColumn();
+      $pages = max(1, (int) ceil($total / $per));
+      $page = min($page, $pages);   // ยืนยันรายการสุดท้ายของหน้า → รายการลดลง ให้ถอยมาหน้าที่ยังมี
+      $st = $pdo->prepare("SELECT a.*, u.email, u.avatar_url, p.title pv_title, p.first_name pv_first, p.last_name pv_last, p.national_id pv_id, p.work_type pv_work
+          $from ORDER BY a.created_at DESC, a.id DESC LIMIT $per OFFSET " . (($page - 1) * $per));
+      $st->execute($args);
+      $rows = $st->fetchAll();
+      $cnt = $pdo->query("SELECT COUNT(*) total, COALESCE(SUM({$ofcWhere['todo']}), 0) todo, COALESCE(SUM({$ofcWhere['verified']}), 0) verified, COALESCE(SUM({$ofcWhere['nolic']}), 0) nolic FROM accountant_profiles a")->fetch();
+      $link = fn(array $over) => url('admin/') . '?' . http_build_query(array_filter($over + ['tab' => 'accountants', 'state' => $state, 'q' => $q]));
+      $back = $link(['page' => $page > 1 ? $page : null]); ?>
+    <div class="adm-head is-title"><?= $admTitleIcon() ?><div><h2>สำนักงานบัญชี</h2><p>ตรวจตัวตนและเลขใบอนุญาตก่อนยืนยัน (CPA กับสภาวิชาชีพบัญชี, TA กับกรมสรรพากร) ยืนยันแล้วป้ายจะขึ้นในทำเนียบทันที · ถ้าเจ้าของแก้เลขใบอนุญาตภายหลัง ต้องตรวจใหม่</p></div></div>
+    <div class="users-bar">
+      <nav class="adm-subtabs live-tabs" aria-label="กรองตามสถานะ">
+        <?php foreach (['' => ['ทั้งหมด', $cnt['total']], 'todo' => ['รอตรวจ', $cnt['todo']], 'verified' => ['ยืนยันแล้ว', $cnt['verified']], 'nolic' => ['ไม่มีใบอนุญาต', $cnt['nolic']]] as $k => [$label, $n]): ?>
+          <a href="<?= e($link(['state' => $k])) ?>"<?= $state === $k ? ' class="active" aria-current="page"' : '' ?>><?= e($label) ?> <span class="users-n"><?= number_format((int) $n) ?></span></a>
+        <?php endforeach; ?>
+      </nav>
+      <form method="get" class="adm-search" id="live-search">
+        <input type="hidden" name="tab" value="accountants"><input type="hidden" name="state" value="<?= e($state) ?>">
+        <input type="search" name="q" value="<?= e($q) ?>" placeholder="สำนักงาน ชื่อ อีเมล หรือเลขใบอนุญาต" aria-label="ค้นหาด้วยชื่อสำนักงาน ชื่อผู้ให้บริการ อีเมล จังหวัด เลขบัตรประชาชน หรือเลขใบอนุญาต">
+        <button class="btn btn-primary btn-sm">ค้นหา</button>
+      </form>
+    </div>
+    <p class="muted small live-found" role="status"><?= $q !== '' ? 'พบ ' . number_format($total) . ' สำนักงาน' : '' ?></p>
+    <div id="live-results" tabindex="-1">
+    <?php if (!$rows): ?><div class="adm-empty"><p><?= $q !== '' ? 'ไม่พบสำนักงานตามเงื่อนไขนี้' : ($state === 'todo' ? 'ไม่มีสำนักงานรอตรวจ' : 'ยังไม่มีสำนักงานบัญชี') ?></p></div><?php else: ?>
+    <div class="adm-table adm-cards table-wrap"><table class="data list-table ofc-table">
+      <thead><tr><th>สำนักงาน</th><th>ผู้ให้บริการ (ไม่เปิดเผย)</th><th>ใบอนุญาต</th><th>แพ็กเกจ</th><th>ยืนยันตัวตน</th></tr></thead>
+      <tbody><?php foreach ($rows as $r): $ok = (bool) $r['is_verified']; ?>
+        <tr><td><div class="users-who"><?= avatar_html(['display_name' => $r['office_name'], 'avatar_url' => $r['avatar_url']], 'set-avatar-sm') ?><div><a href="<?= e(url('accountant.php?slug=' . rawurlencode($r['slug']))) ?>" target="_blank"><strong><?= e($r['office_name']) ?></strong></a>
+            <div class="muted small"><?= e($r['province']) ?> · <?= e($r['email']) ?></div></div></div></td>
+          <td><?php if ($r['pv_id']): ?><?= e($r['pv_title'] . $r['pv_first'] . ' ' . $r['pv_last']) ?><div class="muted small"><?= e($r['pv_id']) ?> · <?= e(Providers::workLabel($r['pv_work'])) ?></div><?php else: ?><span class="muted small">ยังไม่กรอก</span><?php endif; ?></td>
+          <td><?php foreach (['CPA' => $r['license_cpa'], 'TA' => $r['license_ta']] as $lk => $lv): if ((string) $lv !== ''): ?><div class="ofc-lic"><span><?= $lk ?></span> <?= e($lv) ?></div><?php endif; endforeach; ?></td>
+          <td><form method="post"><?= csrf_field() ?><input type="hidden" name="tab" value="accountants"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><input type="hidden" name="action" value="plan"><input type="hidden" name="back" value="<?= e($back) ?>">
             <select name="plan" class="adm-select" data-autosubmit data-current="<?= e($r['plan']) ?>" aria-label="แพ็กเกจของ <?= e($r['office_name']) ?>"
-              data-confirm-change="เปลี่ยนแพ็กเกจของ “<?= e($r['office_name']) ?>” จาก {from} เป็น {to}?" data-confirm-title="เปลี่ยนแพ็กเกจ" data-confirm-ok="เปลี่ยนแพ็กเกจ"><?php foreach (['free', 'pro', 'premium'] as $pl): ?><option <?= $pl === $r['plan'] ? 'selected' : '' ?>><?= $pl ?></option><?php endforeach; ?></select></form></td>
-          <td><form method="post"><?= csrf_field() ?><input type="hidden" name="tab" value="accountants"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
-            <button class="btn btn-sm <?= $r['is_verified'] ? 'btn-verified' : 'btn-outline' ?>" name="action" value="verify_accountant"
-              data-confirm-title="<?= $r['is_verified'] ? 'ยกเลิกการยืนยันสำนักงาน' : 'ยืนยันสำนักงาน' ?>" data-confirm-ok="<?= $r['is_verified'] ? 'ยกเลิกการยืนยัน' : 'ยืนยันสำนักงาน' ?>"
-              data-confirm="<?= e($r['is_verified'] ? 'ยกเลิกการยืนยันของ “' . $r['office_name'] . '”? ป้ายยืนยันและ CPA/TA จะหายจากหน้าทำเนียบ' : 'ยืนยันสำนักงาน “' . $r['office_name'] . '” แล้ว — ตรวจเลขใบอนุญาตและตัวตนถูกต้อง? ป้ายยืนยันจะแสดงในหน้าทำเนียบทันที') ?>"><?= $r['is_verified'] ? '✓ ยืนยันแล้ว' : 'ยืนยันตัวตน' ?></button></form></td></tr>
+              data-confirm-change="เปลี่ยนแพ็กเกจของ “<?= e($r['office_name']) ?>” จาก {from} เป็น {to}?" data-confirm-title="เปลี่ยนแพ็กเกจ" data-confirm-ok="เปลี่ยนแพ็กเกจ"><?php foreach (['free', 'pro', 'premium'] as $pl): ?><option value="<?= $pl ?>"<?= $pl === $r['plan'] ? ' selected' : '' ?>><?= ucfirst($pl) ?></option><?php endforeach; ?></select>
+            <noscript><button class="btn btn-ghost btn-sm">บันทึก</button></noscript></form></td>
+          <td><form method="post" class="ofc-verify"><?= csrf_field() ?><input type="hidden" name="tab" value="accountants"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><input type="hidden" name="back" value="<?= e($back) ?>">
+            <?php if ($ok): ?><span class="ofc-ok">✓ ยืนยันแล้ว</span><?php endif; ?>
+            <button class="btn btn-sm <?= $ok ? 'btn-ghost' : 'btn-outline' ?>" name="action" value="verify_accountant"
+              data-confirm-title="<?= $ok ? 'ยกเลิกการยืนยันสำนักงาน' : 'ยืนยันสำนักงาน' ?>" data-confirm-ok="<?= $ok ? 'ยกเลิกการยืนยัน' : 'ยืนยันสำนักงาน' ?>"
+              data-confirm="<?= e($ok ? 'ยกเลิกการยืนยันของ “' . $r['office_name'] . '”? ป้ายยืนยันและ CPA/TA จะหายจากหน้าทำเนียบ' : 'ยืนยันสำนักงาน “' . $r['office_name'] . '” แล้ว — ตรวจเลขใบอนุญาตและตัวตนถูกต้อง? ป้ายยืนยันจะแสดงในหน้าทำเนียบทันที') ?>"><?= $ok ? 'ยกเลิก' : 'ยืนยันตัวตน' ?></button></form></td></tr>
       <?php endforeach; ?></tbody></table></div>
+    <?php if ($pages > 1): ?>
+      <nav class="pager" aria-label="หน้า"><?php for ($i = 1; $i <= $pages; $i++): ?><a href="<?= e($link(['page' => $i > 1 ? $i : null])) ?>" class="<?= $i === $page ? 'active' : '' ?>"><?= $i ?></a><?php endfor; ?></nav>
     <?php endif; ?>
+    <?php endif; ?>
+    </div>
 
   <?php elseif ($tab === 'emails'):
       $mf = in_array(input('status'), ['queued', 'sending', 'sent', 'failed'], true) ? input('status') : null;
@@ -357,7 +407,7 @@ require APP_ROOT . '/src/views/layout_top.php';
           <td class="actions"><a href="?tab=emails<?= $mf ? '&status=' . $mf : '' ?>&view=<?= (int) $r['id'] ?>">ดู</a>
             <?php if ($r['status'] === 'failed'): ?>
               <form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="tab" value="emails"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
-                <button class="linklike" name="action" value="mail_retry">ส่งใหม่</button></form>
+                <button class="btn btn-sm btn-ghost" name="action" value="mail_retry">ส่งใหม่</button></form>
             <?php endif; ?></td>
         </tr>
       <?php endforeach; ?></tbody></table></div>
@@ -378,18 +428,17 @@ require APP_ROOT . '/src/views/layout_top.php';
             <button class="linklike" name="action" value="attempt_refunded" data-confirm="คืนเงินรายการนี้ใน Opn Dashboard แล้ว?">คืนเงินแล้ว</button></form><?php endif; endforeach; ?></div>
     <?php endif; ?>
     <?php if (!$rows): ?><div class="adm-empty"><p>ยังไม่มีคำสั่งซื้อ</p></div><?php else: ?>
-    <div class="adm-table adm-cards table-wrap"><table class="data">
-      <thead><tr><th>เลขที่</th><th>ผู้ซื้อ</th><th class="num">ยอด (บาท)</th><th>สถานะ</th><th>การชำระเงิน</th><th>วันที่</th><th>ใบกำกับ</th></tr></thead>
+    <div class="adm-table adm-cards table-wrap"><table class="data ord-table">
+      <thead><tr><th>เลขที่ / วันที่</th><th>ผู้ซื้อ</th><th class="num">ยอด (บาท)</th><th>สถานะ</th><th>การชำระเงิน</th><th>ใบกำกับ</th></tr></thead>
       <tbody><?php foreach ($rows as $r): ?>
-        <tr><td class="mono"><?= e($r['order_no']) ?><?php if (in_array($r['status'], ['paid', 'refunded'], true)): ?><div><a class="small" href="<?= e(url('account/receipt.php?order=' . rawurlencode($r['order_no']))) ?>" target="_blank" rel="noopener">ใบเสร็จ</a></div><?php endif; ?></td><td class="small"><?= e($r['email']) ?></td><td class="num"><strong><?= number_format($r['total_satang'] / 100, 2) ?></strong></td>
+        <tr><td><span class="mono"><?= e($r['order_no']) ?></span><div class="muted small"><?= e(thai_date($r['created_at'])) ?></div><?php if (in_array($r['status'], ['paid', 'refunded'], true)): ?><div><a class="small" href="<?= e(url('account/receipt.php?order=' . rawurlencode($r['order_no']))) ?>" target="_blank" rel="noopener">ใบเสร็จ</a></div><?php endif; ?></td><td class="small"><?= e($r['email']) ?></td><td class="num"><strong><?= number_format($r['total_satang'] / 100, 2) ?></strong></td>
           <td><span class="badge status-<?= e($r['status']) ?>" title="<?= e($r['status']) ?>"><?= e($statusTh[$r['status']] ?? $r['status']) ?></span>
             <?php if ($r['status'] === 'paid' && (int) $r['total_satang'] > 0): ?>
               <?php if ((int) $r['in_payout']): ?><div class="muted small">โอนให้ผู้ขายแล้ว</div>
               <?php elseif ($can('orders_refund')): ?><form method="post"><?= csrf_field() ?><input type="hidden" name="tab" value="orders"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
-                <button class="linklike small" name="action" value="order_refund" data-confirm="คืนเงินลูกค้าใน Opn Dashboard แล้ว? ระบบจะยกเลิกสิทธิ์ดาวน์โหลดของคำสั่งซื้อนี้">บันทึกคืนเงิน</button></form><?php endif; ?>
+                <button class="btn btn-sm btn-ghost" name="action" value="order_refund" data-confirm="คืนเงินลูกค้าใน Opn Dashboard แล้ว? ระบบจะยกเลิกสิทธิ์ดาวน์โหลดของคำสั่งซื้อนี้">บันทึกคืนเงิน</button></form><?php endif; ?>
             <?php endif; ?></td>
           <td class="small"><?= $r['paid_by'] ? e($r['paid_by']) : '' ?><?php if ($r['attempts']): ?><div class="muted mono prewrap"><?= e($r['attempts']) ?></div><?php endif; ?></td>
-          <td class="small"><?= e(thai_date($r['created_at'])) ?></td>
           <td class="small"><?= $r['invoice_tax_id'] ? e($r['invoice_name']) . '<br>' . e($r['invoice_tax_id']) : '-' ?></td></tr>
       <?php endforeach; ?></tbody></table></div>
     <?php endif; ?>

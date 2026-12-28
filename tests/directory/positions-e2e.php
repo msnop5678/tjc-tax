@@ -107,6 +107,23 @@ check('หัวเว็บไม่มีป้ายบทบาทข้า�
     $admin->get('account/name.php');
     check('หน้าตั้งค่าบัญชีของแอดมินใช้เมนูหลังบ้าน', $admin->status === 200 && noPhpErrors($admin) && str_contains($admin->body, 'adm-side'));
 
+    echo "แอดมิน: สำนักงานบัญชี\n";
+    $pdo->prepare("INSERT INTO accountant_profiles (user_id, office_name, slug, province, license_cpa) VALUES (?, ?, ?, 'กรุงเทพมหานคร', ?)")
+        ->execute([$uid, "สำนักงานทดสอบ $stamp", "office-test-$stamp", "CPA$stamp"]);
+    $ofc = (int) $pdo->lastInsertId();
+    $ofcRow = 'name="id" value="' . $ofc . '"';
+    $ofcTab = fn(string $state) => $admin->get("admin/?tab=accountants&state=$state&q=CPA$stamp");
+    $ofcTab('todo');
+    check('ค้นด้วยเลขใบอนุญาตเจอในแท็บรอตรวจ', $admin->status === 200 && noPhpErrors($admin) && str_contains($admin->body, $ofcRow) && str_contains($admin->body, 'พบ 1 สำนักงาน'));
+    $admin->post('admin/', ['action' => 'verify_accountant', 'tab' => 'accountants', 'id' => $ofc, 'back' => url('admin/') . '?tab=accountants&state=todo']);
+    check('ยืนยันสำนักงานแล้วกลับมาที่ตัวกรองเดิม', (int) $pdo->query("SELECT is_verified FROM accountant_profiles WHERE id = $ofc")->fetchColumn() === 1 && str_ends_with((string) $admin->location, 'state=todo'), (string) $admin->location);
+    $ofcTab('todo');
+    check('ยืนยันแล้วหายจากแท็บรอตรวจ', !str_contains($admin->body, $ofcRow));
+    $ofcTab('verified');
+    check('ยืนยันแล้วอยู่ในแท็บยืนยันแล้ว', str_contains($admin->body, $ofcRow));
+    $admin->post('admin/', ['action' => 'plan', 'tab' => 'accountants', 'id' => $ofc, 'plan' => 'pro', 'back' => 'https://example.com/']);
+    check('เปลี่ยนแพ็กเกจได้ และไม่พาออกนอกเว็บ', $pdo->query("SELECT plan FROM accountant_profiles WHERE id = $ofc")->fetchColumn() === 'pro' && !str_contains((string) $admin->location, 'example.com'));
+
     echo "โลโก้ธนาคาร\n";
     $missing = array_filter(array_keys(Shop::banks()), fn($c) => !Shop::bankIcon($c)['logo']);
     check('มีโลโก้จริงครบทุกธนาคาร', !$missing, implode(',', $missing));
