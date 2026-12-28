@@ -126,7 +126,7 @@ require APP_ROOT . '/src/views/layout_top.php';
     <?php if ($isSeller): ?>
       <section class="ov-panel">
         <div class="ov-panel-h"><h3>สินค้าของฉัน</h3><a class="pill-link" href="<?= e(url('account/products.php')) ?>">จัดการ</a></div>
-        <?php if (!$myProducts): ?><p class="ov-empty">ยังไม่มีสินค้า — <a href="<?= e(url('account/product-edit.php')) ?>">ลงขายไฟล์แรก</a></p><?php endif; ?>
+        <?php if (!$myProducts): ?><p class="ov-empty">ยังไม่มีสินค้า — <a class="pill-link" href="<?= e(url('account/product-edit.php')) ?>">ลงขายไฟล์แรก</a></p><?php endif; ?>
         <?php foreach (array_slice($myProducts, 0, 5) as $p): ?>
           <a class="ov-row" href="<?= e(url('account/product-edit.php?id=' . (int) $p['id'])) ?>">
             <span class="ov-main"><strong><?= e($p['title']) ?></strong><span>฿<?= $m((int) $p['price_satang']) ?> · รายได้สะสม ฿<?= $m((int) $p['net_satang']) ?></span></span>
@@ -139,11 +139,11 @@ require APP_ROOT . '/src/views/layout_top.php';
     <?php if (!$isNewCustomer): ?>
       <section class="ov-panel">
         <div class="ov-panel-h"><h3>ไฟล์ที่ซื้อล่าสุด</h3><a class="pill-link" href="<?= e(url('account/purchases.php')) ?>">ดูทั้งหมด</a></div>
-        <?php if (!$purchases): ?><p class="ov-empty">ยังไม่มีไฟล์ที่ซื้อ — <a href="<?= e(url('shop.php')) ?>">ดูร้านไฟล์บัญชี</a></p><?php endif; ?>
+        <?php if (!$purchases): ?><p class="ov-empty">ยังไม่มีไฟล์ที่ซื้อ — <a class="pill-link" href="<?= e(url('shop.php')) ?>">ดูร้านไฟล์บัญชี</a></p><?php endif; ?>
         <?php foreach (array_slice($purchases, 0, 4) as $pu): ?>
           <div class="ov-row">
             <span class="recent-ext"><?= e(strtoupper(pathinfo((string) $pu['file_name'], PATHINFO_EXTENSION) ?: 'FILE')) ?></span>
-            <span class="ov-main"><a href="<?= e(url('product.php?slug=' . rawurlencode($pu['slug']))) ?>"><strong><?= e($pu['title']) ?></strong></a><span>ดาวน์โหลดแล้ว <?= (int) $pu['download_count'] ?>/<?= (int) $pu['max_downloads'] ?> ครั้ง</span></span>
+            <span class="ov-main"><a class="title-link" href="<?= e(url('product.php?slug=' . rawurlencode($pu['slug']))) ?>"><?= e($pu['title']) ?></a><span>ดาวน์โหลดแล้ว <?= (int) $pu['download_count'] ?>/<?= (int) $pu['max_downloads'] ?> ครั้ง</span></span>
             <a class="btn btn-ghost acc-dl" href="<?= e(url('download.php?product=' . (int) $pu['product_id'])) ?>">ดาวน์โหลด</a>
           </div>
         <?php endforeach; ?>

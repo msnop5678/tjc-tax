@@ -30,10 +30,10 @@ require APP_ROOT . '/src/views/layout_top.php';
   <div class="container"><h1>คำขอติดต่อจากลูกค้า</h1></div>
 </section>
 <div class="container">
-  <nav class="tabs">
-    <a href="<?= e(url('account/leads.php')) ?>" class="<?= $filter === null ? 'active' : '' ?>">ทั้งหมด (<?= array_sum($counts) ?>)</a>
+  <nav class="tabs" data-swap aria-label="กรองตามสถานะ">
+    <a href="<?= e(url('account/leads.php')) ?>" <?= $filter === null ? 'class="active" aria-current="page"' : '' ?>>ทั้งหมด (<?= array_sum($counts) ?>)</a>
     <?php foreach ($statusLabels as $k => $label): ?>
-      <a href="<?= e(url('account/leads.php?status=' . $k)) ?>" class="<?= $filter === $k ? 'active' : '' ?>"><?= e($label) ?> (<?= (int) $counts[$k] ?>)</a>
+      <a href="<?= e(url('account/leads.php?status=' . $k)) ?>" <?= $filter === $k ? 'class="active" aria-current="page"' : '' ?>><?= e($label) ?> (<?= (int) $counts[$k] ?>)</a>
     <?php endforeach; ?>
   </nav>
 
@@ -49,7 +49,7 @@ require APP_ROOT . '/src/views/layout_top.php';
           <span class="badge"><?= e($statusLabels[$l['status']]) ?></span>
           <div class="muted small"><?= e(thai_date($l['created_at'])) ?> <?= e(date('H:i', strtotime($l['created_at']))) ?> · มาจาก<?= e($sourceLabels[$l['source']] ?? $l['source']) ?></div>
         </div>
-        <form method="post" class="lead-status">
+        <form method="post" class="lead-status" data-ajax>
           <?= csrf_field() ?>
           <input type="hidden" name="lead_id" value="<?= (int) $l['id'] ?>">
           <input type="hidden" name="filter" value="<?= e((string) $filter) ?>">
@@ -60,8 +60,8 @@ require APP_ROOT . '/src/views/layout_top.php';
         </form>
       </div>
       <p class="lead-contact">
-        <?php if ($l['phone']): ?>📞 <a href="tel:<?= e(preg_replace('/[^0-9+]/', '', $l['phone'])) ?>"><?= e($l['phone']) ?></a><?php endif; ?>
-        <?php if ($l['email']): ?>✉️ <a href="mailto:<?= e($l['email']) ?>"><?= e($l['email']) ?></a><?php endif; ?>
+        <?php if ($l['phone']): ?><a class="pill-link is-out" href="tel:<?= e(preg_replace('/[^0-9+]/', '', $l['phone'])) ?>"><?= e($l['phone']) ?></a><?php endif; ?>
+        <?php if ($l['email']): ?><a class="pill-link is-out" href="mailto:<?= e($l['email']) ?>"><?= e($l['email']) ?></a><?php endif; ?>
       </p>
       <?php if ($l['message']): ?><p class="prewrap"><?= e($l['message']) ?></p><?php endif; ?>
     </div>

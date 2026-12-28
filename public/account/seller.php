@@ -79,7 +79,7 @@ require APP_ROOT . '/src/views/layout_top.php';
       </ul>
     </div>
     <label class="check"><input type="checkbox" name="agree" value="1" <?= $acct ? 'checked' : '' ?>><span>ยอมรับข้อตกลงผู้ขาย</span></label><?= $err('agree') ?>
-    <button class="btn btn-primary btn-block">บันทึก</button>
+    <div class="set-actions"><button class="btn btn-primary">บันทึก</button></div>
   </form>
 </div>
 <?php require APP_ROOT . '/src/views/layout_bottom.php'; ?>
