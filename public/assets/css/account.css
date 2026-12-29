@@ -25,7 +25,11 @@
 .img-manage img { width: 120px; height: 80px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
 
 /* tables / admin */
-.stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 8px; }
+.stat-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+.stat-row > .stat { margin: 0; }
+.stat-row:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1180px) { .stat-row:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .stat-row, .stat-row:has(> :nth-child(4)) { grid-template-columns: 1fr; } }
 .stat .big-num { font-size: 1.6rem; }
 
 /* cards / sections */
@@ -133,7 +137,7 @@ select.bank-select.is-enhanced { position: absolute; width: 1px; height: 1px; op
 .acc-setup-head > div:first-child { flex: 1; min-width: 220px; }
 .acc-setup-bar { flex: 0 1 260px; height: 8px; border-radius: 999px; background: #e8f0f7; overflow: hidden; }
 .acc-setup-bar span { display: block; height: 100%; background: linear-gradient(90deg, #4cc8f5, #056aa8); border-radius: inherit; }
-.acc-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+.acc-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .acc-steps li { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid #e8f0f7; border-radius: 12px; background: #fff; }
 .acc-steps li.is-done { background: #f3f9fe; }
 .acc-step-n { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .85rem; background: #e5f5ff; color: #056aa8; }
