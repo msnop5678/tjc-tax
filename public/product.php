@@ -65,7 +65,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 
 <div class="container">
   <?php if ($p['status'] !== 'approved'): ?>
-    <div class="alert alert-info">สถานะ: <?= e(Shop::STATUS_LABELS[$p['status']]) ?> — หน้านี้ยังไม่แสดงต่อสาธารณะ
+    <div class="alert alert-<?= in_array($p['status'], ['rejected', 'suspended'], true) ? 'error' : 'warn' ?>">สถานะ: <?= e(Shop::STATUS_LABELS[$p['status']]) ?> — หน้านี้ยังไม่แสดงต่อสาธารณะ
       <?php if ($p['reject_reason']): ?><br>เหตุผล: <?= e($p['reject_reason']) ?><?php endif; ?></div>
   <?php endif; ?>
 
@@ -106,7 +106,7 @@ require APP_ROOT . '/src/views/layout_top.php';
           <a class="btn btn-outline btn-lg" href="<?= e(url('account/purchases.php')) ?>">ไฟล์ของฉัน</a>
           <p class="muted small">คุณมีไฟล์นี้แล้ว</p>
         <?php elseif ($p['status'] === 'approved' && Shop::fileMissing($pid)): ?>
-          <div class="alert alert-info">ไฟล์ของสินค้านี้ไม่พร้อมขายชั่วคราว</div>
+          <div class="alert alert-error">ไฟล์ของสินค้านี้ไม่พร้อมขายชั่วคราว</div>
         <?php elseif ($p['status'] === 'approved'): ?>
           <form method="post">
             <?= csrf_field() ?>
@@ -129,7 +129,7 @@ require APP_ROOT . '/src/views/layout_top.php';
         <dt>ผู้ขาย</dt><dd><?php if ($sellerOffice): ?><a class="pill-link" href="<?= e(url('accountant.php?slug=' . rawurlencode($sellerOffice['slug']))) ?>"><?= e($p['seller_name']) ?></a><?php else: ?><strong><?= e($p['seller_name']) ?></strong><?php endif; ?></dd>
       </dl>
       <?php if ($p['has_macro']): ?>
-        <p class="alert alert-info small">ไฟล์นี้มี Macro (VBA) ผ่านการตรวจสอบโดยทีมงานแล้ว เมื่อเปิดใน Excel ให้กด "Enable Content" เพื่อใช้งาน</p>
+        <p class="alert alert-warn small">ไฟล์นี้มี Macro (VBA) ผ่านการตรวจสอบโดยทีมงานแล้ว เมื่อเปิดใน Excel ให้กด "Enable Content" เพื่อใช้งาน</p>
       <?php endif; ?>
     </div>
   </div>

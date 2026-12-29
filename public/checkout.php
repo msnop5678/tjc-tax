@@ -5,7 +5,7 @@ require __DIR__ . '/../src/bootstrap.php';
 $me = Auth::requireLogin();
 $items = Shop::cartItems((int) $me['id']);
 if (!$items) {
-    flash('info', 'ตะกร้าว่าง หรือสินค้าในตะกร้าไม่สามารถซื้อได้แล้ว');
+    flash('error', 'ตะกร้าว่าง หรือสินค้าในตะกร้าไม่สามารถซื้อได้แล้ว');
     redirect('cart.php');
 }
 $total = array_sum(array_map(fn($i) => (int) $i['price_satang'], $items));
