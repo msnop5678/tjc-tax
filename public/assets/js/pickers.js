@@ -3,6 +3,7 @@
 //   data-hours="09:00-18:30"   (datetime-local) เวลาแรกและเวลาสุดท้ายที่เลือกได้ ห่างกันตาม step
 //   data-start="2025-12-31"    (date) วันที่ที่น่าจะใช้: เปิดปฏิทินที่วันนั้น และมีปุ่มเลือกได้ทันที
 //   data-closed="0"            วันในสัปดาห์ที่เลือกไม่ได้ (0 = อาทิตย์)
+//   data-busy="2026-01-05T10:00 …"  (datetime-local) เวลาที่เต็มแล้ว แสดงแต่กดไม่ได้
 (function () {
   'use strict';
   var MONTHS = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
@@ -176,6 +177,7 @@
     var monthOnly = typeOf(el) === 'month', withTime = typeOf(el) === 'datetime-local';
     var min = el.min, max = el.max, today = iso(new Date()), start = el.dataset.start || today;
     var closed = (el.dataset.closed || '').split(',');
+    var busy = (el.dataset.busy || '').split(' ');
     var slots = [], picked = el.value.slice(0, 10);
     if (withTime) {
       var h = (el.dataset.hours || '00:00-23:45').split('-').map(function (t) { return +t.slice(0, 2) * 60 + +t.slice(3); });
@@ -183,14 +185,14 @@
     }
     function dayOk(day) {
       if (closed.indexOf(String(parse(day).getDay())) >= 0) return false;
-      if (withTime) return !min || day + 'T' + slots[slots.length - 1] >= min;
+      if (withTime) return slots.some(function (s) { return (!min || day + 'T' + s >= min) && busy.indexOf(day + 'T' + s) < 0; });
       return (!min || day >= min) && (!max || day <= max);
     }
     function monthOk(m) { return (!min || m >= min.slice(0, 7)) && (!max || m <= max.slice(0, 7)); }
     function yearOk(y) { return (!min || y >= +min.slice(0, 4)) && (!max || y <= +max.slice(0, 4)); }
     var cur = parse(el.value.slice(0, 10) || (min && min.slice(0, 10) > start ? min.slice(0, 10) : start));
     if (!el.value && withTime) {   // เปิดมาเห็นเวลาของวันแรกที่จองได้ทันที
-      for (var n = 0; n < 7 && !dayOk(iso(cur)); n++) cur.setDate(cur.getDate() + 1);
+      for (var n = 0; n < 60 && !dayOk(iso(cur)); n++) cur.setDate(cur.getDate() + 1);
       picked = iso(cur);
     }
     var view = monthOnly ? 'months' : 'days';
@@ -248,7 +250,7 @@
           var free = slots.filter(function (s) { return s >= g[1] && s < g[2] && (!min || picked + 'T' + s >= min); });
           if (free.length) html += '<span>' + g[0] + '</span>' + free.map(function (s) {
             var v = picked + 'T' + s;
-            return '<button type="button" data-time="' + v + '"' + (v === el.value ? ' aria-pressed="true"' : '') + '>' + s + '</button>';
+            return '<button type="button" data-time="' + v + '"' + (v === el.value ? ' aria-pressed="true"' : '') + (busy.indexOf(v) < 0 ? '' : ' aria-disabled="true" aria-label="' + s + ' เต็มแล้ว"') + '>' + s + '</button>';
           }).join('');
         });
         times.innerHTML = html + '</div>';
@@ -270,7 +272,7 @@
       if (!dayOk(day)) return;
       if (!withTime) { commit(day); return; }
       picked = day; cur = parse(day); view = 'days'; box.value = typedForm(day);
-      render('[data-time]');
+      render('[data-time]:not([aria-disabled])');
     }
 
     // พิมพ์วันที่เอง: ใส่ / ให้ เลื่อนปฏิทินตาม กด Enter หรือคลิกที่อื่น = ใช้วันที่นั้น
@@ -353,7 +355,15 @@
   window.tjcDates = dates;
   dates(document);
   window.addEventListener('pageshow', function () { dates(document); });
-  document.addEventListener('change', function (ev) { if (ev.target.matches(DATES)) dates(ev.target.closest('.date-pick') || document); });
+  document.addEventListener('change', function (ev) {
+    var el = ev.target;
+    if (!el.matches(DATES)) return;
+    dates(el.closest('.date-pick') || document);
+    if (!el.dataset.busy) return;   // ตัวเลือกของเครื่อง (มือถือ) ปิดเวลาที่เต็มไม่ได้ จึงเตือนหลังเลือก
+    var full = el.value && el.dataset.busy.split(' ').indexOf(el.value.slice(0, 16)) >= 0;
+    el.setCustomValidity(full ? 'เวลานี้มีคนจองแล้ว กรุณาเลือกเวลาอื่น' : '');
+    if (full) el.reportValidity();
+  });
   document.addEventListener('reset', function (ev) { setTimeout(function () { dates(ev.target); }); });
 
   // ===== เปิด/ปิด =====

@@ -754,6 +754,7 @@ select[aria-expanded="true"], .date-pick:has([aria-expanded="true"]) { outline: 
 .pick-nav:hover, .pick-title:hover, .pick-days button:hover, .pick-months button:hover, .pick-times button:hover { background: var(--primary-soft); }
 .pick-pop button[aria-pressed="true"] { background: var(--btn); border-color: var(--btn); color: #fff; font-weight: 600; }
 .pick-pop button[aria-disabled="true"] { background: none; color: #a3b3c4; cursor: not-allowed; }
+.pick-times button[aria-disabled="true"] { text-decoration: line-through; }
 .pick-foot { display: flex; justify-content: space-between; gap: 8px; min-height: 36px; margin-top: 10px; }
 .pick-foot [data-quick] { margin-left: auto; }
 .pick-times { display: flex; flex-direction: column; flex: none; width: 250px; padding: 12px; border-left: 1px solid var(--line); }

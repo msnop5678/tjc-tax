@@ -52,6 +52,20 @@ final class Consultations
         return !$st->fetchColumn();
     }
 
+    /** เวลาเริ่ม (Y-m-d\TH:i ทุก 15 นาที) ที่จองไม่ได้เพราะทับกับนัดอื่น เงื่อนไขเดียวกับ availableAt() */
+    public static function busyTimes(int $offerId, int $duration): array
+    {
+        $st = Database::pdo()->prepare('SELECT scheduled_at, duration_minutes FROM consultation_bookings
+            WHERE offer_id=? AND status<>\'cancelled\' AND DATE_ADD(scheduled_at, INTERVAL duration_minutes MINUTE) > ?');
+        $st->execute([$offerId, date('Y-m-d H:i:s')]);
+        $busy = [];
+        foreach ($st->fetchAll() as $b) {
+            $start = strtotime($b['scheduled_at']);
+            for ($t = $start - $duration * 60 + 900; $t < $start + $b['duration_minutes'] * 60; $t += 900) $busy[date('Y-m-d\TH:i', $t)] = true;
+        }
+        return array_keys($busy);
+    }
+
     public static function createBooking(array $offer, int $customerId, array $in): int
     {
         $at = trim((string) ($in['scheduled_at'] ?? ''));
