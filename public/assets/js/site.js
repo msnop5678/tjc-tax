@@ -429,7 +429,7 @@ document.addEventListener('DOMContentLoaded', function () {
 document.addEventListener('DOMContentLoaded', function () { tjcLabelTables(document); tjcShowTab(); });
 // มือถือ: แท็บหลังบ้านอยู่แถวเดียวและเลื่อนได้ — เลื่อนให้เห็นแท็บที่เลือกอยู่
 function tjcShowTab() {
-  document.querySelectorAll('.adm-subtabs .active, [data-swap] > .active').forEach(function (a) {
+  document.querySelectorAll('.adm-subtabs .active, [data-swap] > .active, .work-tabs > .active').forEach(function (a) {
     var box = a.parentNode;
     box.scrollLeft += a.getBoundingClientRect().left - box.getBoundingClientRect().left - (box.clientWidth - a.offsetWidth) / 2;
   });
@@ -673,7 +673,7 @@ document.addEventListener('click', function (ev) {
   (box.hidden ? btn : box.querySelector('[autofocus]')).focus();
 });
 
-// หลังบ้าน บัญชี ร้านไฟล์: เปลี่ยนแท็บ / ตัวกรอง / เลือกทีมงาน โดยไม่โหลดทั้งหน้า
+// หลังบ้าน บัญชี: เปลี่ยนแท็บ / ตัวกรอง / เลือกทีมงาน โดยไม่โหลดทั้งหน้า
 //   data-swap ที่ลิงก์ กล่องลิงก์ หรือฟอร์ม GET ที่เปิดหน้าเดิมด้วยค่าอื่น
 (function () {
   if (!window.fetch || !window.DOMParser || !history.pushState) return;
@@ -732,7 +732,7 @@ document.addEventListener('click', function (ev) {
   window.addEventListener('popstate', function () { if (document.querySelector('.team-grid, [data-swap]')) go(window.location.href, false); });
 })();
 
-// หน้าหานักบัญชี: กรอง/ค้นหา/เปลี่ยนหน้าโดยเปลี่ยนเฉพาะรายชื่อ — โหลดไม่สำเร็จจะเปิดหน้าใหม่ตามลิงก์เดิม
+// หน้าหานักบัญชีและร้านไฟล์: กรอง/ค้นหา/เปลี่ยนหน้าโดยเปลี่ยนเฉพาะรายการ — โหลดไม่สำเร็จจะเปิดหน้าใหม่ตามลิงก์เดิม
 document.addEventListener('DOMContentLoaded', function () {
   var form = document.querySelector('.dir-search'), results = document.querySelector('.dir-results');
   if (!form || !results || !window.fetch || !window.DOMParser || !window.URLSearchParams || !history.pushState) return;
