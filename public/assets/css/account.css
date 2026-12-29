@@ -241,15 +241,17 @@ select.bank-select.is-enhanced { position: absolute; width: 1px; height: 1px; op
 .set-inline-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .set-inline-form .otp-input { width: 200px; margin: 0; }
 .set-inline-form .btn { width: auto; }
-.set-inline { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 16px; align-items: end; }
-.set-inline > .btn { margin-bottom: 16px; width: auto; }
+.set-inline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; align-items: start; }
+.set-inline > .btn { margin-bottom: 16px; width: auto; justify-self: start; }
+.set-delete .set-inline { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
+.set-delete .set-inline > .btn { margin-top: 28px; } /* ความสูงของป้ายชื่อเหนือช่อง: ปุ่มตรงกับช่อง */
 .set-checklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: .9rem; }
 .set-checklist li { position: relative; padding-left: 24px; overflow-wrap: anywhere; }
 .set-checklist li::before { content: '•'; position: absolute; left: 6px; color: var(--muted); }
 .set-checklist li.is-ok::before { content: '✓'; left: 2px; color: #1a7566; font-weight: 700; }
 .set-checklist li.is-no::before { content: '✕'; left: 2px; color: #a3412d; font-weight: 700; }
 .set-checklist li.is-mail::before { content: '✉'; left: 0; color: #056aa8; }
-.set-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 20px; margin: 14px 0 18px; color: var(--muted); }
+.set-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 20px; margin: 14px 0 18px; color: var(--muted); }
 .set-danger-link { color: #a3412d; }
 .set-danger-link:hover { color: #8a3424; background: var(--pay-soft); }
 .set-gold-outline { border-color: #056aa8; color: #056aa8; width: auto; white-space: nowrap; }
@@ -293,7 +295,9 @@ select.bank-select.is-enhanced { position: absolute; width: 1px; height: 1px; op
   .set-row { padding: 18px; }
   .set-actions .btn { flex: 1; }
   .set-avatar { width: 68px; height: 68px; font-size: 1.6rem; }
-  .pw-checks { grid-template-columns: minmax(0, 1fr); }
+  .pw-checks, .set-cols, .set-inline, .set-delete .set-inline { grid-template-columns: minmax(0, 1fr); }
+  .set-inline > .btn { justify-self: stretch; }
+  .set-delete .set-inline > .btn { margin-top: 0; }
 }
 .set-card .field input { text-align: left; }
 .set-card .field input.otp-input { text-align: center; }
