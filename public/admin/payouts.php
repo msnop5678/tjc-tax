@@ -108,7 +108,7 @@ require APP_ROOT . '/src/views/layout_top.php';
       <form method="post" class="adm-info adm-batch-form"><?= csrf_field() ?>
         <label class="field"><span>หมายเหตุรอบนี้ (ไม่บังคับ)</span><input type="text" name="note" maxlength="500"></label>
         <button class="btn btn-primary" name="action" value="create_batch" data-confirm="สร้างรอบโอนสำหรับผู้ขาย <?= count($ready) ?> ราย ยอดรวม ฿<?= $m($sum($ready, 'net')) ?> ?">สร้างรอบโอน (<?= count($ready) ?> ราย)</button>
-        <span class="muted small">ผู้ขายที่ยังมีปัญหาจะยกไปรอบหน้า ยืนยันบัญชีผู้ขายได้ที่ <a class="pill-link" href="<?= e(url('admin/?tab=sellers')) ?>">แท็บผู้ขาย</a></span>
+        <span class="muted small">ผู้ขายที่ยังมีปัญหาจะยกไปรอบหน้า ยืนยันบัญชีผู้ขายได้ที่<a href="<?= e(url('admin/?tab=sellers')) ?>">แท็บผู้ขาย</a></span>
       </form>
     <?php endif; ?>
   <?php endif; ?>
