@@ -29,13 +29,14 @@ require APP_ROOT . '/src/views/layout_top.php';
   <?php if ($isAdmin): ?>
     <p>สินค้าที่เว็บขายเอง — เผยแพร่ได้ทันทีโดยไม่ต้องรอตรวจ รายได้เข้าเว็บทั้งหมด</p>
   <?php else: ?>
-    <p>รายได้สุทธิทั้งหมด <strong>฿<?= number_format((int) $totalNet / 100, 2) ?></strong> <a class="pill-link" href="<?= e(url('account/sales.php')) ?>">ดูรายการขาย</a> <a class="pill-link" href="<?= e(url('account/payouts.php')) ?>">การโอนรายได้</a></p>
+    <p>รายได้สุทธิทั้งหมด <strong>฿<?= number_format((int) $totalNet / 100, 2) ?></strong></p>
+    <p><a class="pill-link" href="<?= e(url('account/sales.php')) ?>">ดูรายการขาย</a> <a class="pill-link" href="<?= e(url('account/payouts.php')) ?>">การโอนรายได้</a></p>
   <?php endif; ?></div>
   <a class="btn btn-primary" href="<?= e(url('account/product-edit.php')) ?>">+ ลงขายไฟล์ใหม่</a>
 </div></section>
 <div class="container">
   <?php if (!$seller && !$isAdmin): ?>
-    <div class="alert alert-info">ก่อนส่งสินค้าให้ตรวจสอบ กรุณา <a class="pill-link" href="<?= e(url('account/seller.php')) ?>">กรอกข้อมูลผู้ขายและบัญชีรับเงิน</a> (บันทึกเป็นร่างได้เลย)</div>
+    <div class="alert alert-info alert-act"><span>ก่อนส่งสินค้าให้ตรวจสอบ กรุณากรอกข้อมูลผู้ขายและบัญชีรับเงิน (บันทึกเป็นร่างได้เลย)</span><a class="btn btn-sm btn-outline" href="<?= e(url('account/seller.php')) ?>">กรอกข้อมูลผู้ขาย</a></div>
   <?php endif; ?>
 
   <?php if (!$products): ?>

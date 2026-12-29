@@ -79,7 +79,7 @@ $shield = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="c
       <span class="set-ico is-ok" aria-hidden="true"><?= $shield ?><path d="M9 12l2 2 4-4"/></svg></span>
       <div class="set-status-main"><strong>เปิดอยู่เสมอ</strong><span class="muted small">บัญชีทีมงาน/แอดมินปิดไม่ได้ — รหัสส่งไปที่ <?= e($masked ?: '-') ?></span></div>
     </div>
-    <?php if (!$hasEmail): ?><div class="alert alert-error">บัญชีนี้ยังไม่มีอีเมล จะเข้าสู่ระบบครั้งหน้าไม่ได้ <a class="pill-link" href="<?= e(url('account/email.php')) ?>">เพิ่มอีเมลตอนนี้</a></div><?php endif; ?>
+    <?php if (!$hasEmail): ?><div class="alert alert-error alert-act"><span>บัญชีนี้ยังไม่มีอีเมล จะเข้าสู่ระบบครั้งหน้าไม่ได้</span><a class="btn btn-sm btn-outline" href="<?= e(url('account/email.php')) ?>">เพิ่มอีเมลตอนนี้</a></div><?php endif; ?>
 
   <?php elseif (!$hasEmail): ?>
     <div class="set-status-row">
@@ -91,7 +91,8 @@ $shield = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="c
   <?php elseif ($enabled): ?>
     <div class="set-status-row">
       <span class="set-ico is-ok" aria-hidden="true"><?= $shield ?><path d="M9 12l2 2 4-4"/></svg></span>
-      <div class="set-status-main"><strong>เปิดอยู่</strong><span class="muted small">ตั้งแต่ <?= e(thai_date($me['totp_enabled_at'])) ?> · รหัสส่งไปที่ <?= e($masked) ?> <a class="pill-link" href="<?= e(url('account/email.php')) ?>">เปลี่ยนอีเมล</a></span></div>
+      <div class="set-status-main"><strong>เปิดอยู่</strong><span class="muted small">ตั้งแต่ <?= e(thai_date($me['totp_enabled_at'])) ?> · รหัสส่งไปที่ <?= e($masked) ?></span></div>
+      <a class="btn btn-sm btn-ghost" href="<?= e(url('account/email.php')) ?>">เปลี่ยนอีเมล</a>
     </div>
     <details class="set-danger"<?= $errors || $sent ? ' open' : '' ?>>
       <summary>ปิดยืนยันตัวตน 2 ขั้น</summary>

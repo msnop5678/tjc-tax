@@ -108,6 +108,7 @@
 .ov-main .title-link { max-width: 100%; align-self: flex-start; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ov-main span { font-size: .76rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ov-row .role-chip, .ov-row .badge { flex: none; margin-bottom: 0; }
+.acc-main .page-hero p + p { margin-top: 10px; }
 .ov-empty { margin: 4px 12px 12px; color: var(--muted); font-size: .88rem; }
 @media (max-width: 1200px) { .ov-panels { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 760px) {
