@@ -54,49 +54,50 @@ $pwChanged = $pwSt->fetchColumn();
 $setLead = ($pwChanged ? 'เปลี่ยนล่าสุด ' . e(thai_date((string) $pwChanged)) . ' — ' : '') . 'เปลี่ยนแล้วเครื่องอื่นจะถูกออกจากระบบ ส่วนเครื่องนี้ใช้ต่อได้เลย';
 require APP_ROOT . '/src/views/settings_head.php';
 ?>
-<div class="set-grid">
-  <form method="post" class="card set-card pw-card" novalidate>
-    <?= csrf_field() ?>
-    <?php if (isset($errors['form'])): ?><div class="alert alert-error"><?= e($errors['form']) ?></div><?php endif; ?>
-    <input type="text" name="username" value="<?= e(Auth::loginName($me['email'])) ?>" autocomplete="username" hidden>
-    <label class="field"><span>รหัสผ่านปัจจุบัน</span>
-      <input type="password" name="current_password" required autocomplete="current-password">
-      <?= $err('current_password') ?></label>
-    <label class="field"><span>รหัสผ่านใหม่</span>
-      <input type="password" name="new_password" id="new_password" minlength="8" required autocomplete="new-password">
-      <span class="pw-meter" aria-hidden="true"><span id="pw-meter-bar"></span></span>
-      <small id="pw-meter-text">อย่างน้อย 8 ตัวอักษร</small>
-      <?= $err('new_password') ?></label>
-    <ul class="pw-checks" id="pw-checks" aria-live="polite">
-      <li data-rule="len8">อย่างน้อย 8 ตัว (บังคับ)</li>
-      <li data-rule="digit">มีตัวเลข</li>
-      <li data-rule="case">พิมพ์เล็กและใหญ่</li>
-      <li data-rule="symbol">มีสัญลักษณ์</li>
-      <li data-rule="len12">12 ตัวขึ้นไป (แนะนำ)</li>
-    </ul>
-    <label class="field"><span>ยืนยันรหัสผ่านใหม่</span>
-      <input type="password" name="new_password_confirm" id="new_password_confirm" required autocomplete="new-password">
-      <small id="pw-match" class="pw-match" aria-live="polite"></small>
-      <?= $err('new_password_confirm') ?></label>
-    <p class="small"><a class="pill-link" href="<?= e(url('forgot-password.php')) ?>">ลืมรหัสผ่านปัจจุบัน?</a></p>
-    <div class="set-actions">
-      <a class="btn btn-ghost" href="<?= e(url('account/')) ?>">ยกเลิก</a>
-      <button class="btn btn-primary">บันทึกรหัสผ่านใหม่</button>
+<form method="post" class="card set-card set-rows" novalidate>
+  <?= csrf_field() ?>
+  <input type="text" name="username" value="<?= e(Auth::loginName($me['email'])) ?>" autocomplete="username" hidden>
+  <div class="set-row">
+    <div>
+      <h2 class="set-card-title"><label for="current_password">รหัสผ่านปัจจุบัน</label></h2>
+      <p class="small muted">ยืนยันว่าเป็นคุณก่อนเปลี่ยน</p>
     </div>
-  </form>
-  <aside class="set-side-stack">
-    <section class="card set-card">
-      <h2 class="set-card-title">หลังบันทึก</h2>
-      <ul class="set-checklist">
-        <li class="is-ok">เครื่องนี้ยังเข้าสู่ระบบอยู่ ไม่ต้องกรอกรหัสยืนยันใหม่</li>
-        <li class="is-no">เครื่องอื่นทั้งหมดถูกออกจากระบบ</li>
-        <?php if (Auth::hasEmail($me['email'])): ?><li class="is-mail">ส่งอีเมลแจ้งไปที่ <?= e($me['email']) ?></li><?php endif; ?>
+    <div>
+      <?php if (isset($errors['form'])): ?><div class="alert alert-error"><?= e($errors['form']) ?></div><?php endif; ?>
+      <div class="field">
+        <input type="password" name="current_password" id="current_password" required autocomplete="current-password">
+        <?= $err('current_password') ?></div>
+      <a class="pill-link" href="<?= e(url('forgot-password.php')) ?>">ลืมรหัสผ่านปัจจุบัน?</a>
+    </div>
+  </div>
+  <div class="set-row">
+    <div>
+      <h2 class="set-card-title">ตั้งรหัสผ่านใหม่</h2>
+      <p class="small muted">ใช้ประโยคสั้น ๆ ที่จำง่าย เช่น “ภาษีปีนี้ยื่นทัน2569” ยิ่งยาวยิ่งปลอดภัย และไม่ใช้ซ้ำกับอีเมลหรือธนาคาร</p>
+      <?php if (Auth::hasEmail($me['email'])): ?><p class="small muted">เปลี่ยนแล้วจะส่งอีเมลแจ้งไปที่ <?= e($me['email']) ?></p><?php endif; ?>
+    </div>
+    <div>
+      <label class="field"><span>รหัสผ่านใหม่</span>
+        <input type="password" name="new_password" id="new_password" minlength="8" required autocomplete="new-password">
+        <span class="pw-meter" aria-hidden="true"><span id="pw-meter-bar"></span></span>
+        <small id="pw-meter-text">อย่างน้อย 8 ตัวอักษร</small>
+        <?= $err('new_password') ?></label>
+      <ul class="pw-checks" id="pw-checks" aria-live="polite">
+        <li data-rule="len8">อย่างน้อย 8 ตัว (บังคับ)</li>
+        <li data-rule="digit">มีตัวเลข</li>
+        <li data-rule="case">พิมพ์เล็กและใหญ่</li>
+        <li data-rule="symbol">มีสัญลักษณ์</li>
+        <li data-rule="len12">12 ตัวขึ้นไป (แนะนำ)</li>
       </ul>
-    </section>
-    <section class="set-aside">
-      <h2>รหัสผ่านที่ดี</h2>
-      <p>ใช้ประโยคสั้น ๆ ที่จำง่าย เช่น “ภาษีปีนี้ยื่นทัน2569” ยิ่งยาวยิ่งปลอดภัย และไม่ใช้ซ้ำกับอีเมลหรือธนาคาร</p>
-    </section>
-  </aside>
-</div>
+      <label class="field"><span>ยืนยันรหัสผ่านใหม่</span>
+        <input type="password" name="new_password_confirm" id="new_password_confirm" required autocomplete="new-password">
+        <small id="pw-match" class="pw-match" aria-live="polite"></small>
+        <?= $err('new_password_confirm') ?></label>
+      <div class="set-actions">
+        <button class="btn btn-primary">บันทึกรหัสผ่านใหม่</button>
+        <a class="btn btn-ghost" href="<?= e(url('account/')) ?>">ยกเลิก</a>
+      </div>
+    </div>
+  </div>
+</form>
 <?php require APP_ROOT . '/src/views/layout_bottom.php'; ?>
