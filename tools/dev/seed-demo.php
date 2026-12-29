@@ -1,6 +1,7 @@
 <?php
 // ข้อมูลตัวอย่างสำหรับเครื่อง dev เท่านั้น: php tools/dev/seed-demo.php
 // ลบทิ้ง: php tools/dev/seed-demo.php --remove
+// ใส่ไฟล์ที่ซื้อให้บัญชีของตัวเองด้วย: php tools/dev/seed-demo.php --buyer=อีเมล (--remove ลบคำสั่งซื้อเหล่านี้ด้วย)
 // บัญชีตัวอย่างทั้งหมดใช้อีเมล @example.com รหัสผ่าน demo1234
 declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';
@@ -14,6 +15,10 @@ if (in_array('--remove', $argv, true)) {
     echo "ลบผู้ใช้ตัวอย่าง $n บัญชี พร้อมโปรไฟล์ สินค้า คำสั่งซื้อ รีวิว คำขอติดต่อ และไฟล์\n";
     exit;
 }
+
+$extraBuyer = null;
+foreach ($argv as $a) if (str_starts_with($a, '--buyer=')) $extraBuyer = substr($a, 8);
+if ($extraBuyer !== null && !Auth::emailExists($extraBuyer)) exit("ไม่พบบัญชีที่ใช้อีเมลนี้\n");
 
 $serviceIds = array_column(Accountants::services(), 'id', 'name');
 $offices = [
@@ -105,6 +110,74 @@ $products = [
         ['รายการ', 'จำนวนเงิน', 'เพดาน', 'ใช้สิทธิ์ได้', 'หมายเหตุ', '']],
     [6, 'withholding-tax', 'ทะเบียนคุม 50 ทวิ และสรุป ภ.ง.ด.3 / ภ.ง.ด.53', 149,
         ['วันที่จ่าย', 'ผู้รับเงิน', 'ประเภทเงินได้', 'จำนวนเงิน', 'อัตรา', 'ภาษีที่หัก']],
+    [1, 'excel-accounting', 'สมุดรายวันทั่วไปและบัญชีแยกประเภท พร้อมงบทดลอง', 290,
+        ['วันที่', 'เลขที่เอกสาร', 'ชื่อบัญชี', 'เดบิต', 'เครดิต', 'ยอดคงเหลือ']],
+    [3, 'excel-accounting', 'ผังบัญชีมาตรฐานสำหรับธุรกิจซื้อมาขายไป', 0,
+        ['รหัสบัญชี', 'ชื่อบัญชี', 'หมวด', 'ระดับ', 'ยอดยกมา']],
+    [4, 'excel-accounting', 'ทะเบียนคุมลูกหนี้-เจ้าหนี้ และรายงานอายุหนี้', 259,
+        ['เลขที่', 'ชื่อคู่ค้า', 'ยอดหนี้', 'เกิน 30 วัน', 'เกิน 60 วัน', 'เกิน 90 วัน']],
+    [6, 'excel-accounting', 'กระทบยอดเงินฝากธนาคารรายเดือน', 129,
+        ['วันที่', 'รายการ', 'ตามบัญชี', 'ตามธนาคาร', 'ผลต่าง']],
+    [3, 'payroll', 'ตารางลงเวลาทำงานและคำนวณค่าล่วงเวลา (OT)', 179,
+        ['รหัส', 'ชื่อพนักงาน', 'ชั่วโมงปกติ', 'OT 1.5 เท่า', 'OT 3 เท่า', 'รวมค่าล่วงเวลา']],
+    [6, 'payroll', 'สลิปเงินเดือนพิมพ์ได้ทันที 50 คน', 99,
+        ['รหัส', 'ชื่อพนักงาน', 'รายได้', 'รายการหัก', 'รับสุทธิ']],
+    [4, 'payroll', 'แบบสรุปเงินสมทบประกันสังคมรายเดือน (สปส. 1-10)', 149,
+        ['ลำดับ', 'ชื่อผู้ประกันตน', 'ค่าจ้าง', 'เงินสมทบลูกจ้าง', 'เงินสมทบนายจ้าง']],
+    [2, 'vat', 'ตรวจสอบใบกำกับภาษีซื้อก่อนยื่น ภ.พ.30', 219,
+        ['เลขที่', 'ผู้ขาย', 'มูลค่า', 'VAT', 'ผลตรวจ']],
+    [5, 'vat', 'คำนวณเฉลี่ยภาษีซื้อสำหรับกิจการที่มีทั้ง VAT และ Non-VAT', 390,
+        ['เดือน', 'รายได้ VAT', 'รายได้ Non-VAT', 'ภาษีซื้อรวม', 'ภาษีซื้อที่ใช้ได้']],
+    [6, 'vat', 'ทะเบียนใบกำกับภาษีขายพร้อมเลขที่อัตโนมัติ', 0,
+        ['เลขที่', 'ชื่อลูกค้า', 'มูลค่า', 'VAT', 'รวมทั้งสิ้น']],
+    [1, 'withholding-tax', 'พิมพ์หนังสือรับรองหัก ณ ที่จ่าย 50 ทวิ จาก Excel', 189,
+        ['เลขที่', 'ผู้ถูกหัก', 'จำนวนเงิน', 'อัตรา', 'ภาษีที่หัก']],
+    [2, 'withholding-tax', 'ตารางอัตราภาษีหัก ณ ที่จ่ายตามประเภทเงินได้', 0,
+        ['ลำดับ', 'ประเภทเงินได้', 'บุคคลธรรมดา', 'นิติบุคคล', 'แบบที่ยื่น']],
+    [1, 'financial-statements', 'งบการเงินครบชุดสำหรับบริษัทจำกัด (NPAEs)', 690,
+        ['รายการ', 'หมายเหตุ', 'ปีปัจจุบัน', 'ปีก่อน', 'ผลต่าง']],
+    [5, 'financial-statements', 'วิเคราะห์อัตราส่วนทางการเงิน 20 ตัว', 329,
+        ['ลำดับ', 'อัตราส่วน', 'ปีปัจจุบัน', 'ปีก่อน', 'ค่าเฉลี่ย']],
+    [5, 'financial-statements', 'กระดาษทำการปิดงบสิ้นปี', 450,
+        ['รหัส', 'ชื่อบัญชี', 'งบทดลอง', 'รายการปรับปรุง', 'หลังปรับปรุง']],
+    [4, 'financial-statements', 'งบกำไรขาดทุนรายเดือนแบบเข้าใจง่าย', 159,
+        ['ลำดับ', 'รายการ', 'รายได้', 'ค่าใช้จ่าย', 'กำไรสุทธิ']],
+    [3, 'fixed-assets', 'ทะเบียนคุมทรัพย์สินพร้อมป้ายรหัสติดเครื่อง', 169,
+        ['รหัส', 'รายการ', 'สถานที่ตั้ง', 'ผู้ดูแล', 'ราคาทุน']],
+    [1, 'fixed-assets', 'ใบตรวจนับทรัพย์สินประจำปี', 79,
+        ['รหัส', 'รายการ', 'จำนวนตามบัญชี', 'จำนวนที่นับได้', 'ผลต่าง']],
+    [6, 'inventory-costing', 'สต๊อกการ์ดแบบ FIFO สำหรับร้านค้า', 239,
+        ['วันที่', 'สินค้า', 'รับเข้า', 'จ่ายออก', 'คงเหลือ']],
+    [5, 'inventory-costing', 'คำนวณต้นทุนผลิตต่อหน่วยสำหรับโรงงานขนาดเล็ก', 490,
+        ['รหัส', 'สินค้า', 'วัตถุดิบ', 'ค่าแรง', 'ค่าโสหุ้ย', 'ต้นทุนต่อหน่วย']],
+    [4, 'inventory-costing', 'ต้นทุนเมนูอาหารและราคาขายสำหรับร้านอาหาร', 199,
+        ['ลำดับ', 'เมนู', 'ต้นทุนวัตถุดิบ', 'ราคาขาย', 'กำไรขั้นต้น']],
+    [2, 'budget-cashflow', 'งบประมาณรายจ่ายประจำปีแยกตามแผนก', 279,
+        ['ลำดับ', 'แผนก', 'งบประมาณ', 'ใช้จริง', 'คงเหลือ']],
+    [3, 'budget-cashflow', 'บันทึกรายรับ-รายจ่ายร้านค้ารายวัน', 0,
+        ['วันที่', 'รายการ', 'รายรับ', 'รายจ่าย', 'คงเหลือ']],
+    [1, 'budget-cashflow', 'คำนวณจุดคุ้มทุนและวางแผนกำไร', 149,
+        ['ลำดับ', 'สินค้า', 'ต้นทุนคงที่', 'ต้นทุนผันแปร', 'จุดคุ้มทุน']],
+    [2, 'personal-tax-planning', 'วางแผนภาษีสำหรับฟรีแลนซ์และเงินได้ 40(2)', 199,
+        ['ลำดับ', 'รายการ', 'เงินได้', 'หักค่าใช้จ่าย', 'เงินได้สุทธิ']],
+    [2, 'personal-tax-planning', 'เปรียบเทียบภาษีบุคคลธรรมดากับจดบริษัท', 359,
+        ['ลำดับ', 'รายการ', 'บุคคลธรรมดา', 'นิติบุคคล', 'ส่วนต่าง']],
+    [4, 'personal-tax-planning', 'บันทึกรายได้ค่าเช่าและภาษีสำหรับเจ้าของบ้านเช่า', 129,
+        ['เดือน', 'ผู้เช่า', 'ค่าเช่า', 'ค่าใช้จ่าย', 'รับสุทธิ']],
+    [3, 'business-forms', 'ชุดใบเสนอราคา ใบแจ้งหนี้ และใบเสร็จรับเงิน', 119,
+        ['ลำดับ', 'รายการ', 'จำนวน', 'ราคาต่อหน่วย', 'รวม']],
+    [3, 'business-forms', 'เอกสารเบิกเงินสดย่อยและใบสำคัญจ่าย', 89,
+        ['เลขที่', 'รายการ', 'จำนวนเงิน', 'VAT', 'รวมจ่าย']],
+    [6, 'business-forms', 'ใบสั่งซื้อและใบรับสินค้า', 0,
+        ['ลำดับ', 'สินค้า', 'จำนวนสั่ง', 'จำนวนรับ', 'ค้างรับ']],
+    [1, 'business-forms', 'เช็กลิสต์เอกสารส่งสำนักงานบัญชีทุกเดือน', 0,
+        ['ลำดับ', 'เอกสาร', 'จำนวนชุด', 'ส่งแล้ว', 'คงค้าง']],
+    [5, 'ebook', 'คู่มือปิดงบด้วยตัวเองสำหรับเจ้าของกิจการ', 390,
+        ['บทที่', 'หัวข้อ', 'จำนวนหน้า', 'แบบฝึกหัด']],
+    [2, 'ebook', 'ปฏิทินภาษีทั้งปีสำหรับ SME', 0,
+        ['ลำดับ', 'แบบที่ยื่น', 'วันครบกำหนด', 'ค่าปรับ']],
+    [4, 'ebook', 'คู่มือเริ่มทำบัญชีร้านออนไลน์', 159,
+        ['บทที่', 'หัวข้อ', 'จำนวนหน้า', 'แบบฝึกหัด']],
 ];
 
 function demo_preview_png(string $title, array $cols): string
@@ -174,6 +247,114 @@ foreach ($products as [$sellerNo, $catSlug, $title, $price, $cols]) {
         'description' => "ข้อมูลตัวอย่างสำหรับทดสอบระบบ\n\nสิ่งที่ได้รับ:\n• ไฟล์พร้อมใช้ " . implode(', ', array_filter($cols)) . "\n• คำอธิบายวิธีใช้งานในไฟล์\n\nเหมาะสำหรับ: กิจการขนาดเล็กและสำนักงานบัญชี",
     ], null, $file, $img ? [$img] : [], [], true);
     Shop::approve($pid);
+    // กระจายวันวางขายย้อนหลัง 95–180 วัน (ก่อนคำสั่งซื้อตัวอย่างทุกรายการ)
+    $at = date('Y-m-d H:i:s', strtotime('-' . (95 + crc32($title) % 86) . ' days'));
+    $pdo->prepare('UPDATE products SET created_at = ?, submitted_at = ?, approved_at = ? WHERE id = ?')->execute([$at, $at, $at, $pid]);
+    $pdo->prepare('UPDATE product_files SET created_at = ? WHERE product_id = ?')->execute([$at, $pid]);
     $made++;
 }
 echo "สร้างสินค้าตัวอย่าง $made รายการ\n";
+
+// ---------------- ผู้ซื้อ คำสั่งซื้อ (ไฟล์ของฉัน) และรีวิวสินค้า ----------------
+foreach (['กานต์ ผู้ซื้อตัวอย่าง', 'พิมพ์ ผู้ซื้อตัวอย่าง', 'ร้านกาแฟตัวอย่าง', 'บริษัท ตัวอย่างเทรดดิ้ง จำกัด', 'ณัฐ ผู้ซื้อตัวอย่าง', 'ร้านออนไลน์ตัวอย่าง'] as $i => $name) {
+    $email = 'demo' . ($i + 7) . '@example.com';
+    if (!Auth::emailExists($email)) Auth::register($email, 'demo1234', $name, 'buyer');
+}
+// [คะแนน, ความเห็น]
+$comments = [
+    [5, 'ใช้งานง่ายมาก กรอกแล้วคำนวณให้เลย'], [5, 'ประหยัดเวลาไปเยอะ แนะนำครับ'], [4, 'ดีค่ะ แต่อยากให้มีวิดีโอสอนด้วย'], [5, 'สูตรถูกต้อง ตรวจกับของเดิมแล้วตรงกัน'],
+    [4, 'คุ้มราคา ปรับใช้กับร้านได้เลย'], [3, 'ใช้ได้ แต่ต้องปรับหัวตารางเองนิดหน่อย'], [5, ''], [4, 'หน้าตาเรียบร้อย พิมพ์ออกมาสวย'],
+];
+$demoUsers = "SELECT id FROM users WHERE email LIKE 'demo%@example.com'";
+$catalog = $pdo->query("SELECT id, seller_id, price_satang, approved_at FROM products WHERE status = 'approved' AND seller_id IN ($demoUsers) ORDER BY id")->fetchAll();
+$buyers = [];   // id => จำนวนไฟล์ที่ควรมี
+foreach ($pdo->query("SELECT id, role FROM users WHERE email LIKE 'demo%@example.com' ORDER BY id")->fetchAll() as $u) {
+    $buyers[(int) $u['id']] = $u['role'] === 'buyer' ? 14 : 6;
+}
+if ($extraBuyer !== null) {
+    $st = $pdo->prepare('SELECT id FROM users WHERE email = ?');
+    $st->execute([mb_strtolower($extraBuyer)]);
+    $extraId = (int) $st->fetchColumn();
+    $buyers[$extraId] = 24;
+}
+
+// ใบเสร็จของคำสั่งซื้อตัวอย่างไม่ต้องส่งจริง: พักไว้ในคิวแล้วลบทิ้งท้ายขั้นตอนนี้
+$GLOBALS['config']['mail']['send_immediately'] = false;
+$lastMail = (int) $pdo->query('SELECT COALESCE(MAX(id), 0) FROM email_outbox')->fetchColumn();
+$noInvoice = ['name' => '', 'tax_id' => '', 'address' => ''];
+$orders = $reviews = 0;
+try {
+    foreach ($buyers as $uid => $want) {
+        // เรียงสินค้าแบบสุ่มที่ได้ผลเดิมทุกครั้ง รันซ้ำจึงไม่ซื้อเพิ่ม
+        $pick = array_filter($catalog, fn($p) => (int) $p['seller_id'] !== $uid);
+        usort($pick, fn($a, $b) => crc32("$uid-{$a['id']}") <=> crc32("$uid-{$b['id']}"));
+        $extra = array_slice($pick, $want, 2);
+        $pick = array_values(array_filter(array_slice($pick, 0, $want), fn($p) => !Shop::owns($uid, (int) $p['id'])));
+        for ($n = 0; $pick; $n++) {
+            $items = array_splice($pick, 0, 1 + $n % 3);
+            $seed = crc32("$uid-order-{$items[0]['id']}");
+            $o = Shop::createOrder($uid, $items, $noInvoice);
+            $oid = (int) $o['id'];
+            if ($o['status'] === 'pending') Shop::markPaid($oid, 'mock', "DEMO-$oid", $seed % 2 ? 'promptpay' : 'card', null);
+            // ซื้อย้อนหลังไม่เกิน 90 วัน และต้องหลังวันวางขายของทุกไฟล์ในคำสั่งซื้อ
+            $age = time() - max(array_map(fn($p) => (int) strtotime((string) $p['approved_at']), $items));
+            $paid = time() - $seed % max(1, min(90 * 86400, $age));
+            $at = date('Y-m-d H:i:s', $paid);
+            $pdo->prepare('UPDATE orders SET created_at = ?, paid_at = ? WHERE id = ?')->execute([$at, $at, $oid]);
+            $pdo->prepare('UPDATE payments SET created_at = ? WHERE order_id = ?')->execute([$at, $oid]);
+            $orders++;
+            foreach ($items as $it) {
+                $k = crc32("$uid-use-{$it['id']}");
+                $later = date('Y-m-d H:i:s', min(time(), $paid + 3600 * (1 + $k % 48)));
+                if ($k % 4) {
+                    $pdo->prepare('UPDATE entitlements SET download_count = ?, last_download = ? WHERE user_id = ? AND product_id = ?')
+                        ->execute([1 + $k % 5, $later, $uid, $it['id']]);
+                }
+                // รีวิวเฉพาะบัญชีตัวอย่าง ไม่เขียนความเห็นในชื่อบัญชีจริง
+                if ($uid !== ($extraId ?? 0) && $k % 5 < 3 && !Shop::hasReviewed($uid, (int) $it['id'])) {
+                    [$rating, $comment] = $comments[intdiv($k, 5) % count($comments)];
+                    Shop::addReview($uid, (int) $it['id'], $rating, $comment);
+                    $pdo->prepare('UPDATE reviews SET created_at = ? WHERE user_id = ? AND product_id = ?')->execute([$later, $uid, $it['id']]);
+                    $reviews++;
+                }
+            }
+        }
+        // ผู้ซื้อตัวอย่างคนละ 1 คำสั่งซื้อที่ยังไม่ชำระ
+        $extra = array_filter($extra, fn($p) => (int) $p['price_satang'] > 0 && !Shop::owns($uid, (int) $p['id']));
+        if ($want === 14 && $extra && !Shop::pendingOrders($uid)) Shop::createOrder($uid, $extra, $noInvoice);
+    }
+} finally {
+    $pdo->exec("DELETE FROM email_outbox WHERE id > $lastMail AND status = 'queued' AND template IN ('order_paid_buyer', 'order_sold_seller')");
+}
+echo "สร้างคำสั่งซื้อที่ชำระแล้ว $orders รายการ รีวิวสินค้า $reviews รายการ\n";
+
+// ---------------- คำขอติดต่อ และปรึกษาด่วน ----------------
+$leadMsgs = ['อยากให้ช่วยทำบัญชีรายเดือน มีเอกสารประมาณ 50 ใบ', 'ขอใบเสนอราคาปิดงบปีนี้ครับ', 'ต้องการจดทะเบียนบริษัทและจด VAT', 'สอบถามค่าบริการยื่นภาษีประจำปีค่ะ', 'มีพนักงาน 8 คน อยากให้ทำเงินเดือนให้'];
+$leads = 0;
+$customers = $pdo->query("SELECT id FROM users WHERE email LIKE 'demo%@example.com' AND role = 'buyer' ORDER BY id")->fetchAll(PDO::FETCH_COLUMN);
+for ($no = 1; $no <= 6; $no++) {
+    $acc = Accountants::findByUser((int) $pdo->query("SELECT id FROM users WHERE email = 'demo$no@example.com'")->fetchColumn());
+    if (!$acc) continue;
+    $accId = (int) $acc['id'];
+    if (!Accountants::leads($accId)) {
+        foreach ($leadMsgs as $k => $msg) {
+            Accountants::addLead($accId, ['name' => 'ลูกค้าตัวอย่าง ' . ($k + 1), 'phone' => "080000$no" . "00$k", 'email' => "customer$k@example.com",
+                'message' => $msg, 'source' => $k % 2 ? 'tax_calculator' : 'directory']);
+            $pdo->prepare('UPDATE leads SET status = ?, created_at = ? WHERE id = ?')
+                ->execute([['new', 'new', 'contacted', 'closed', 'new'][$k], date('Y-m-d H:i:s', strtotime('-' . ($k * 6 + $no) . ' days')), (int) $pdo->lastInsertId()]);
+            $leads++;
+        }
+    }
+    if (in_array($no, [4, 6], true) || Consultations::offerForAccountant($accId)) continue;
+    $offer = Consultations::saveOffer($accId, ['is_active' => 1, 'duration_minutes' => $no % 2 ? 30 : 15, 'price_baht' => (string) (390 + $no * 100),
+        'topics' => 'ภาษีบุคคล, ภาษี SME, วางระบบบัญชี', 'intro' => 'ข้อมูลตัวอย่างสำหรับทดสอบระบบ', 'meeting_note' => 'ส่งลิงก์ประชุมก่อนเวลานัด']);
+    foreach ($customers as $k => $cid) {
+        // คนละวัน เวลา 10:00 และเลี่ยงวันอาทิตย์ซึ่งจองไม่ได้
+        $day = new DateTimeImmutable('+' . (2 + $k * 2) . ' days 10:00', new DateTimeZone('Asia/Bangkok'));
+        if ($day->format('N') === '7') $day = $day->modify('+1 day');
+        $bid = Consultations::createBooking($offer, (int) $cid, ['scheduled_at' => $day->format('Y-m-d\TH:i'), 'topic' => 'ปรึกษาภาษีกิจการ', 'question' => $leadMsgs[$k % 5], 'contact_phone' => "080000000$k"]);
+        $status = ['requested', 'payment_pending', 'cancelled'][$k % 3];
+        $pdo->prepare('UPDATE consultation_bookings SET status = ? WHERE id = ?')->execute([$status, $bid]);
+    }
+}
+echo "สร้างคำขอติดต่อ $leads รายการ\n";
