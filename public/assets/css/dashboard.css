@@ -143,15 +143,13 @@ a.kpi-card:hover { border-color: #c8dfef; }
 }
 
 /* ===== บัญชีของฉัน (account/index.php) ===== */
-.kpi-card.is-hot { border-color: #c8dfef; background: #f3f9fe; }
 
 /* รูปโปรไฟล์ */
 .acc-side-avatar { overflow: hidden; }
 
 /* ===== ธีมน้ำเงิน-ฟ้า: เก็บสีเฉพาะหน้าที่เคยเป็นครีม/ทอง ===== */
 .acc-main .card.empty { border-color: #c8dfef; }
-.kpi-card.is-hot { border-color: #85d2f2; box-shadow: 0 0 0 1px #85d2f2 inset; }
-.kpi-card.is-hot { background: #e5f5ff; color: #056aa8; }
+.kpi-card.is-hot { border-color: #f0dca0; background: var(--warn-soft); }
 .kpi-card.is-dark { background: linear-gradient(145deg, #073d70, #086bb1); border-color: #073d70; }
 .kpi-card.is-dark strong { color: #b6efff; }
 .adm-welcome { background: linear-gradient(135deg, #e8f7ff 0%, #f8fcff 60%, #fff 100%); }

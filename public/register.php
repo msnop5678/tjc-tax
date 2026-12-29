@@ -17,7 +17,7 @@ $pending = $_SESSION['reg_pending'] ?? null;
 if (is_array($pending) && time() - (int) $pending['at'] > REG_TTL) {
     unset($_SESSION['reg_pending'], $_SESSION['otp']['register']);
     $pending = null;
-    if (input('step') === 'code') flash('info', 'หมดเวลากรอกรหัส กรุณาสมัครใหม่อีกครั้ง');
+    if (input('step') === 'code') flash('error', 'หมดเวลากรอกรหัส กรุณาสมัครใหม่อีกครั้ง');
 }
 $step = is_array($pending) && input('step') === 'code' ? 'code' : 'form';
 if (input('step') === 'code' && !$pending) redirect(url('register.php'));

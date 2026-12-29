@@ -20,6 +20,8 @@
   --pay-soft: #fbece8;
   --refund: #1f8a78;
   --refund-soft: #e5f4f1;
+  --warn: #8a6510;
+  --warn-soft: #fdf3d7;
   --radius: 10px;
   --shadow: 0 1px 2px rgba(18, 71, 119, .05);
   --shadow-lg: 0 12px 32px rgba(18, 71, 119, .12);
@@ -214,11 +216,10 @@ table.data th { font-size: .85rem; color: var(--muted); font-weight: 600; backgr
 table.data th.num, table.data td.num { text-align: right; }
 table.data td.actions { white-space: nowrap; }
 table.data td.actions a:not(.btn, .pill-link), table.data td.actions .linklike { margin-right: 6px; padding: 0; }
-.badge.status-approved, .badge.status-paid { background: var(--primary-soft); color: var(--primary); }
-.badge.status-pending { background: #fdf3d7; color: #8a6510; }
+.badge.status-approved, .badge.status-paid { background: var(--refund-soft); color: #1a7566; }
+.badge.status-pending, .badge.status-processing { background: var(--warn-soft); color: var(--warn); }
 .badge.status-rejected, .badge.status-failed { background: var(--pay-soft); color: var(--pay); }
 .badge.status-hidden, .badge.status-draft, .badge.status-cancelled, .badge.status-refunded, .badge.status-completed { background: var(--bg); color: var(--muted); }
-.badge.status-processing { background: #fdf3d7; color: #8a6510; }
 .error { color: var(--pay); }
 .mono { font-family: ui-monospace, Consolas, monospace; font-size: .78rem; word-break: break-all; }
 
@@ -274,11 +275,13 @@ a:hover { color: var(--primary-dark); }
 .page-hero.has-action .container { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px 20px; }
 .tabs a { border-radius: 4px; }
 .tabs a.active { background: var(--primary); border-color: var(--primary); }
-.badge.live, .badge.status-approved, .badge.status-paid { background: var(--primary-soft); color: var(--primary-dark); }
+.badge.live { background: var(--primary-soft); color: var(--primary-dark); }
 .pager a.active { background: var(--primary); border-color: var(--primary); }
 .pager a { border-radius: 6px; }
 table.data tr.hit td { background: var(--primary-soft); color: var(--primary-dark); }
 .alert-info { background: var(--cream); color: #075f96; border-color: #c9e8fb; }
+/* สีตามความหมาย: error = ทำไม่ได้/มีปัญหา · warn = รอหรือต้องทำต่อ · success = สำเร็จ · info = ข้อมูลทั่วไป */
+.alert-warn { background: var(--warn-soft); color: var(--warn); border: 1px solid #f0dca0; }
 /* ข้อความซ้าย ปุ่มขวา: ปุ่มไม่ต่อท้ายประโยค จอแคบปุ่มลงบรรทัดใหม่ */
 .alert-act, .ov-empty:has(> .btn) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .alert-act > span { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
@@ -593,6 +596,8 @@ table.detail tr.hit td { color: var(--primary-dark); }
 .toast-stack .alert::before { content: "i"; flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .85rem; background: #e5f5ff; color: #056aa8; }
 .toast-stack .alert-success { border-left-color: #3c7a4a; }
 .toast-stack .alert-success::before { content: "✓"; background: #e3f1e6; color: #2f6a3d; }
+.toast-stack .alert-warn { border-left-color: #e0a100; }
+.toast-stack .alert-warn::before { content: "!"; background: var(--warn-soft); color: var(--warn); }
 .toast-stack .alert-error { border-left-color: #b4432f; }
 .toast-stack .alert-error::before { content: "!"; background: #fbe4df; color: #b4432f; }
 .toast-stack .alert-msg { flex: 1; min-width: 0; font-size: .92rem; line-height: 1.5; padding-top: 1px; overflow-wrap: anywhere; }
@@ -650,11 +655,8 @@ body { background: #f4f9ff; }
 .tone-3 { background: linear-gradient(135deg, #f0f8ff, #d9edff); color: #087fc4; }
 .band { background: #eef8ff; }
 .chip { border-color: #c8dfef; }
-.badge.status-pending, .badge.status-processing { background: #e5f5ff; color: #056aa8; }
-.stars { color: #087fc4; }
 .tjc-dialog-ico { color: #b6efff; }
 .tjc-dialog-ico { background: #073d70; box-shadow: 0 8px 20px rgba(8, 127, 196, .18); }
-.toast-stack .alert::before { background: #e5f5ff; color: #056aa8; }
 .tjc-dialog { color: #142b45; box-shadow: 0 24px 60px rgba(8, 68, 112, .28); }
 
 /* ลิงก์นำทางแบบเม็ดยา: ปกติ = ไปต่อ (>), .is-back = ย้อนกลับ (<), .is-out = เปิดแท็บใหม่ */

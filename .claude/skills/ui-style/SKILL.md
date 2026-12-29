@@ -36,6 +36,8 @@ Every link and button must look clickable. A bare `<a href>` is only for a link 
 
 Colours come from `:root` in `base.css` (blue theme). Cream, gold and brown are the old theme; yellow stays only for stars and warnings.
 
+**Colour follows meaning; do not make everything blue.** Red (`alert-error`, `status-rejected`, `btn-danger`, `set-danger-link`) = cannot be done, a problem, or delete/cancel. Yellow (`alert-warn`, `status-pending`) = waiting or the user must act. Green (`alert-success`, `status-approved`) = done or working. Blue (`alert-info`, `badge live`) = neutral information. Grey = ended or unused. `flash()` takes the same types.
+
 ## No flicker
 
 Tabs, filters, search and paging change the content without a page load, and still work as plain links without JavaScript. `site.js` already does this:

@@ -120,7 +120,7 @@ $accountLayout = $sideNav !== null;
 <div class="acc-main">
 <?php endif; ?>
 <?php if ($me && EmailVerification::pending($me) && !str_starts_with($relPath, 'admin/')): ?>
-  <div class="container"><div class="alert alert-info verify-bar">
+  <div class="container"><div class="alert alert-warn verify-bar">
     <span>กรุณายืนยันอีเมล <strong><?= e($me['email']) ?></strong> — เราส่งลิงก์ไปให้แล้ว ต้องยืนยันก่อนสมัครเป็นผู้ให้บริการหรือลงขายไฟล์</span>
     <form method="post" action="<?= e(url('verify-email.php')) ?>"><?= csrf_field() ?>
       <input type="hidden" name="next" value="<?= e($_SERVER['REQUEST_URI'] ?? '') ?>">

@@ -12,7 +12,7 @@ if (input('cancel') === '1') {
 
 $p = TwoFactor::pending();
 if (!$p) {
-    flash('info', 'หมดเวลากรอกรหัส กรุณาเข้าสู่ระบบใหม่');
+    flash('error', 'หมดเวลากรอกรหัส กรุณาเข้าสู่ระบบใหม่');
     redirect(url('login.php'));
 }
 $uid = (int) $p['uid'];

@@ -226,7 +226,7 @@ final class TwoFactor
     {
         $code = self::devShowsCode() ? ($_SESSION['otp_dev'][$purpose] ?? null) : null;
         if (!$code) return '';
-        return '<div class="alert alert-info otp-dev">โหมดทดสอบ: ระบบยังไม่ได้ตั้งค่า SMTP จึงไม่ได้ส่งอีเมลจริง — รหัสของคุณคือ <strong class="mono">'
+        return '<div class="alert alert-warn otp-dev">โหมดทดสอบ: ระบบยังไม่ได้ตั้งค่า SMTP จึงไม่ได้ส่งอีเมลจริง — รหัสของคุณคือ <strong class="mono">'
             . e($code) . '</strong><br><small>ระบบจริงต้องตั้ง MAIL_DRIVER=smtp (ดู DEPLOY.md) กล่องนี้จะไม่แสดง</small></div>';
     }
 
