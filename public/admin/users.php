@@ -83,7 +83,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 ?>
 <div class="adm-head is-title"><?= $admTitleIcon() ?><div>
   <h2>ผู้ใช้ทั้งหมด</h2>
-  <p>กดที่ชื่อเพื่อดูข้อมูลทั้งหมดของผู้ใช้<?= $canManage && $isOwner ? ' · แอดมินใช้หลังบ้านได้ทุกเมนู ถ้าต้องการให้บางเมนู ใช้หน้า <a class="pill-link" href="' . e(url('admin/team.php')) . '">ทีมงานและสิทธิ์</a>' : '' ?></p>
+  <p>กดที่ชื่อเพื่อดูข้อมูลทั้งหมดของผู้ใช้<?= $canManage && $isOwner ? ' · แอดมินใช้หลังบ้านได้ทุกเมนู ถ้าต้องการให้บางเมนู ใช้หน้า<a href="' . e(url('admin/team.php')) . '">ทีมงานและสิทธิ์</a>' : '' ?></p>
 </div><?php if ($canManage): ?><a class="btn btn-primary" id="adm-add-btn" aria-controls="adm-add" aria-expanded="<?= $adding ? 'true' : 'false' ?>" href="<?= e($link(['add' => 1])) ?>">+ เพิ่มผู้ใช้</a><?php endif; ?></div>
 
 <?php require APP_ROOT . '/src/views/admin_cred.php'; ?>
