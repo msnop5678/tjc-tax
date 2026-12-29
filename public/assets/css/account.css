@@ -36,7 +36,6 @@
 .agreement { background: var(--primary-soft); }
 
 /* ===== เปลี่ยนรหัสผ่าน ===== */
-.pw-card { padding: 28px; display: flex; flex-direction: column; gap: 14px; }
 .pw-meter { display: block; height: 6px; background: #e8f0f7; border-radius: 3px; overflow: hidden; margin-top: 6px; }
 .pw-meter span { display: block; height: 100%; width: 0; transition: width .2s, background .2s; }
 .pw-meter span.weak { width: 25%; background: var(--pay); }
@@ -180,28 +179,33 @@ select.bank-select.is-enhanced { position: absolute; width: 1px; height: 1px; op
 .set-head h1 { margin: 2px 0 4px; font-size: 1.65rem; color: var(--heading); }
 .set-head p { margin: 0; color: var(--muted); }
 .set-tabs { display: none; }
-.set-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .set-card { padding: 24px; margin: 0 0 20px; }
-.set-grid > .set-card { margin: 0; }
 .set-card-title { margin: 0 0 12px; font-size: 1.1rem; color: var(--heading); border: 0; padding: 0; }
 .set-card-head { display: flex; align-items: baseline; gap: 10px; }
 .set-card-head .set-card-title { flex: 1; }
 .set-card .field { margin-bottom: 16px; }
 .set-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding-top: 14px; border-top: 1px solid #e8f0f7; }
 .set-actions .btn { width: auto; white-space: nowrap; }
-.set-actions-start { justify-content: flex-start; align-items: center; border-top: 0; padding-top: 0; }
-.set-push { margin-left: auto; }
-.set-hint { display: flex; justify-content: space-between; gap: 10px; font-size: .8rem; color: var(--muted); margin-top: 4px; }
+.field > .set-hint { display: flex; justify-content: space-between; gap: 10px; font-size: .8rem; color: var(--muted); margin-top: 4px; font-weight: 400; }
 .set-readonly { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 14px; background: #f3f9fe; border-radius: 10px; font-size: .92rem; overflow-wrap: anywhere; }
-.set-readonly a { flex: none; font-size: .85rem; }
-.set-aside { background: var(--cream); border-radius: 14px; padding: 22px; }
-.set-aside h2 { margin: 0 0 12px; font-size: 1rem; color: var(--heading); }
-.set-aside p { margin: 12px 0 0; color: var(--muted); }
-.set-side-stack { display: flex; flex-direction: column; gap: 16px; }
-.set-side-stack .set-card { margin: 0; }
+.set-readonly:has(> .btn) { flex-wrap: wrap; }
+.set-readonly strong { min-width: 0; }
+.set-readonly .btn { flex: none; }
+/* การ์ดเดียวแบ่งเป็นแถว: ซ้ายหัวข้อ+คำอธิบาย ขวาข้อมูลหรือฟอร์ม */
+.set-card.set-rows { padding: 0; }
+.set-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 16px 40px; padding: 28px; }
+.set-row + .set-row { border-top: 1px solid #e8f0f7; }
+.set-row .set-card-title { margin: 0; }
+.set-row p { margin: 8px 0 0; overflow-wrap: anywhere; }
+.set-row .set-actions { justify-content: flex-start; border-top: 0; padding-top: 4px; }
+.set-row > .set-actions { grid-column: -2 / -1; }
+.set-row > .field, .set-row .set-actions { margin: 0; }
+.set-row .alert { margin: 0 0 16px; }
+.set-current { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+.set-current strong { min-width: 0; overflow-wrap: anywhere; color: var(--heading); }
 
 /* รูปโปรไฟล์ */
-.set-avatar-row { display: flex; align-items: center; gap: 18px; margin-bottom: 20px; }
+.set-avatar-row { display: flex; align-items: center; gap: 18px; }
 .set-avatar, .set-avatar-sm, .acc-welcome-av { overflow: hidden; }
 .set-avatar { flex: none; width: 84px; height: 84px; border-radius: 50%; background: var(--primary-soft); color: #056aa8; display: grid; place-items: center; font-size: 2rem; font-weight: 700; }
 .set-avatar-sm { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--primary-soft); color: #056aa8; display: grid; place-items: center; font-size: .85rem; font-weight: 700; }
@@ -210,17 +214,13 @@ select.bank-select.is-enhanced { position: absolute; width: 1px; height: 1px; op
 .set-file { position: relative; cursor: pointer; width: auto; }
 .set-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
 .set-file:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
-.set-sample { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; font-size: .9rem; min-width: 0; }
+.set-sample { display: flex; flex-direction: column; gap: 8px; background: #f3f9fe; border-radius: 10px; padding: 12px 14px; font-size: .9rem; min-width: 0; }
 .set-sample strong { color: #056aa8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.set-sample .muted { margin-left: auto; flex: none; }
-.set-sample-col { flex-direction: column; align-items: stretch; gap: 2px; }
-.set-sample-col .muted { margin-left: 0; }
-.set-sample-top { display: flex; justify-content: space-between; gap: 8px; min-width: 0; }
+.set-sample-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .set-stars { color: #e0a100; flex: none; }
 
 /* การ์ดสถานะ */
-.set-status, .set-status-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
-.set-status { padding: 18px 24px; margin-bottom: 20px; }
+.set-status-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 .set-status-main { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
 .set-status-main strong { font-size: 1.05rem; color: var(--heading); }
 .set-status-main .set-card-title { margin: 0 0 2px; }
@@ -235,6 +235,7 @@ select.bank-select.is-enhanced { position: absolute; width: 1px; height: 1px; op
 .set-pill.is-gold { background: var(--primary-soft); color: #056aa8; font-size: .72rem; padding: 2px 8px; margin-left: 6px; vertical-align: middle; }
 .set-status-row .btn { width: auto; white-space: nowrap; }
 .set-otp { max-width: 240px; }
+.otp-dev .mono { font-size: 1.1rem; white-space: nowrap; }
 .set-otp-step { border-top: 1px solid #e8f0f7; margin-top: 16px; padding-top: 16px; }
 .set-otp-step p { margin: 0 0 12px; color: var(--muted); }
 .set-inline-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -242,8 +243,6 @@ select.bank-select.is-enhanced { position: absolute; width: 1px; height: 1px; op
 .set-inline-form .btn { width: auto; }
 .set-inline { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 16px; align-items: end; }
 .set-inline > .btn { margin-bottom: 16px; width: auto; }
-.set-numlist { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
-.set-numlist li::marker { color: #056aa8; font-weight: 700; }
 .set-checklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: .9rem; }
 .set-checklist li { position: relative; padding-left: 24px; overflow-wrap: anywhere; }
 .set-checklist li::before { content: '•'; position: absolute; left: 6px; color: var(--muted); }
@@ -282,7 +281,7 @@ select.bank-select.is-enhanced { position: absolute; width: 1px; height: 1px; op
 .acc-nav-hint.is-ok { color: #1a7566; }
 .acc-nav-hint.is-warn { color: #a3412d; }
 @media (max-width: 900px) {
-  .set-grid { grid-template-columns: minmax(0, 1fr); }
+  .set-row { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
   .set-tabs { display: flex; gap: 8px; overflow-x: auto; margin: -4px -16px 16px; padding: 4px 16px 10px; scrollbar-width: none; }
@@ -291,11 +290,13 @@ select.bank-select.is-enhanced { position: absolute; width: 1px; height: 1px; op
   .set-tabs a.active { background: #056aa8; border-color: #056aa8; color: #fff; font-weight: 600; }
   .set-head h1 { font-size: 1.35rem; }
   .set-card { padding: 18px; }
+  .set-row { padding: 18px; }
   .set-actions .btn { flex: 1; }
   .set-avatar { width: 68px; height: 68px; font-size: 1.6rem; }
   .pw-checks { grid-template-columns: minmax(0, 1fr); }
 }
-.set-card .field input:not(.otp-input) { text-align: left; }
+.set-card .field input { text-align: left; }
+.set-card .field input.otp-input { text-align: center; }
 
 /* Micro-consultation */
 .consult-provider-settings, .consult-queue { margin-bottom:20px; }
@@ -317,7 +318,6 @@ select.bank-select.is-enhanced { position: absolute; width: 1px; height: 1px; op
 
 /* ===== ธีมน้ำเงิน-ฟ้า: เก็บสีเฉพาะหน้าที่เคยเป็นครีม/ทอง ===== */
 .set-head p { color: #60738a; }
-.set-aside { color: #075f96; }
 .acc-steps li.is-done { background: #f1f9ff; }
 .acc-cta { background: linear-gradient(145deg, #073d70, #086bb1); border-color: #073d70; }
 .acc-welcome-av { color: #b6efff; }

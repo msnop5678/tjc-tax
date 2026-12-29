@@ -80,7 +80,7 @@ try {
     check('ส่งรหัสแล้วไปขั้นกรอกรหัส', $buyer->status === 302);
     $buyer->follow();
     $chCode = test_mail_code($newEmail);
-    check('ส่งรหัส 6 หลักไปที่อีเมลใหม่', strlen($chCode) === 6 && str_contains($buyer->body, 'กรอกรหัสจากอีเมลใหม่') && str_contains($buyer->body, $newEmail));
+    check('ส่งรหัส 6 หลักไปที่อีเมลใหม่', strlen($chCode) === 6 && str_contains($buyer->body, 'ส่งรหัส 6 หลักไปที่') && str_contains($buyer->body, $newEmail));
     check('ยังไม่กรอกรหัส → อีเมลในบัญชียังเป็นอีเมลเดิม', $pdo->query("SELECT email FROM users WHERE id = $bid")->fetchColumn() === $bEmail);
     $buyer->post('account/email.php', ['action' => 'verify', 'code' => $chCode === '000000' ? '111111' : '000000']);
     check('รหัสผิด → ไม่เปลี่ยน', str_contains($buyer->body, 'รหัสไม่ถูกต้อง') && $pdo->query("SELECT email FROM users WHERE id = $bid")->fetchColumn() === $bEmail);

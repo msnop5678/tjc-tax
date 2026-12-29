@@ -80,41 +80,43 @@ $setTitle = 'อีเมล';
 $setLead = 'ใช้เข้าสู่ระบบ กู้รหัสผ่าน และรับการแจ้งเตือน';
 require APP_ROOT . '/src/views/settings_head.php';
 ?>
-<section class="card set-status">
-  <span class="set-ico <?= $hasEmail ? 'is-ok' : 'is-warn' ?>" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg></span>
-  <div class="set-status-main">
-    <span class="muted small"><?= $hasEmail ? 'อีเมลปัจจุบัน' : 'ยังไม่มีอีเมล' ?></span>
-    <strong><?= e($hasEmail ? $me['email'] : 'ชื่อผู้ใช้ ' . Auth::loginName($me['email'])) ?></strong>
+<section class="card set-card set-rows">
+  <div class="set-row">
+    <h2 class="set-card-title"><?= $hasEmail ? 'อีเมลปัจจุบัน' : 'ชื่อผู้ใช้' ?></h2>
+    <div class="set-current"><strong><?= e(Auth::loginName($me['email'])) ?></strong>
+      <?php if (!$hasEmail): ?><span class="set-pill is-warn">กู้รหัสผ่าน/รับแจ้งเตือนไม่ได้</span>
+      <?php elseif ($me['email_verified_at']): ?><span class="set-pill is-ok">✓ ยืนยันแล้ว</span>
+      <?php else: ?><span class="set-pill is-wait">ยังไม่ยืนยัน</span><?php endif; ?>
+    </div>
   </div>
-  <?php if ($hasEmail): ?>
-    <span class="set-pill <?= $me['email_verified_at'] ? 'is-ok' : 'is-warn' ?>"><?= $me['email_verified_at'] ? '✓ ยืนยันแล้ว ' . e(thai_date($me['email_verified_at'])) : 'ยังไม่ยืนยัน' ?></span>
-  <?php else: ?>
-    <span class="set-pill is-warn">กู้รหัสผ่าน/รับแจ้งเตือนไม่ได้</span>
-  <?php endif; ?>
-</section>
-<div class="set-grid">
-  <section class="card set-card">
-    <h2 class="set-card-title"><?= $hasEmail ? 'เปลี่ยนอีเมล' : 'เพิ่มอีเมล' ?></h2>
-    <ol class="reg-steps" aria-label="ขั้นตอน">
-      <li class="<?= $pending ? 'is-done' : 'is-current' ?>"><span><?= $pending ? '✓' : '1' ?></span>อีเมลใหม่ + รหัสผ่าน</li>
-      <li class="<?= $pending ? 'is-current' : '' ?>"><span>2</span>กรอกรหัสจากอีเมลใหม่</li>
-    </ol>
+  <div class="set-row">
+    <div>
+      <h2 class="set-card-title"><?= $hasEmail ? 'เปลี่ยนอีเมล' : 'เพิ่มอีเมล' ?></h2>
+      <p class="small muted">ระบบจะส่งรหัส 6 หลักไปที่อีเมลใหม่ กรอกรหัสถูกแล้วจึงใช้อีเมลนั้นเข้าสู่ระบบและรับการแจ้งเตือน รหัสผ่านยังเป็นตัวเดิม</p>
+      <?php if ($hasEmail): ?><p class="small muted">เปลี่ยนแล้วจะแจ้งไปที่อีเมลเดิมด้วย เผื่อไม่ได้เป็นคุณที่เปลี่ยน</p><?php endif; ?>
+    </div>
+    <div>
     <?php if (isset($errors['form'])): ?><div class="alert alert-error"><?= e($errors['form']) ?></div><?php endif; ?>
     <?php if ($notice): ?><div class="alert alert-success"><?= e($notice) ?></div><?php endif; ?>
     <?php if ($pending): $wait = TwoFactor::resendWait('email_change'); ?>
-      <p>ส่งรหัส 6 หลักไปที่ <strong><?= e($pending['email']) ?></strong> แล้ว — อีเมลของบัญชีจะเปลี่ยนทันทีเมื่อกรอกรหัสถูก (รหัสใช้ได้ <?= intdiv(TwoFactor::CODE_TTL, 60) ?> นาที)</p>
+      <div class="field"><span>ส่งรหัส 6 หลักไปที่</span>
+        <form method="post" class="set-readonly">
+          <?= csrf_field() ?>
+          <strong><?= e($pending['email']) ?></strong>
+          <button class="btn btn-sm btn-ghost" name="action" value="cancel">ใช้อีเมลอื่น</button>
+        </form></div>
       <?= TwoFactor::devNotice('email_change') ?>
       <form method="post" novalidate>
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="verify">
         <label class="field"><span>รหัส 6 หลัก</span>
-          <input type="text" name="code" required autofocus inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" autocomplete="one-time-code" class="otp-input set-otp" placeholder="123456"><?= $err('code') ?></label>
-        <div class="set-actions set-actions-start">
+          <span class="otp-row"><input type="text" name="code" required autofocus inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" autocomplete="one-time-code" class="otp-input set-otp" placeholder="123456"><button class="btn btn-ghost" name="action" value="resend" form="email-resend"<?= $wait ? ' disabled' : '' ?>>ส่งรหัสใหม่<?= $wait ? " ({$wait} วิ)" : '' ?></button></span>
+          <small>รหัสใช้ได้ <?= intdiv(TwoFactor::CODE_TTL, 60) ?> นาที ไม่ได้รับดูในโฟลเดอร์ Junk / สแปม</small><?= $err('code') ?></label>
+        <div class="set-actions">
           <button class="btn btn-primary"><?= $hasEmail ? 'ยืนยันและเปลี่ยนอีเมล' : 'ยืนยันและเพิ่มอีเมล' ?></button>
-          <button class="btn btn-sm btn-ghost" name="action" value="resend" formnovalidate<?= $wait ? ' disabled' : '' ?>>ส่งรหัสใหม่<?= $wait ? " ({$wait} วิ)" : '' ?></button>
-          <button class="btn btn-sm btn-ghost set-push" name="action" value="cancel" formnovalidate>ใช้อีเมลอื่น</button>
         </div>
       </form>
+      <form method="post" id="email-resend" hidden><?= csrf_field() ?></form>
     <?php else: ?>
       <form method="post" novalidate>
         <?= csrf_field() ?>
@@ -123,17 +125,10 @@ require APP_ROOT . '/src/views/settings_head.php';
           <input type="email" name="email" value="<?= e($newEmail) ?>" maxlength="191" required autocomplete="email" placeholder="you@example.com"><?= $err('email') ?></label>
         <label class="field"><span>รหัสผ่านปัจจุบัน <span class="muted small">(ยืนยันว่าเป็นคุณ)</span></span>
           <input type="password" name="password" required autocomplete="current-password"><?= $err('password') ?></label>
-        <div class="set-actions set-actions-start"><button class="btn btn-primary">ส่งรหัสยืนยัน</button></div>
+        <div class="set-actions"><button class="btn btn-primary">ส่งรหัสยืนยัน</button></div>
       </form>
     <?php endif; ?>
-  </section>
-  <aside class="set-aside">
-    <h2>เกิดอะไรขึ้นเมื่อ<?= $hasEmail ? 'เปลี่ยน' : 'เพิ่ม' ?>อีเมล</h2>
-    <ol class="set-numlist">
-      <li>ครั้งต่อไปเข้าสู่ระบบด้วยอีเมลใหม่ ใช้รหัสผ่านเดิม</li>
-      <?php if ($hasEmail): ?><li>ส่งอีเมลแจ้งไปที่อีเมลเดิม เผื่อไม่ได้เป็นคุณที่เปลี่ยน</li><?php endif; ?>
-      <li>ใบเสร็จ การแจ้งเตือน และรหัสยืนยัน 2 ขั้น จะส่งไปที่อีเมลใหม่</li>
-    </ol>
-  </aside>
-</div>
+    </div>
+  </div>
+</section>
 <?php require APP_ROOT . '/src/views/layout_bottom.php'; ?>
