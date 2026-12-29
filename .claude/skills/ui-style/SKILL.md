@@ -40,7 +40,7 @@ Colours come from `:root` in `base.css` (blue theme). Cream, gold and brown are 
 
 Tabs, filters, search and paging change the content without a page load, and still work as plain links without JavaScript. `site.js` already does this:
 
-- **Tabs or GET filter that reopen the same page:** put `data-swap` on the link, its container or the form. Back office and account pages work as they are (`.acc-main`); a public page needs `data-swap-root` around everything that changes, as in `shop.php`. In both, the target must be the same page, or Back breaks.
+- **Tabs or GET filter that reopen the same page:** put `data-swap` on the link, its container or the form. Back office and account pages work as they are (`.acc-main`); a public page needs `data-swap-root` around everything that changes. A public list (`accountants.php`, `shop.php`) uses the `.dir-search` / `.work-tabs` / `.result-bar` / `.dir-results` markup instead. In all, the target must be the same page, or Back breaks.
 - **List with search:** form `#live-search`, tabs `.live-tabs`, count `.live-found`, results and `.pager` inside `#live-results`.
 - **Links to another page** (left menu, names, titles) load normally; that is expected.
 - **POST forms:** sent in the background automatically in `/admin/`; elsewhere add `data-ajax` when the page answers it (see `php-pages.md`). Add `data-confirm` for risky actions; on a select, `data-autosubmit` with `data-confirm-change`.

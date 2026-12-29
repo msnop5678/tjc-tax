@@ -21,26 +21,25 @@ $link = fn(array $over) => url('shop.php') . '?' . http_build_query(array_filter
 
 require APP_ROOT . '/src/views/layout_top.php';
 ?>
-<div data-swap-root>
-<section class="page-hero page-hero-center">
+<section class="page-hero page-hero-center dir-hero da-hero">
   <div class="container">
-    <nav class="breadcrumb" aria-label="เส้นทาง"><a href="<?= e(url('')) ?>">หน้าแรก</a><span aria-hidden="true">›</span>
-      <?php if ($filters['category']): ?><a href="<?= e(url('shop.php')) ?>">ร้านไฟล์บัญชี</a><span aria-hidden="true">›</span><?php endif; ?>
-      <span><?= e($heading) ?></span></nav>
+    <nav class="breadcrumb" aria-label="เส้นทาง"><a href="<?= e(url('')) ?>">หน้าแรก</a><span aria-hidden="true">›</span><span>ร้านไฟล์บัญชี</span></nav>
     <h1><?= e($heading) ?></h1>
     <p>ไฟล์ Excel และ Template งานบัญชีพร้อมใช้ จากนักบัญชีตัวจริง ทุกไฟล์ผ่านการตรวจสอบก่อนวางขาย</p>
   </div>
 </section>
 
-<form class="shop-toolbar" method="get" data-swap>
-  <div class="container shop-toolbar-inner">
-    <?php if ($filters['category']): ?><input type="hidden" name="category" value="<?= (int) $filters['category'] ?>"><?php endif; ?>
-    <input type="search" name="q" value="<?= e($filters['q']) ?>" placeholder="ค้นหาไฟล์ เช่น เงินเดือน, ภ.พ.30, ค่าเสื่อม" aria-label="ค้นหา">
-    <button class="btn btn-primary">ค้นหา</button>
-    <span class="toolbar-sep" aria-hidden="true"></span>
-    <span class="toolbar-count">พบ <strong><?= number_format($result['total']) ?></strong> ไฟล์</span>
-    <label class="check small"><input type="checkbox" name="free" value="1" <?= $filters['free'] ? 'checked' : '' ?> data-autosubmit> ฟรีเท่านั้น</label>
-    <label class="toolbar-sort">เรียงตาม
+<?php // โครงเดียวกับ accountants.php: site.js กรองและเปลี่ยนหน้าให้โดยไม่โหลดทั้งหน้า ?>
+<div class="container">
+  <form class="search-bar dir-search shop-search" method="get">
+    <label class="search-field"><span>ค้นหา</span>
+      <input type="search" name="q" value="<?= e($filters['q']) ?>" placeholder="เช่น เงินเดือน, ภ.พ.30, ค่าเสื่อม" aria-label="คำค้นหา"></label>
+    <label class="search-field"><span>ราคา</span>
+      <select name="free" aria-label="ราคา" data-autosubmit>
+        <option value="">ทุกราคา</option>
+        <option value="1" <?= $filters['free'] ? 'selected' : '' ?>>ฟรีเท่านั้น</option>
+      </select></label>
+    <label class="search-field"><span>เรียงตาม</span>
       <select name="sort" aria-label="เรียงตาม" data-autosubmit>
         <option value="">ขายดี</option>
         <option value="new" <?= $filters['sort'] === 'new' ? 'selected' : '' ?>>มาใหม่</option>
@@ -48,49 +47,90 @@ require APP_ROOT . '/src/views/layout_top.php';
         <option value="price_asc" <?= $filters['sort'] === 'price_asc' ? 'selected' : '' ?>>ราคาต่ำ → สูง</option>
         <option value="price_desc" <?= $filters['sort'] === 'price_desc' ? 'selected' : '' ?>>ราคาสูง → ต่ำ</option>
       </select></label>
-  </div>
-</form>
+    <input type="hidden" name="category" value="<?= $filters['category'] ?: '' ?>">
+    <button class="btn btn-primary">ค้นหา</button>
+  </form>
 
-<div class="container">
-  <nav class="cat-chips" data-swap aria-label="หมวดหมู่">
-    <a href="<?= e($link(['category' => null])) ?>" class="<?= !$filters['category'] ? 'active' : '' ?>">ทั้งหมด</a>
-    <?php foreach ($categories as $c): if (!(int) $c['n'] && (int) $c['id'] !== $filters['category']) continue; ?>
-      <a href="<?= e($link(['category' => $c['id']])) ?>" class="<?= (int) $c['id'] === $filters['category'] ? 'active' : '' ?>"><?= e($c['name']) ?> <span><?= (int) $c['n'] ?></span></a>
+  <nav class="work-tabs shop-cats" aria-label="หมวดหมู่">
+    <a href="<?= e($link(['category' => null])) ?>"<?= !$filters['category'] ? ' class="active" aria-current="true"' : '' ?>>ทั้งหมด</a>
+    <?php foreach ($categories as $c): $on = (int) $c['id'] === $filters['category']; if (!(int) $c['n'] && !$on) continue; ?>
+      <a href="<?= e($link(['category' => $c['id']])) ?>"<?= $on ? ' class="active" aria-current="true"' : '' ?>><?= e($c['name']) ?> <span><?= (int) $c['n'] ?></span></a>
     <?php endforeach; ?>
   </nav>
 
+  <div class="result-bar">
+    <span role="status">พบ <strong class="count-up" data-count="<?= (int) $result['total'] ?>"><?= number_format($result['total']) ?></strong> ไฟล์</span>
+    <span class="filter-chips">
+      <?php foreach (array_filter(['q' => $filters['q'] !== '' ? '“' . $filters['q'] . '”' : null, 'free' => $filters['free'] ? 'ฟรีเท่านั้น' : null]) as $k => $label): ?>
+        <a class="filter-chip" href="<?= e($link([$k => null])) ?>" title="ล้างตัวกรองนี้"><?= e($label) ?> <span aria-hidden="true">×</span></a>
+      <?php endforeach; ?>
+    </span>
+  </div>
+
+  <div class="dir-results">
   <?php if (!$result['rows']): ?>
     <div class="card empty">
-      <p>ยังไม่มีไฟล์ในหมวดนี้</p>
-      <p class="muted small">เป็นนักบัญชี? <a class="pill-link" href="<?= e(url('account/products.php')) ?>">ลงขายไฟล์แรกของคุณ</a></p>
+      <p>ยังไม่พบไฟล์ตามเงื่อนไขนี้</p>
+      <p class="muted small">ลองเลือกหมวด "ทั้งหมด" หรือเปลี่ยนคำค้นหา หรือหากคุณเป็นนักบัญชี <a class="pill-link" href="<?= e(url('account/products.php')) ?>">ลงขายไฟล์</a></p>
     </div>
   <?php else: ?>
-    <div class="prod-grid prod-grid-4">
-      <?php foreach ($result['rows'] as $p) require APP_ROOT . '/src/views/product_card.php'; ?>
+    <div class="acc-grid">
+      <?php foreach ($result['rows'] as $pi => $p):
+          $isFree = (int) $p['price_satang'] === 0;
+          $isNew = !$isFree && $p['approved_at'] && strtotime($p['approved_at']) > time() - 30 * 86400;
+          $cover = $p['cover'];
+          if ($cover && !existing_images([['url' => $cover]])) $cover = existing_images(Shop::images((int) $p['id']))[0]['url'] ?? null; ?>
+        <a class="acc-card shop-card rv tilt-card" style="--i:<?= $pi % 3 ?>" href="<?= e(url('product.php?slug=' . rawurlencode($p['slug']))) ?>">
+          <div class="acc-cover tone-<?= 1 + (int) $p['id'] % 3 ?>">
+            <?php if ($cover): ?><img src="<?= e(url($cover)) ?>" alt="" loading="lazy">
+            <?php else: ?><span class="acc-avatar xl" aria-hidden="true"><?= e(strtoupper($p['file_types'] ?: 'FILE')) ?></span><?php endif; ?>
+            <?php if ($isFree): ?><span class="prod-badge free">ฟรี</span><?php elseif ($isNew): ?><span class="prod-badge new">ใหม่</span><?php endif; ?>
+          </div>
+          <div class="acc-body">
+            <h2><?= e(str_limit($p['title'], 70)) ?></h2>
+            <div class="muted small">โดย <?= e($p['seller_name']) ?></div>
+            <div class="acc-meta">
+              <?php if ($p['rating_count'] > 0): ?>
+                <span class="rating"><span class="stars">★</span> <?= number_format((float) $p['rating_avg'], 1) ?> <span class="muted small">(<?= (int) $p['rating_count'] ?> รีวิว)</span></span>
+              <?php else: ?><span class="muted small">ยังไม่มีรีวิว</span><?php endif; ?>
+              <?php if ($p['sales_count'] > 0): ?><span class="muted small">ขายแล้ว <?= number_format((int) $p['sales_count']) ?></span><?php endif; ?>
+            </div>
+            <p class="muted small acc-desc"><?= e(str_limit(preg_replace('/\s+/u', ' ', (string) $p['description']), 110)) ?></p>
+            <div class="tags">
+              <?php if ($p['category_name']): ?><span class="tag"><?= e($p['category_name']) ?></span><?php endif; ?>
+              <?php if ($p['file_types']): ?><span class="tag"><?= e(strtoupper($p['file_types'])) ?></span><?php endif; ?>
+            </div>
+            <div class="shop-card-foot">
+              <span class="price <?= $isFree ? 'free' : '' ?>"><?= e(Shop::baht($p['price_satang'])) ?></span>
+              <span class="acc-more">ดูรายละเอียด <span aria-hidden="true">→</span></span>
+            </div>
+          </div>
+        </a>
+      <?php endforeach; ?>
     </div>
+
     <?php if ($result['pages'] > 1): ?>
-      <nav class="pager pager-square" data-swap aria-label="หน้า">
+      <nav class="pager" aria-label="หน้า">
         <?php for ($i = 1; $i <= $result['pages']; $i++): ?>
           <a href="<?= e($link(['page' => $i > 1 ? $i : null])) ?>" class="<?= $i === $result['page'] ? 'active' : '' ?>"><?= $i ?></a>
         <?php endfor; ?>
-        <?php if ($result['page'] < $result['pages']): ?><a href="<?= e($link(['page' => $result['page'] + 1])) ?>" class="wide">ถัดไป</a><?php endif; ?>
       </nav>
     <?php endif; ?>
   <?php endif; ?>
-</div>
+  </div>
 </div>
 
 <section class="section band">
   <div class="container band-inner join-band">
-    <div class="band-text">
+    <div class="band-text rv" style="--i:0">
       <h2>มีไฟล์ดี ๆ<br>อยากขาย?</h2>
       <p>เปลี่ยนไฟล์ Excel ที่ใช้ทำงานทุกวันให้เป็นรายได้ ตั้งราคาเอง ได้รับเงินโอนเข้าบัญชีทุกรอบ</p>
       <a class="btn btn-primary btn-lg" href="<?= e(url('account/products.php')) ?>">เริ่มขายไฟล์</a>
     </div>
-    <ul class="join-steps">
-      <li><span class="step-no">1</span><div><strong>อัปโหลดไฟล์และภาพตัวอย่าง</strong><span>Excel, Word, PDF หรือ ZIP</span></div></li>
-      <li><span class="step-no">2</span><div><strong>ทีมงานตรวจสอบ</strong><span>ตรวจไฟล์และ Macro ก่อนวางขาย</span></div></li>
-      <li><span class="step-no">3</span><div><strong>รับรายได้</strong><span>โอนเข้าบัญชีพร้อมหนังสือรับรอง 50 ทวิ</span></div></li>
+    <ul class="join-steps da-steps">
+      <li class="rv" style="--i:1"><span class="step-no">1</span><div><strong>อัปโหลดไฟล์และภาพตัวอย่าง</strong><span>Excel, Word, PDF หรือ ZIP</span></div></li>
+      <li class="rv" style="--i:2"><span class="step-no">2</span><div><strong>ทีมงานตรวจสอบ</strong><span>ตรวจไฟล์และ Macro ก่อนวางขาย</span></div></li>
+      <li class="rv" style="--i:3"><span class="step-no">3</span><div><strong>รับรายได้</strong><span>โอนเข้าบัญชีพร้อมหนังสือรับรอง 50 ทวิ</span></div></li>
     </ul>
   </div>
 </section>

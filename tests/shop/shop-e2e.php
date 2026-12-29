@@ -28,10 +28,10 @@ try {
     echo "หน้าร้าน\n";
     $guest = new Client();
     $guest->get('shop.php');
-    preg_match_all('/class="card prod-card"/', $guest->body, $m);
+    preg_match_all('/class="acc-card shop-card/', $guest->body, $m);
     check('shop.php โหลดได้ แสดงสินค้าตัวอย่าง ≥ 6', $guest->status === 200 && count($m[0]) >= 6 && noPhpErrors($guest), count($m[0]) . ' รายการ');
     $guest->get('shop.php?free=1');
-    preg_match_all('/class="card prod-card"/', $guest->body, $m);
+    preg_match_all('/class="acc-card shop-card/', $guest->body, $m);
     check('กรองเฉพาะของฟรี', count($m[0]) >= 1 && !str_contains($guest->body, '฿299'));
     $payroll = $product('คำนวณเงินเดือน');
     $guest->get('shop.php?category=' . (int) $payroll['category_id']);
