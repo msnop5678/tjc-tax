@@ -65,6 +65,9 @@ require APP_ROOT . '/src/views/layout_top.php';
         <label class="field"><span>ที่อยู่</span><textarea name="invoice_address" rows="2" maxlength="500"><?= e($inv['address']) ?></textarea><?= $err('invoice_address') ?></label>
       </div>
     <?php endif; ?>
+    <?php if ($total > 0): /* Opn กำหนดให้แสดงนโยบายคืนเงินในหน้านี้ ข้อความต้องตรงกับ terms.php ข้อ 4 */ ?>
+      <p class="small"><strong>นโยบายคืนเงิน</strong><br>เนื่องจากเป็นสินค้าดิจิทัลที่ดาวน์โหลดได้ทันที เราจะคืนเงินให้เฉพาะกรณีที่ไฟล์เสียหาย เปิดไม่ได้ หรือไม่ตรงกับรายละเอียดอย่างมีนัยสำคัญ โดยคุณต้องแจ้งภายใน 7 วันนับจากวันที่ซื้อ</p>
+    <?php endif; ?>
     <label class="check"><input type="checkbox" name="accept" value="1">
       <span>ฉันเข้าใจว่าไฟล์ดิจิทัลดาวน์โหลดได้ทันทีหลังชำระเงิน และจะใช้งานตามสิทธิ์การใช้งานของแต่ละไฟล์ ไม่นำไปขายหรือแจกต่อ</span></label>
     <?= $err('accept') ?>
