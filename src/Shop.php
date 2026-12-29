@@ -596,8 +596,9 @@ final class Shop
      * คืน true ถ้าสถานะเปลี่ยนจริง (กันแจ้งเตือนซ้ำเมื่อกดซ้ำ)
      * สแกนไฟล์ที่ยังไม่ได้สแกนอีกรอบก่อน (เผื่อ ClamAV เพิ่งติดตั้ง/อัปเดต) — พบมัลแวร์หรือไฟล์หายจากเครื่อง → ไม่อนุมัติ
      * ไม่ตั้งสถานะ "ปกติ" ให้เองถ้าไม่ได้สแกนจริง
+     * $fileId = ไฟล์ที่ผู้ตรวจเห็นบนหน้าจอ ถ้าผู้ขายเปลี่ยนไฟล์หลังจากนั้น → ไม่อนุมัติ
      */
-    public static function approve(int $productId, ?int $actorId = null): bool
+    public static function approve(int $productId, ?int $actorId = null, ?int $fileId = null): bool
     {
         $pdo = self::pdo();
         Scanner::scanPending($productId);
@@ -609,7 +610,7 @@ final class Shop
             $st->execute([$productId]);
             $status = $st->fetchColumn();
             $file = self::newestFile($productId);
-            if ($status !== 'pending' || !self::onDisk($file)) { $pdo->rollBack(); return false; }
+            if ($status !== 'pending' || !self::onDisk($file) || ($fileId !== null && $fileId !== (int) $file['id'])) { $pdo->rollBack(); return false; }
             $pdo->prepare("UPDATE products SET status = 'approved', reject_reason = NULL, approved_at = COALESCE(approved_at, NOW()) WHERE id = ?")->execute([$productId]);
             $pdo->prepare('UPDATE product_files SET approved_at = COALESCE(approved_at, NOW()) WHERE id = ?')->execute([$file['id']]);
             self::logEvent($productId, $actorId, 'approve', 'pending', 'approved');

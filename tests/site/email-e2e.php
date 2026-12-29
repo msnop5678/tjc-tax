@@ -200,7 +200,7 @@ try {
     check('กดไม่อนุมัติซ้ำ → ไม่ส่งอีเมลซ้ำ', count($outbox($sEmail, 'product_rejected')) === 1);
     $pdo->exec("UPDATE products SET status = 'pending' WHERE id = {$np['id']}");
     $a->get('admin/');
-    $a->post('admin/', ['action' => 'approve', 'id' => $np['id']]);
+    $a->post('admin/', ['action' => 'approve', 'id' => $np['id'], 'file' => Shop::newestFile((int) $np['id'])['id']]);
     check('อนุมัติ → ผู้ขายได้อีเมล', count($outbox($sEmail, 'product_approved')) === 1);
 
     echo "หน้าแอดมิน: อีเมล\n";
