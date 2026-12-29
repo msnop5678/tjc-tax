@@ -62,7 +62,7 @@ if ($method === 'POST' && $path === '/charges') {
         $src = $state['sources'][$_POST['source']] ?? $err(404, 'not_found', 'source not found');
         if ($src['amount'] !== $amount) $err(400, 'invalid_charge', 'amount mismatch with source');
         $c['source'] = $src;
-        $c['expires_at'] = gmdate('Y-m-d\TH:i:s\Z', time() + 24 * 3600);
+        $c['expires_at'] = $_POST['expires_at'] ?? gmdate('Y-m-d\TH:i:s\Z', time() + 24 * 3600);
     } elseif (!empty($_POST['card'])) {
         $tok = $_POST['card'];
         $c['card'] = ['brand' => 'Visa', 'last_digits' => '4242'];

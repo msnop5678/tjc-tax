@@ -70,6 +70,7 @@ try {
     $ch = $fake('/_test/get/' . $a1['charge_id']);
     check('ส่งยอดเงิน (สตางค์) และเลขคำสั่งซื้อไปที่ Opn ถูกต้อง', (int) $ch['amount'] === (int) $o1['total_satang'] && $ch['metadata']['order_id'] === (string) $o1['id'] && $ch['currency'] === 'thb');
     check('return_uri ชี้กลับมาที่เว็บเรา', str_starts_with($ch['return_uri'], 'http://127.0.0.1:8090/pay-return.php?order='));
+    check('QR อายุ 15 นาที', abs(strtotime($a1['expires_at']) - time() - 900) < 60, (string) $a1['expires_at']);
     check('แสดงรูป QR และกำลังรอการชำระ', str_contains($b->body, 'class="qr-img"') && str_contains($b->body, 'รอการชำระเงิน'));
     $b->post('pay.php?order=' . $o1['order_no'], ['action' => 'promptpay']);
     check('กดสร้าง QR ซ้ำ → ใช้ QR เดิม ไม่สร้าง charge ใหม่', (int) $pdo->query("SELECT COUNT(*) FROM payment_attempts WHERE order_id = {$o1['id']}")->fetchColumn() === 1);
