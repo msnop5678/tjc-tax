@@ -96,7 +96,16 @@ final class Shop
         return $st->fetchAll();
     }
 
+    /** ไฟล์ที่ผู้ซื้อได้: เวอร์ชันล่าสุดที่ทีมงานตรวจผ่านแล้ว */
     public static function currentFile(int $productId): ?array
+    {
+        $st = self::pdo()->prepare("SELECT * FROM product_files WHERE product_id = ? AND approved_at IS NOT NULL AND scan_status <> 'infected' ORDER BY version DESC LIMIT 1");
+        $st->execute([$productId]);
+        return $st->fetch() ?: null;
+    }
+
+    /** ไฟล์ล่าสุดที่ผู้ขายอัปโหลด อาจยังไม่ผ่านการตรวจ ห้ามส่งให้ผู้ซื้อ */
+    public static function newestFile(int $productId): ?array
     {
         $st = self::pdo()->prepare("SELECT * FROM product_files WHERE product_id = ? AND scan_status <> 'infected' ORDER BY version DESC LIMIT 1");
         $st->execute([$productId]);
@@ -516,9 +525,8 @@ final class Shop
     {
         $st = self::pdo()->prepare('SELECT e.*, p.title, p.slug, p.file_types, p.license_type, u.display_name AS seller_name, o.order_no, o.paid_at,
                 (SELECT url FROM product_images i WHERE i.product_id = p.id ORDER BY sort_order, id LIMIT 1) AS cover,
-                (SELECT MAX(created_at) FROM product_files f WHERE f.product_id = p.id AND f.scan_status <> \'infected\') AS file_at,
-                (SELECT file_name FROM product_files f WHERE f.product_id = p.id ORDER BY version DESC LIMIT 1) AS file_name,
-                (SELECT MAX(version) FROM product_files f WHERE f.product_id = p.id) AS version
+                (SELECT approved_at FROM product_files f WHERE f.product_id = p.id AND f.approved_at IS NOT NULL AND f.scan_status <> \'infected\' ORDER BY version DESC LIMIT 1) AS file_at,
+                (SELECT file_name FROM product_files f WHERE f.product_id = p.id AND f.approved_at IS NOT NULL AND f.scan_status <> \'infected\' ORDER BY version DESC LIMIT 1) AS file_name
             FROM entitlements e JOIN products p ON p.id = e.product_id JOIN users u ON u.id = p.seller_id
             JOIN order_items oi ON oi.id = e.order_item_id JOIN orders o ON o.id = oi.order_id
             WHERE e.user_id = ? ORDER BY o.paid_at DESC');
@@ -593,25 +601,41 @@ final class Shop
     {
         $pdo = self::pdo();
         Scanner::scanPending($productId);
-        if (Scanner::hasInfected($productId) || self::fileMissing($productId)) return false;
-        $st = $pdo->prepare("UPDATE products SET status = 'approved', reject_reason = NULL, approved_at = COALESCE(approved_at, NOW()) WHERE id = ? AND status = 'pending'");
-        $st->execute([$productId]);
-        if ($st->rowCount() !== 1) return false;
-        self::logEvent($productId, $actorId, 'approve', 'pending', 'approved');
-        return true;
+        if (Scanner::hasInfected($productId)) return false;
+        $pdo->beginTransaction();
+        try {
+            // ล็อกสินค้าก่อนอ่านไฟล์ ให้ saveProduct ที่กำลังเพิ่มเวอร์ชันใหม่ต้องรอ
+            $st = $pdo->prepare('SELECT status FROM products WHERE id = ? FOR UPDATE');
+            $st->execute([$productId]);
+            $status = $st->fetchColumn();
+            $file = self::newestFile($productId);
+            if ($status !== 'pending' || !self::onDisk($file)) { $pdo->rollBack(); return false; }
+            $pdo->prepare("UPDATE products SET status = 'approved', reject_reason = NULL, approved_at = COALESCE(approved_at, NOW()) WHERE id = ?")->execute([$productId]);
+            $pdo->prepare('UPDATE product_files SET approved_at = COALESCE(approved_at, NOW()) WHERE id = ?')->execute([$file['id']]);
+            self::logEvent($productId, $actorId, 'approve', 'pending', 'approved');
+            $pdo->commit();
+            return true;
+        } catch (Throwable $ex) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $ex;
+        }
     }
 
-    /** ไม่มีไฟล์ที่ผู้ซื้อดาวน์โหลดได้ (ไม่มีรายการไฟล์ หรือไฟล์หายจากเครื่อง) */
+    /** ไม่มีไฟล์ที่ผู้ซื้อดาวน์โหลดได้ (ยังไม่มีเวอร์ชันที่ผ่านการตรวจ หรือไฟล์หายจากเครื่อง) */
     public static function fileMissing(int $productId): bool
     {
-        $file = self::currentFile($productId);
-        if (!$file) return true;
-        try { Uploads::absolutePath($file['storage_path']); return false; } catch (RuntimeException) { return true; }
+        return !self::onDisk(self::currentFile($productId));
+    }
+
+    public static function onDisk(?array $file): bool
+    {
+        if (!$file) return false;
+        try { Uploads::absolutePath($file['storage_path']); return true; } catch (RuntimeException) { return false; }
     }
 
     /**
      * รายการที่ลูกค้าจ่ายเงินแล้ว ยังไม่เคยดาวน์โหลด และไฟล์หาย
-     * ใช้แจ้งแอดมิน และพักเงินผู้ขายจนกว่าไฟล์จะกลับมา (ดู Payouts)
+     * ใช้แจ้งแอดมิน และพักเงินผู้ขายจนกว่าไฟล์จะกลับมาหรือไฟล์ใหม่ผ่านการตรวจ (ดู Payouts)
      */
     public static function undelivered(?int $sellerId = null): array
     {
@@ -686,6 +710,7 @@ final class Shop
                 return '“' . $label . '” ใช้กับสินค้าสถานะ “' . (self::STATUS_LABELS[$cur] ?? $cur) . '” ไม่ได้';
             }
             if ($to === 'approved' && self::fileMissing($productId)) { $pdo->rollBack(); return 'สินค้านี้ไม่มีไฟล์ที่ใช้ได้ เปิดขายไม่ได้'; }
+            if ($to === 'approved' && !self::newestFile($productId)['approved_at']) { $pdo->rollBack(); return 'ไฟล์ล่าสุดยังไม่ผ่านการตรวจ เปิดขายไม่ได้ กรุณาตีกลับให้ผู้ขายส่งตรวจใหม่'; }
             $pdo->prepare('UPDATE products SET status = ?, reject_reason = ?, approved_at = IF(? = \'approved\', COALESCE(approved_at, NOW()), approved_at) WHERE id = ?')
                 ->execute([$to, $needReason ? $reason : null, $to, $productId]);
             self::logEvent($productId, $adminId, $action, (string) $cur, $to, $reason !== '' ? $reason : null);

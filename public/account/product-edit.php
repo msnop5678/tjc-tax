@@ -43,7 +43,7 @@ if (is_post()) {
     if (($_FILES['file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
         [$file, $fileErr] = Uploads::storeProductFile($_FILES['file']);
         if ($fileErr) $errors['file'] = $fileErr;
-    } elseif (!$existing || !Shop::currentFile((int) $existing['id'])) {
+    } elseif (!$existing || !Shop::newestFile((int) $existing['id'])) {
         if ($submit) $errors['file'] = 'กรุณาแนบไฟล์ที่จะขาย';
     }
 
@@ -126,7 +126,7 @@ require APP_ROOT . '/src/views/layout_top.php';
       <legend>ไฟล์ที่ขาย</legend>
       <?php if ($curFile): ?>
         <p class="small">ไฟล์ปัจจุบัน: <a class="pill-link" href="<?= e(url('download.php?product=' . (int) $existing['id'])) ?>"><?= e($curFile['file_name']) ?></a> (<?= e(Uploads::humanSize((int) $curFile['size_bytes'])) ?>, เวอร์ชัน <?= (int) $curFile['version'] ?>)</p>
-        <p class="muted small">อัปโหลดไฟล์ใหม่ = ออกเวอร์ชันใหม่ ผู้ซื้อเดิมดาวน์โหลดเวอร์ชันล่าสุดได้</p>
+        <p class="muted small">อัปโหลดไฟล์ใหม่ = ออกเวอร์ชันใหม่ ผู้ซื้อเดิมจะได้เวอร์ชันใหม่หลังผ่านการตรวจ ระหว่างนั้นยังดาวน์โหลดเวอร์ชันเดิมได้</p>
       <?php endif; ?>
       <label class="field"><span><?= $curFile ? 'อัปโหลดเวอร์ชันใหม่ (ไม่บังคับ)' : 'เลือกไฟล์' ?></span>
         <input type="file" name="file" accept="<?= e('.' . implode(',.', $cfg['allowed_files'])) ?>">

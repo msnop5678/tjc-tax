@@ -77,7 +77,7 @@ require APP_ROOT . '/src/views/layout_top.php';
         </div>
         <?php if (!$file): ?><div class="lib-update"><strong>ไฟล์ยังดาวน์โหลดไม่ได้ชั่วคราว</strong><span>หากต้องการสอบถามหรือขอเงินคืน กรุณาติดต่อทีมงานพร้อมแจ้งเลขที่คำสั่งซื้อ <?= e($cur['order_no']) ?></span></div><?php endif; ?>
         <?php if ($cur['has_update'] && $file): ?>
-          <div class="lib-update"><strong>มีเวอร์ชันใหม่</strong><span>ผู้ขายอัปเดตเป็นเวอร์ชัน <?= (int) $file['version'] ?> เมื่อ <?= e(thai_date($file['created_at'])) ?> หลังจากที่คุณดาวน์โหลดครั้งล่าสุด</span></div>
+          <div class="lib-update"><strong>มีเวอร์ชันใหม่</strong><span>ผู้ขายอัปเดตเป็นเวอร์ชัน <?= (int) $file['version'] ?> เมื่อ <?= e(thai_date($file['approved_at'])) ?> หลังจากที่คุณดาวน์โหลดครั้งล่าสุด</span></div>
         <?php endif; ?>
         <dl class="lib-info">
           <?php if ($file): ?>
