@@ -217,6 +217,33 @@ try {
     check('ยกเลิกนัดแล้ว → จองเวลาเดิมใหม่ได้', $bookingsAt($freedAt) === ['cancelled', 'requested'], implode(',', $bookingsAt($freedAt)));
     $again = $book($customer, $slug, $freedAt);
     check('เวลาที่จองใหม่แล้ว → จองซ้อนไม่ได้', str_contains($again->body, 'ทับซ้อนกับนัดอื่น') && count($bookingsAt($freedAt)) === 2);
+
+    echo "ฟอร์มจอง: เวลาที่เต็มและข้อความที่กรอกไว้\n";
+    $offerId = (int) $pdo->query("SELECT id FROM consultation_offers WHERE accountant_id=$accountantId")->fetchColumn();
+    $wrong = [];
+    foreach ([15, 30] as $minutes) {
+        $busy = Consultations::busyTimes($offerId, $minutes);
+        for ($t = $schedule->setTime(9, 0); $t < $schedule->setTime(19, 0); $t = $t->modify('+15 minutes')) {
+            if (in_array($t->format('Y-m-d\TH:i'), $busy, true) === Consultations::availableAt($offerId, $t->format('Y-m-d H:i:s'), $minutes)) $wrong[] = $minutes . '@' . $t->format('H:i');
+        }
+    }
+    check('เวลาที่ฟอร์มปิดไว้ตรงกับที่ระบบไม่รับจอง ทุกช่วงของวัน', !$wrong, implode(' ', $wrong));
+    $kept = fn(Client $c) => str_contains($c->body, 'value="ทดสอบการนัดหมาย ' . $stamp) && str_contains($c->body, '>รายละเอียดสำหรับทดสอบระบบ</textarea>');
+    check('เวลาเต็ม → ข้อความยังอยู่ ช่องเวลาว่างให้เลือกใหม่', $kept($again) && !str_contains($again->body, 'value="' . $freedAt->format('Y-m-d\TH:i')));
+    $late = $book($customer, $slug, $schedule->setTime(18, 45));
+    check('ส่งไม่ผ่านด้วยเหตุอื่น → ข้อความและเวลายังอยู่', $kept($late) && str_contains($late->body, 'value="' . $schedule->format('Y-m-d') . 'T18:45"'));
+    $path = 'consultation-book.php?slug=' . rawurlencode($slug);
+    $visitor = new Client();
+    $visitor->get($path);
+    check('หน้าจองบอกเวลาที่เต็ม แต่ไม่บอกว่าใครจอง', str_contains($visitor->body, $freedAt->format('Y-m-d\TH:i')) && !str_contains($visitor->body, 'ลูกค้าทดสอบ') && !str_contains($visitor->body, (string) $stamp . '@'));
+    $book($visitor, $slug, $schedule->setTime(16, 0));
+    $toLogin = str_contains((string) $visitor->location, 'login.php');
+    $register($visitor, "consult-visitor-$stamp@example.com", 'ผู้มาใหม่');
+    $visitor->get($path);
+    check('ส่งก่อนล็อกอิน → ล็อกอินแล้วกลับมาข้อความและเวลายังอยู่', $toLogin && $kept($visitor) && str_contains($visitor->body, 'value="' . $schedule->format('Y-m-d') . 'T16:00"'));
+    $book($visitor, $slug, $schedule->setTime(16, 0));
+    $visitor->get($path);
+    check('จองสำเร็จ → ฟอร์มครั้งต่อไปว่าง', !$kept($visitor));
 } finally {
     foreach ($procs as $proc) { proc_terminate($proc); proc_close($proc); }
     dev_delete_users($testUsers);
