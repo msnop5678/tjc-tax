@@ -14,6 +14,7 @@ $error = null;
 if (is_post()) {
     verify_csrf();
     if ($booking['status'] !== 'payment_pending') redirect(url('account/consultations.php'));
+    if (Payments::cardOnHold($selfUrl)) redirect($selfUrl);
     $action = input('action');
     if ($action === 'mock_pay' && $provider === 'mock') {
         try {
@@ -40,10 +41,10 @@ if (is_post()) {
             }
         } catch (OmiseApiError $ex) {
             error_log('[consultation-pay] ' . $ex->omiseCode . ': ' . $ex->getMessage());
-            $error = Payments::friendlyError($ex->getMessage());
+            if ($action !== 'card' || !Payments::holdCard($ex, $selfUrl)) $error = Payments::friendlyError($ex->getMessage());
         } catch (Throwable $ex) {
             error_log('[consultation-pay] ' . $ex->getMessage());
-            $error = 'ระบบชำระเงินขัดข้องชั่วคราว กรุณาลองใหม่อีกครั้ง';
+            if ($action !== 'card' || !Payments::holdCard($ex, $selfUrl)) $error = 'ระบบชำระเงินขัดข้องชั่วคราว กรุณาลองใหม่อีกครั้ง';
         }
     }
 }
@@ -73,6 +74,8 @@ require APP_ROOT . '/src/views/layout_top.php';
       <div class="alert alert-success alert-act"><span>ชำระเงินแล้วและยืนยันนัดเรียบร้อย</span><a class="btn btn-sm btn-outline" href="<?= e(url('account/consultations.php')) ?>">ดูรายละเอียดนัด</a></div>
     <?php elseif ($booking['status'] !== 'payment_pending'): ?>
       <div class="alert alert-warn alert-act"><span>รายการนี้ไม่อยู่ในสถานะรอชำระเงิน</span><a class="btn btn-sm btn-outline" href="<?= e(url('account/consultations.php')) ?>">กลับไปดูนัดหมาย</a></div>
+    <?php elseif (Payments::cardOnHold($selfUrl)): ?>
+      <div class="alert alert-warn alert-act"><span><strong>ยังไม่ทราบผลการตัดบัตร</strong> เงินอาจถูกตัดไปแล้ว กรุณาอย่าจ่ายซ้ำ ระบบกำลังตรวจสอบกับผู้ให้บริการ กลับมาดูผลที่หน้านี้ในอีกประมาณ 10 นาที</span><a class="btn btn-sm btn-outline" href="<?= e($selfUrl) ?>">ตรวจสอบผลอีกครั้ง</a></div>
     <?php elseif ($provider === 'mock'): ?>
       <div class="alert alert-warn small"><strong>โหมดจำลอง:</strong> ปุ่มด้านล่างใช้จำลองการชำระเงิน ไม่ตัดเงินจริง</div>
       <form method="post" class="pay-actions"><?= csrf_field() ?><input type="hidden" name="action" value="mock_pay">

@@ -47,6 +47,13 @@ final class OmiseClient
         return $this->request('GET', '/charges/' . $chargeId);
     }
 
+    /** charge ตั้งแต่เวลา $from (unix) ใหม่สุดก่อน หน้าละ 100 รายการ (สูงสุดที่ Opn ให้) */
+    public function listCharges(int $from, int $offset = 0): array
+    {
+        return $this->request('GET', '/charges?' . http_build_query([
+            'from' => gmdate('Y-m-d\TH:i:s\Z', $from), 'limit' => 100, 'offset' => $offset, 'order' => 'reverse_chronological']));
+    }
+
     /** โหมดทดสอบเท่านั้น: ทำเครื่องหมายว่าลูกค้าจ่าย PromptPay แล้ว */
     public function markAsPaid(string $chargeId): array
     {

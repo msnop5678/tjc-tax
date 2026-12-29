@@ -15,9 +15,11 @@ $fileMissing = (bool) array_filter($items, fn($it) => Shop::fileMissing((int) $i
 if (is_post()) {
     verify_csrf();
     $action = input('action');
-    if ($order['status'] !== 'pending') redirect($selfUrl);
+    if ($order['status'] !== 'pending' || Payments::cardOnHold($selfUrl)) redirect($selfUrl);
 
     if ($action === 'cancel') {
+        // จ่ายไปแล้วแต่ผลยังมาไม่ถึง → ไม่ยกเลิก ให้หน้าชำระเงินแจ้งผลแทน
+        if ($omise && $omise->isConfigured() && Payments::syncOrder($order)['status'] !== 'pending') redirect($selfUrl);
         Shop::cancelOrder((int) $order['id'], (int) $me['id']);
         flash('info', 'ยกเลิกคำสั่งซื้อแล้ว');
         redirect('account/purchases.php');
@@ -62,11 +64,11 @@ if (is_post()) {
             }
         } catch (OmiseApiError $ex) {
             error_log('[pay] ' . $ex->omiseCode . ': ' . $ex->getMessage());
-            flash('error', Payments::friendlyError($ex->getMessage()));
+            if ($action !== 'card' || !Payments::holdCard($ex, $selfUrl)) flash('error', Payments::friendlyError($ex->getMessage()));
             redirect($selfUrl);
         } catch (Throwable $ex) {
             error_log('[pay] ' . $ex->getMessage());
-            flash('error', 'ระบบชำระเงินขัดข้องชั่วคราว กรุณาลองใหม่อีกครั้ง');
+            if ($action !== 'card' || !Payments::holdCard($ex, $selfUrl)) flash('error', 'ระบบชำระเงินขัดข้องชั่วคราว กรุณาลองใหม่อีกครั้ง');
             redirect($selfUrl);
         }
     }
@@ -82,6 +84,7 @@ if ($order['status'] === 'paid') {
     redirect('account/purchases.php');
 }
 
+$onHold = Payments::cardOnHold($selfUrl);
 $qr = $omise ? Payments::activePromptPay((int) $order['id']) : null;
 $pageTitle = 'ชำระเงิน ' . $order['order_no'];
 $activeNav = 'shop';
@@ -101,6 +104,9 @@ require APP_ROOT . '/src/views/layout_top.php';
 
   <?php elseif ($order['status'] !== 'pending'): ?>
     <div class="alert alert-error">คำสั่งซื้อนี้ถูกยกเลิกแล้ว</div>
+
+  <?php elseif ($onHold): ?>
+    <div class="alert alert-warn alert-act"><span><strong>ยังไม่ทราบผลการตัดบัตร</strong> เงินอาจถูกตัดไปแล้ว กรุณาอย่าจ่ายซ้ำ ระบบกำลังตรวจสอบกับผู้ให้บริการ กลับมาดูผลที่หน้านี้ในอีกประมาณ 10 นาที</span><a class="btn btn-sm btn-outline" href="<?= e($selfUrl) ?>">ตรวจสอบผลอีกครั้ง</a></div>
 
   <?php elseif ($fileMissing): ?>
     <div class="alert alert-error">ไฟล์ในคำสั่งซื้อนี้ไม่พร้อมให้ดาวน์โหลดชั่วคราว จึงยังชำระเงินไม่ได้ กรุณาลองใหม่ภายหลังหรือยกเลิกคำสั่งซื้อ</div>
@@ -210,7 +216,7 @@ require APP_ROOT . '/src/views/layout_top.php';
     <div class="alert alert-error">ยังไม่ได้ตั้งค่าผู้ให้บริการรับชำระเงิน "<?= e($provider) ?>"</div>
   <?php endif; ?>
 
-  <?php if ($order['status'] === 'pending'): ?>
+  <?php if ($order['status'] === 'pending' && !$onHold): ?>
     <form method="post" class="center"><?= csrf_field() ?><input type="hidden" name="action" value="cancel">
       <button class="btn btn-sm btn-ghost set-danger-link" data-confirm="ยกเลิกคำสั่งซื้อนี้?">ยกเลิกคำสั่งซื้อ</button></form>
   <?php endif; ?>

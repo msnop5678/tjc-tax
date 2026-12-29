@@ -8,7 +8,7 @@
 
 | รายการ | เวอร์ชัน / หมายเหตุ |
 |---|---|
-| PHP | 8.1 ขึ้นไป (ทดสอบแล้วกับ 8.5) ต้องมี extension: `pdo_mysql`, `mbstring`, `gd` (ต้องรองรับ FreeType), `curl`, `openssl`, `fileinfo`, `zlib`, `phar` |
+| PHP | 8.1 ขึ้นไป (ทดสอบแล้วกับ 8.5) ถ้ารับเงินจริงต้องเป็น 8.2.35, 8.3.36, 8.4.27 หรือ 8.5.12 ขึ้นไปในรุ่นนั้น ๆ เพราะรุ่นก่อนหน้ามีช่องโหว่และ 8.1 ไม่มีตัวแก้ ([ประกาศของ Omise](https://docs.omise.co/en/php-sec-update-oct-2026/international)) ต้องมี extension: `pdo_mysql`, `mbstring`, `gd` (ต้องรองรับ FreeType), `curl`, `openssl`, `fileinfo`, `zlib`, `phar` |
 | ฐานข้อมูล | MariaDB 10.6 ขึ้นไป (ทดสอบแล้วกับ 10.11) หรือ MySQL 8 |
 | เว็บเซิร์ฟเวอร์ | Apache ที่เปิด `mod_rewrite` และ `AllowOverride All` เพื่อให้ `public/.htaccess` ทำงาน |
 | SSL | ต้องมีก่อนเปิดรับเงินจริง (ใช้ Let's Encrypt ได้ฟรี) |
@@ -91,23 +91,29 @@ migration ส่วนใหญ่ใช้ `IF NOT EXISTS` จึงรัน�
 4. ทดสอบด้วยคำสั่งด้านบน — โหมด `log` (เครื่องพัฒนา) จะแสดงรหัส OTP บนหน้าจอแทนการส่งจริง
 5. ผู้ใช้เพิ่มขึ้นจนใกล้ 300 ฉบับ/วัน → อัปเกรดแผนใน Brevo (Usage and plan) ได้เลย ไม่ต้องแก้โค้ดหรือค่าตั้ง
 
-**Opn Webhook:** ไปที่ Opn Dashboard → Webhooks → ตั้ง URL เป็น `https://โดเมน/webhooks/omise.php` (ถ้า `base_url` ไม่ว่าง ให้ใส่ path นั้นนำหน้า `webhooks/`)
+**Opn Webhook:** ไปที่ Opn Dashboard → Webhooks → ตั้ง URL เป็น `https://โดเมน/webhooks/omise.php` (ถ้า `base_url` ไม่ว่าง ให้ใส่ path นั้นนำหน้า `webhooks/`) ตั้งแยกกันระหว่างโหมดทดสอบกับโหมดจริง และต้องเป็น HTTPS
+
+Opn ไม่รับประกันว่าจะส่ง webhook ซ้ำ และไม่ส่งผลของบัตรที่ไม่ผ่าน OTP จึง**ต้องตั้ง `sync-payments.php` ในข้อ 5 ด้วย** ไม่อย่างนั้นอาจมีลูกค้าที่จ่ายแล้วแต่คำสั่งซื้อค้าง
+
+ก่อนเปิดรับเงิน ให้ส่งอีเมลถึง support@omise.co เพื่อขอเปิด PromptPay และ 3-D Secure (OTP) ให้บัญชี
 
 ## 5. งานที่ต้องตั้งเวลาให้รันเอง
 
 | งาน | ความถี่ |
 |---|---|
 | ส่งอีเมลที่ค้างหรือส่งไม่สำเร็จ | ทุก 1–5 นาที |
+| เทียบการชำระเงินกับ Opn (จ่ายแล้วแต่ผลมาไม่ถึง) | ทุก 5 นาที |
 | สำรองฐานข้อมูลและไฟล์ (เก็บไว้ 14 ชุด เปลี่ยนได้ด้วย `--keep=N`) | ทุกวัน (เช่น ตี 3) |
 | สแกนไวรัสไฟล์ทั้งหมดซ้ำ (เมื่อมี ClamAV) | ทุกวัน หลังอัปเดตฐานข้อมูลไวรัส |
 
 **Linux (crontab -e):**
 ```
 */2 * * * * php /var/www/acct/tools/cron/send-mail.php
+*/5 * * * * php /var/www/acct/tools/cron/sync-payments.php
 0 3 * * *   php /var/www/acct/tools/cron/backup.php --with-files
 30 4 * * *  php /var/www/acct/tools/cron/scan-files.php --all
 ```
-**Windows:** ใช้ Task Scheduler รัน `C:\xampp\php\php.exe "D:\path\tools\cron\send-mail.php"` ตามความถี่ในตาราง ส่วนอีก 2 งานเปลี่ยนชื่อไฟล์และตัวเลือกตามตัวอย่าง Linux
+**Windows:** ใช้ Task Scheduler รัน `C:\xampp\php\php.exe "D:\path\tools\cron\send-mail.php"` ตามความถี่ในตาราง ส่วนอีก 3 งานเปลี่ยนชื่อไฟล์และตัวเลือกตามตัวอย่าง Linux
 
 > ไฟล์สำรองอยู่ใน `storage/backups/` **ต้องคัดลอกออกไปเก็บนอกเครื่องด้วย** (Google Drive, S3 หรือเครื่องอื่น) ถ้าเซิร์ฟเวอร์เสีย ไฟล์สำรองที่อยู่ในเครื่องเดียวกันจะหายไปด้วย
 > กู้คืนฐานข้อมูล: `gunzip -c acct_market-YYYYMMDD-HHMMSS.sql.gz | mysql -u root acct_market`
