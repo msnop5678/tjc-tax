@@ -15,6 +15,7 @@ $admCounts = Database::pdo()->query("SELECT
     (SELECT COUNT(*) FROM contact_messages WHERE status = 'new') messages,
     (SELECT COUNT(*) FROM seller_accounts WHERE verified = 0) sellers,
     (SELECT COUNT(*) FROM accountant_profiles WHERE is_verified = 0 AND (COALESCE(license_cpa, '') <> '' OR COALESCE(license_ta, '') <> '')) accountants")->fetch();
+$admCounts['orders'] += count(array_unique(array_column(Shop::repeatPurchases(), 'order_id')));
 $admIcons = [
     'products'    => '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 14l2 2 4-4"/>',
     'sellers'     => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14c2 .8 3 2.8 3 6"/>',
