@@ -609,6 +609,33 @@ final class Shop
         try { Uploads::absolutePath($file['storage_path']); return false; } catch (RuntimeException) { return true; }
     }
 
+    /**
+     * รายการที่ลูกค้าจ่ายเงินแล้ว ยังไม่เคยดาวน์โหลด และไฟล์หาย
+     * ใช้แจ้งแอดมิน และพักเงินผู้ขายจนกว่าไฟล์จะกลับมา (ดู Payouts)
+     */
+    public static function undelivered(?int $sellerId = null): array
+    {
+        $st = self::pdo()->prepare("SELECT oi.id, oi.product_id, oi.seller_id, oi.seller_net_satang, o.order_no, o.paid_at, p.title, u.email,
+                EXISTS (SELECT 1 FROM payout_items pi WHERE pi.order_item_id = oi.id) AS in_payout
+            FROM entitlements e JOIN orders o ON o.buyer_id = e.user_id AND o.status = 'paid'
+            JOIN order_items oi ON oi.order_id = o.id AND oi.product_id = e.product_id
+            JOIN products p ON p.id = oi.product_id JOIN users u ON u.id = o.buyer_id
+            WHERE e.download_count = 0 AND oi.price_satang > 0" . ($sellerId !== null ? ' AND oi.seller_id = ?' : '') . ' ORDER BY o.paid_at DESC, oi.id DESC');
+        $st->execute($sellerId !== null ? [$sellerId] : []);
+        $missing = [];
+        return array_values(array_filter($st->fetchAll(), function ($r) use (&$missing) {
+            return $missing[$r['product_id']] ??= self::fileMissing((int) $r['product_id']);
+        }));
+    }
+
+    /** ข้อความหลังชำระเงินสำเร็จ: ไม่บอกให้ดาวน์โหลดถ้าไฟล์หาย */
+    public static function flashPaid(int $orderId): void
+    {
+        $missing = array_filter(self::orderItems($orderId), fn($it) => self::fileMissing((int) $it['product_id']));
+        if ($missing) flash('warn', 'ได้รับเงินแล้ว แต่บางไฟล์ยังดาวน์โหลดไม่ได้ชั่วคราว ทีมงานได้รับแจ้งแล้ว');
+        else flash('success', 'ชำระเงินสำเร็จ ดาวน์โหลดไฟล์ได้เลย');
+    }
+
     public static function reject(int $productId, string $reason, ?int $actorId = null): bool
     {
         $st = self::pdo()->prepare("UPDATE products SET status = 'rejected', reject_reason = ? WHERE id = ? AND status = 'pending'");

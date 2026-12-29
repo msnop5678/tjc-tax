@@ -432,6 +432,11 @@ require APP_ROOT . '/src/views/layout_top.php';
           <?php if ($can('orders_refund')): ?><form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="tab" value="orders"><input type="hidden" name="id" value="<?= (int) $d['id'] ?>">
             <button class="btn btn-sm btn-ghost" name="action" value="attempt_refunded" data-confirm="คืนเงินรายการนี้ใน Opn Dashboard แล้ว?">คืนเงินแล้ว</button></form><?php endif; endforeach; ?></div>
     <?php endif; ?>
+    <?php if ($undelivered = Shop::undelivered()): ?>
+      <div class="alert alert-error"><strong>ลูกค้าจ่ายแล้วแต่ไฟล์หาย <?= count($undelivered) ?> รายการ</strong> — นำไฟล์กลับมาหรือคืนเงินลูกค้า ระหว่างนี้รายได้ที่ยังไม่โอนจะพักไว้
+        <?php foreach (array_slice($undelivered, 0, 20) as $u): ?><br><?= e($u['order_no']) ?> · <?= e($u['title']) ?> · <?= e($u['email']) ?><?= $u['in_payout'] ? ' · อยู่ในรอบโอนผู้ขายแล้ว' : '' ?><?php endforeach; ?>
+        <?php if (count($undelivered) > 20): ?><br>และอีก <?= count($undelivered) - 20 ?> รายการ<?php endif; ?></div>
+    <?php endif; ?>
     <?php if (!$rows): ?><div class="adm-empty"><p>ยังไม่มีคำสั่งซื้อ</p></div><?php else: ?>
     <div class="adm-table adm-cards table-wrap"><table class="data ord-table">
       <thead><tr><th>เลขที่ / วันที่</th><th>ผู้ซื้อ</th><th class="num">ยอด (บาท)</th><th>สถานะ</th><th>การชำระเงิน</th><th>ใบกำกับ</th></tr></thead>
