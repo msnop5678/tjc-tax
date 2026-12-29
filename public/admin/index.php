@@ -23,7 +23,7 @@ if (is_post()) {
             } elseif (Shop::fileMissing($id)) {
                 flash('error', 'อนุมัติไม่ได้: ไม่พบไฟล์ของสินค้านี้ในระบบ — กรุณาปฏิเสธและแจ้งผู้ขายให้อัปโหลดไฟล์ใหม่');
             } else {
-                flash('info', 'สินค้านี้ถูกจัดการไปแล้ว');
+                flash('warn', 'สินค้านี้ถูกจัดการไปแล้ว');
             }
             break;
         case 'reject':
@@ -47,7 +47,7 @@ if (is_post()) {
             break;
         case 'mail_process':
             $r = Mail::processQueue();
-            flash('info', "ส่งสำเร็จ {$r['sent']} ฉบับ" . ($r['failed'] ? ", ไม่สำเร็จ {$r['failed']} ฉบับ" : ''));
+            flash($r['failed'] ? 'error' : 'success', "ส่งสำเร็จ {$r['sent']} ฉบับ" . ($r['failed'] ? ", ไม่สำเร็จ {$r['failed']} ฉบับ" : ''));
             break;
         case 'order_refund':
             $err = Shop::refundOrder($id);
@@ -172,7 +172,7 @@ require APP_ROOT . '/src/views/layout_top.php';
     <div class="adm-head"><div><h2>งานที่ต้องทำ</h2><p><?= $todoN ? 'มีงานรอคุณ ' . $todoN . ' รายการ' : 'ไม่มีงานค้าง เรียบร้อยดี' ?></p></div></div>
     <div class="todo-grid">
       <?php foreach ($todo as [$k, $label, $href, $cnt]): ?>
-        <a class="todo-card<?= $cnt ? ' is-due' : '' ?>" href="<?= e($href) ?>">
+        <a class="todo-card<?= $cnt ? ' is-due' . (in_array($k, ['orders', 'emails'], true) ? ' is-bad' : '') : '' ?>" href="<?= e($href) ?>">
           <span class="todo-ico"><?= $ico($k) ?></span>
           <span class="todo-label"><?= e($label) ?></span>
           <strong class="todo-n"><?= $cnt ?: '✓' ?></strong>
@@ -273,10 +273,10 @@ require APP_ROOT . '/src/views/layout_top.php';
         <div class="adm-review-body">
           <a class="adm-review-title title-link" href="<?= e(url('product.php?slug=' . rawurlencode($p['slug']))) ?>" target="_blank"><?= e($p['title']) ?></a>
           <div class="adm-meta"><span><?= e($p['category_name'] ?? '-') ?></span><span class="adm-price"><?= e(Shop::baht($p['price_satang'])) ?></span><span>ส่งเมื่อ <?= e($p['submitted_at'] ? thai_date($p['submitted_at']) : '-') ?></span></div>
-          <div class="small">ผู้ขาย: <strong><?= e($p['seller_name']) ?></strong> <span class="muted">(<?= e($p['seller_email']) ?>)</span> <?= $p['seller_verified'] ? '<span class="badge live">ตรวจแล้ว</span>' : '<span class="badge">ยังไม่ตรวจ</span>' ?></div>
+          <div class="small">ผู้ขาย: <strong><?= e($p['seller_name']) ?></strong> <span class="muted">(<?= e($p['seller_email']) ?>)</span> <?= $p['seller_verified'] ? '<span class="badge status-approved">ตรวจแล้ว</span>' : '<span class="badge status-pending">ยังไม่ตรวจ</span>' ?></div>
           <?php if ($f): ?>
             <div class="small">ไฟล์: <a class="pill-link" href="<?= e(url('download.php?product=' . (int) $p['id'])) ?>"><?= e($f['file_name']) ?></a> · <?= e(Uploads::humanSize((int) $f['size_bytes'])) ?> · <?= e((string) $f['mime']) ?>
-              <?php if ($p['has_macro']): ?><span class="badge status-rejected">มี Macro — ตรวจโค้ด VBA ก่อนอนุมัติ</span><?php endif; ?>
+              <?php if ($p['has_macro']): ?><span class="badge status-pending">มี Macro — ตรวจโค้ด VBA ก่อนอนุมัติ</span><?php endif; ?>
               <span class="badge status-<?= $f['scan_status'] === 'infected' ? 'rejected' : ($f['scan_status'] === 'clean' ? 'approved' : 'pending') ?>">สแกนไวรัส: <?= e(Scanner::STATUS_TH[$f['scan_status']] ?? $f['scan_status']) ?><?= $f['scan_status'] === 'infected' && $f['scan_detail'] ? ' (' . e($f['scan_detail']) . ')' : '' ?></span>
               <?php if ($f['scan_status'] === 'pending' && !Scanner::enabled()): ?><span class="muted">— ยังไม่ได้ติดตั้ง ClamAV ควรเปิดไฟล์ตรวจเองในเครื่องที่มีแอนตี้ไวรัส</span><?php endif; ?></div>
             <div class="muted small mono adm-hash">SHA-256: <?= e((string) $f['sha256']) ?></div>
@@ -285,7 +285,7 @@ require APP_ROOT . '/src/views/layout_top.php';
             <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $p['id'] ?>"><button class="btn btn-primary" name="action" value="approve">อนุมัติ</button></form>
             <form method="post" class="reject-form"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
               <input type="text" name="reason" placeholder="เหตุผลที่ไม่อนุมัติ (ผู้ขายจะเห็น)" maxlength="500" required>
-              <button class="btn btn-ghost" name="action" value="reject">ไม่อนุมัติ</button></form>
+              <button class="btn btn-ghost set-danger-link" name="action" value="reject">ไม่อนุมัติ</button></form>
           </div>
         </div>
       </div>

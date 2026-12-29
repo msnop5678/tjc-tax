@@ -70,7 +70,7 @@ require APP_ROOT . '/src/views/layout_top.php';
       <td class="num"><a class="pill-link is-out" href="<?= e(url('accountants.php?position=' . $pid)) ?>" target="_blank"><?= number_format((int) $r['used']) ?> คน</a></td>
       <td>
         <details class="pos-del">
-          <summary class="btn btn-sm btn-ghost">ลบ</summary>
+          <summary class="btn btn-sm btn-ghost set-danger-link">ลบ</summary>
           <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $pid ?>">
             <p class="small"><?= (int) $r['used'] ? 'มีนักบัญชีเลือกตำแหน่งนี้ ' . (int) $r['used'] . ' คน — ตำแหน่งนี้จะถูกเอาออกจากโปรไฟล์ของทุกคน' : 'ยังไม่มีใครเลือกตำแหน่งนี้' ?></p>
             <button class="btn btn-sm btn-danger" name="action" value="delete">ยืนยันลบ</button></form>

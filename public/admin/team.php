@@ -107,7 +107,7 @@ require APP_ROOT . '/src/views/layout_top.php';
         <?php if ($sel['owner']): ?>
           <p class="alert alert-info">เจ้าของระบบมีสิทธิ์ทุกเมนูเสมอ แก้ไขหรือนำออกจากหน้านี้ไม่ได้</p>
         <?php elseif ($locked): ?>
-          <p class="alert alert-info">แก้สิทธิ์ของตัวเองไม่ได้ — ให้เจ้าของระบบหรือทีมงานคนอื่นแก้ให้</p>
+          <p class="alert alert-warn">แก้สิทธิ์ของตัวเองไม่ได้ — ให้เจ้าของระบบหรือทีมงานคนอื่นแก้ให้</p>
         <?php endif; ?>
 
         <form method="post" id="team-form">
