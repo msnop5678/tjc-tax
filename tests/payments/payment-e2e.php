@@ -229,6 +229,7 @@ try {
     $badKey = new OmiseClient(['public_key' => 'pkey_x', 'secret_key' => 'bad', 'api_base' => FAKE, 'timeout' => 5]);
     try { $badKey->retrieveCharge($qr['charge_id']); $authErr = false; } catch (OmiseApiError $ex) { $authErr = $ex->omiseCode === 'authentication_failure'; }
     check('คีย์ผิด → OmiseApiError authentication_failure', $authErr);
+    check('ทุกคำขอระบุเวอร์ชัน API', !array_filter($fake('/_test/log'), fn($l) => str_contains($l, 'key=skey') && !str_contains($l, 'v=2019-05-29')));
     $liveKey = new OmiseClient(['public_key' => 'pkey_x', 'secret_key' => 'skey_live_x', 'api_base' => FAKE, 'timeout' => 5]);
     try { $liveKey->markAsPaid($qr['charge_id']); $blocked = false; } catch (RuntimeException) { $blocked = true; }
     check('คีย์จริง (live) ใช้ปุ่มจำลองจ่ายไม่ได้', $blocked);

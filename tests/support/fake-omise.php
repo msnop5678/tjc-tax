@@ -15,7 +15,7 @@ $err = fn(int $code, string $c, string $m) => $json($code, ['object' => 'error',
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $method = $_SERVER['REQUEST_METHOD'];
 $key = $_SERVER['PHP_AUTH_USER'] ?? '';
-$state['log'][] = "$method $path key=" . substr($key, 0, 10);
+$state['log'][] = "$method $path key=" . substr($key, 0, 10) . ' v=' . ($_SERVER['HTTP_OMISE_VERSION'] ?? '-');
 
 // ---- หน้าที่ลูกค้าเห็น (ไม่ต้องใช้คีย์) ----
 if (preg_match('#^/qr/(\w+)\.svg$#', $path)) {
