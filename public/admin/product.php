@@ -81,7 +81,7 @@ require APP_ROOT . '/src/views/layout_top.php';
         <?= $seller['role'] === 'admin' ? '<span class="role-chip role-admin">เว็บ</span>' : '' ?>
         <div class="muted small"><?= e(Auth::loginName($seller['email'])) ?><?= $seller['legal_name'] ? ' · ' . e($seller['legal_name']) . ($seller['verified'] ? ' (ตรวจแล้ว)' : ' (ยังไม่ตรวจ)') : '' ?></div></dd>
       <dt>สิทธิ์การใช้งาน</dt><dd><?= e(Shop::LICENSE_LABELS[$p['license_type']] ?? $p['license_type']) ?></dd>
-      <dt>ชนิดไฟล์</dt><dd><?= e(strtoupper((string) $p['file_types']) ?: '-') ?><?= $p['has_macro'] ? ' <span class="badge status-rejected">มี Macro</span>' : '' ?></dd>
+      <dt>ชนิดไฟล์</dt><dd><?= e(strtoupper((string) $p['file_types']) ?: '-') ?><?= $p['has_macro'] ? ' <span class="badge status-pending">มี Macro</span>' : '' ?></dd>
       <dt>ส่งตรวจ / อนุมัติ</dt><dd><?= $p['submitted_at'] ? e(thai_date($p['submitted_at'])) : $dash ?> / <?= $p['approved_at'] ? e(thai_date($p['approved_at'])) : $dash ?></dd>
       <dt>แก้ไขล่าสุด</dt><dd><?= e(thai_date($p['updated_at'])) ?></dd>
     </dl>
