@@ -98,7 +98,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 <?php if ($locked): ?><div class="alert alert-error">สินค้านี้ถูก<strong>ระงับโดยผู้ดูแลระบบ</strong> จึงแก้ไขหรือส่งตรวจไม่ได้ในตอนนี้ — หากต้องการอุทธรณ์ กรุณาติดต่อทีมงาน</div><?php endif; ?>
   <?php if ($errors): ?><div class="alert alert-error alert-act"><span>กรุณาตรวจสอบข้อมูล<?= isset($errors['seller']) ? ' — ' . e($errors['seller']) : '' ?></span><?= isset($errors['seller']) ? '<a class="btn btn-sm btn-outline" href="' . e(url('account/seller.php') . '?next=' . rawurlencode($_SERVER['REQUEST_URI'])) . '">กรอกข้อมูลผู้ขาย</a>' : '' ?></div><?php endif; ?>
   <?php if ($existing && $existing['status'] === 'approved'): ?>
-    <div class="alert alert-info">สินค้านี้วางขายอยู่ เมื่อบันทึกการแก้ไข สินค้าจะถูกซ่อนจนกว่าทีมงานจะตรวจสอบใหม่</div>
+    <div class="alert alert-warn">สินค้านี้วางขายอยู่ เมื่อบันทึกการแก้ไข สินค้าจะถูกซ่อนจนกว่าทีมงานจะตรวจสอบใหม่</div>
   <?php endif; ?>
 
   <form method="post" class="form-stack" enctype="multipart/form-data" novalidate>

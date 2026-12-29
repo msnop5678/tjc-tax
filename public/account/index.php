@@ -155,12 +155,12 @@ require APP_ROOT . '/src/views/layout_top.php';
       <a class="ov-row" href="<?= e(url('account/email.php')) ?>">
         <span class="acc-sec-ico<?= $hasEmail && !$emailPending ? ' is-ok' : '' ?>"><?= $svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>', 18) ?></span>
         <span class="ov-main"><strong>อีเมล</strong><span><?= !$hasEmail ? 'ยังไม่มีอีเมล — เพิ่มไว้ใช้กู้รหัสผ่าน' : ($emailPending ? 'ยังไม่ได้ยืนยัน' : 'ยืนยันแล้ว') ?></span></span>
-        <span class="badge<?= $hasEmail && !$emailPending ? ' live' : '' ?>"><?= $hasEmail && !$emailPending ? 'เรียบร้อย' : 'ควรทำ' ?></span>
+        <span class="badge status-<?= $hasEmail && !$emailPending ? 'approved' : 'pending' ?>"><?= $hasEmail && !$emailPending ? 'เรียบร้อย' : 'ควรทำ' ?></span>
       </a>
       <a class="ov-row" href="<?= e(url('account/security.php')) ?>">
         <span class="acc-sec-ico<?= $twoFa ? ' is-ok' : '' ?>"><?= $svg('<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>', 18) ?></span>
         <span class="ov-main"><strong>ยืนยันตัวตน 2 ขั้น</strong><span><?= $twoFa ? 'เปิดอยู่ — ใช้รหัสจากอีเมลเมื่อเข้าจากเครื่องใหม่' : 'ปิดอยู่ — เปิดเพื่อกันคนแอบเข้าบัญชี' ?></span></span>
-        <span class="badge<?= $twoFa ? ' live' : '' ?>"><?= $twoFa ? 'เปิด' : 'แนะนำ' ?></span>
+        <span class="badge status-<?= $twoFa ? 'approved' : 'pending' ?>"><?= $twoFa ? 'เปิด' : 'แนะนำ' ?></span>
       </a>
       <a class="ov-row" href="<?= e(url('account/password.php')) ?>">
         <span class="acc-sec-ico is-ok"><?= $svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', 18) ?></span>

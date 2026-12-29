@@ -5,7 +5,7 @@ require __DIR__ . '/../../src/bootstrap.php';
 $me = Auth::requireLogin();
 $profile = Accountants::findByUser((int) $me['id']);
 if (!$profile) {
-    flash('info', 'กรุณาสร้างโปรไฟล์สำนักงานก่อน');
+    flash('warn', 'กรุณาสร้างโปรไฟล์สำนักงานก่อน');
     redirect('account/profile.php');
 }
 $aid = (int) $profile['id'];
