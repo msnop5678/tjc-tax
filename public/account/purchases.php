@@ -15,7 +15,8 @@ unset($it);
 
 // ไฟล์ที่เลือก (?item=รหัสสินค้า) เลือกได้เฉพาะที่ซื้อแล้ว ไม่ระบุหรือไม่ใช่ของเรา = รายการแรก
 $want = (int) input('item');
-$cur = array_values(array_filter($items, fn($i) => (int) $i['product_id'] === $want))[0] ?? $items[0] ?? null;
+$picked = array_values(array_filter($items, fn($i) => (int) $i['product_id'] === $want))[0] ?? null;
+$cur = $picked ?? $items[0] ?? null;
 
 $pageTitle = 'ไฟล์ของฉัน';
 $activeNav = 'account';
@@ -35,15 +36,16 @@ require APP_ROOT . '/src/views/layout_top.php';
       $max = (int) $cur['max_downloads'];
       $prodUrl = url('product.php?slug=' . rawurlencode($cur['slug']));
   ?>
-    <div class="lib">
+    <?php /* มือถือแสดงทีละส่วน: ยังไม่เลือก = รายการ, เลือกแล้ว (is-item) = รายละเอียด */ ?>
+    <div class="lib<?= $picked ? ' is-item' : '' ?>">
       <nav class="lib-side" aria-label="ไฟล์ที่ซื้อแล้ว">
         <h1>ไฟล์ของฉัน <span>(<?= count($items) ?>)</span></h1>
-        <input type="search" placeholder="ค้นหาไฟล์" aria-label="ค้นหาไฟล์" data-list-filter="lib-list">
+        <div class="lib-search"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" placeholder="ค้นหาไฟล์" aria-label="ค้นหาไฟล์" data-list-filter="lib-list"></div>
         <ul id="lib-list" class="lib-list">
           <?php foreach ($items as $it): $on = $it['product_id'] === $cur['product_id']; ?>
             <li><a href="<?= e(url('account/purchases.php?item=' . (int) $it['product_id'])) ?>"<?= $on ? ' class="active" aria-current="page"' : '' ?>>
               <?php if ($it['cover']): ?><img src="<?= e(url($it['cover'])) ?>" alt="" loading="lazy"><?php else: ?><span class="lib-ext" aria-hidden="true"><?= e(strtoupper(explode(',', (string) $it['file_types'])[0] ?: 'FILE')) ?></span><?php endif; ?>
-              <span class="lib-name"><?= e($it['title']) ?></span>
+              <span class="lib-name"><?= e($it['title']) ?><small><?= e(strtoupper((string) $it['file_types']) ?: 'FILE') ?> · ซื้อเมื่อ <?= e(thai_date($it['paid_at'])) ?></small></span>
               <?php if ($it['has_update']): ?><span class="lib-dot" title="มีเวอร์ชันใหม่"><span class="sr-only">มีเวอร์ชันใหม่</span></span><?php endif; ?>
             </a></li>
           <?php endforeach; ?>
@@ -52,6 +54,7 @@ require APP_ROOT . '/src/views/layout_top.php';
       </nav>
 
       <article class="lib-main">
+        <div class="lib-back"><a class="pill-link is-back" href="<?= e(url('account/purchases.php')) ?>">ไฟล์ทั้งหมด</a></div>
         <div class="lib-hero">
           <?php if ($cur['cover']): ?><img src="<?= e(url($cur['cover'])) ?>" alt=""><?php else: ?><?= product_placeholder_html($cur, '960x360') ?><?php endif; ?>
           <h2><?= e($cur['title']) ?></h2>

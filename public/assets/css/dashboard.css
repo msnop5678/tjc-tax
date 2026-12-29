@@ -21,8 +21,8 @@
 .acc-shell { max-width: 1320px; display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 32px; align-items: start; padding-top: 28px; padding-bottom: 48px; }
 .acc-side { position: sticky; top: 20px; display: flex; flex-direction: column; max-height: calc(100vh - 40px); background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 
-/* เมนูยาวกว่าจอ: เลื่อนเฉพาะในเมนู (site.js จำตำแหน่งไว้ข้ามหน้า) */
-.acc-side .account-nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #c8dfef transparent; }
+/* เมนูยาวกว่าจอ: เลื่อนในเมนู (site.js จำตำแหน่งไว้ข้ามหน้า) — ห้ามใส่ overscroll-behavior: contain เพราะเมนูที่ไม่ยาวจะทำให้เลื่อนหน้าไม่ได้เมื่อแตะบนเมนู */
+.acc-side .account-nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #c8dfef transparent; }
 .acc-side-user { display: flex; align-items: center; gap: 12px; padding: 18px; background: linear-gradient(180deg, var(--primary-soft), #f3f9fe); border-bottom: 1px solid var(--line); }
 .acc-side-avatar { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #fff; color: var(--primary); font-weight: 700; font-size: 1.25rem; box-shadow: 0 4px 12px rgba(7, 61, 112, .12); }
 .acc-side-who { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
@@ -44,19 +44,29 @@
 .acc-main > .container > .alert:first-child { margin-top: 0; }
 @media (max-width: 900px) {
   .acc-shell { grid-template-columns: 1fr; gap: 16px; padding-top: 0; }
-  .acc-side { position: static; max-height: none; margin: 0 -20px; border-width: 0 0 1px; border-radius: 0; }
+  .acc-side { position: relative; top: auto; z-index: 9; max-height: none; margin: 0 -20px; border-width: 0 0 1px; border-radius: 0; overflow: visible; }
   .acc-side-user { display: none; }
-  /* มือถือ: เมนูด้านข้างพับเป็นปุ่ม ☰ + ชื่อหน้าปัจจุบัน กดแล้วกางเป็นรายการแบ่งกลุ่ม */
+  /* มือถือ: เมนูด้านข้างพับเป็นปุ่ม ☰ + ชื่อหน้าปัจจุบัน กดแล้วรายการลอยทับเนื้อหาแบบเดียวกับเมนู ☰ บนหัวเว็บ ไม่ดันเนื้อหาลง */
   .side-menu-btn { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 20px; cursor: pointer; color: var(--heading); font-weight: 600; user-select: none; }
   .side-menu-btn > svg:first-child { color: var(--primary); flex: none; }
   .side-menu-cur { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .side-menu-chev { flex: none; color: var(--muted); transition: transform .2s; }
   .side-menu-cb:checked + .side-menu-btn .side-menu-chev { transform: rotate(180deg); }
   .side-menu-cb:focus-visible + .side-menu-btn { outline: 2px solid var(--primary); outline-offset: -4px; }
-  .acc-side .account-nav { display: none; padding: 0 12px 12px; border-top: 1px solid var(--line); }
+  .acc-side .account-nav { display: none; position: absolute; top: 100%; left: 0; right: 0; padding: 0 12px 12px; background: #fff; border-top: 1px solid var(--line); box-shadow: 0 18px 32px rgba(18, 71, 119, .18);
+    max-height: calc(100vh - 140px); max-height: calc(100dvh - 140px); animation: nav-menu-in .18s ease-out; }
   .side-menu-cb:checked ~ .account-nav { display: block; }
   .acc-side .account-nav a { min-height: 46px; }
 }
+/* เว้นที่ให้แถบเมนูล่าง */
+@media (max-width: 760px) {
+  .acc-side .account-nav { max-height: calc(100vh - 184px); max-height: calc(100dvh - 184px - env(safe-area-inset-bottom)); }
+}
+/* มือถือแนวนอน: จอเตี้ยเกินกว่าจะเลื่อนในเมนู กางเต็มแล้วเลื่อนทั้งหน้า (เว้นท้ายให้แถบเมนูล่าง) */
+@media (max-width: 900px) and (max-height: 500px) {
+  .acc-side .account-nav { max-height: none; padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { .acc-side .account-nav { animation: none; } }
 @media (max-width: 560px) {
   .acc-main > .page-hero, .acc-main > .profile-hero { padding: 22px 18px; }
 }

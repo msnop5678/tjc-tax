@@ -802,12 +802,17 @@ document.addEventListener('DOMContentLoaded', function () {
   window.addEventListener('popstate', function () { load(window.location.href, false); });
 });
 
-// เมนู ☰ บนมือถือ (<details class="nav-menu">) และเมนูจัดการสินค้า (.pa-menu): กดนอกเมนู กด Esc หรือกดย้อนกลับมาหน้าเดิม = ปิด
+// เมนู ☰ บนมือถือ (<details class="nav-menu">) เมนูจัดการสินค้า (.pa-menu) และเมนูบัญชี/หลังบ้าน (#side-menu-cb): กดนอกเมนู กด Esc หรือกดย้อนกลับมาหน้าเดิม = ปิด
 (function () {
   function close() { var m = document.querySelector('.nav-menu[open], .pa-menu[open]'); if (m) m.open = false; return m; }
-  document.addEventListener('click', function (ev) { if (ev.target.closest && !ev.target.closest('.nav-menu, .pa-menu')) close(); });
-  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { var m = close(); if (m) m.querySelector('summary').focus(); } });
-  window.addEventListener('pagehide', close);
+  function closeSide() { var cb = document.getElementById('side-menu-cb'); if (!cb || !cb.checked) return null; cb.checked = false; return cb; }
+  document.addEventListener('click', function (ev) {
+    if (!ev.target.closest) return;
+    if (!ev.target.closest('.nav-menu, .pa-menu')) close();
+    if (!ev.target.closest('.acc-side')) closeSide();
+  });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { var m = close(); if (m) m.querySelector('summary').focus(); var cb = closeSide(); if (cb) cb.focus(); } });
+  window.addEventListener('pagehide', function () { close(); closeSide(); });
 })();
 
 // ช่องค้นหาที่กรองรายการในหน้า: input[data-list-filter="id ของ ul"] + เลื่อนรายการให้เห็นอันที่เลือกอยู่
@@ -815,20 +820,28 @@ document.querySelectorAll('[data-list-filter]').forEach(function (inp) {
   var list = document.getElementById(inp.dataset.listFilter);
   var none = list.nextElementSibling;
   var cur = list.querySelector('.active');
-  if (cur) list.scrollTop = cur.getBoundingClientRect().top - list.getBoundingClientRect().top - 40;
+  // เหลือรายการก่อนหน้าไว้ 1 แถวเต็ม ไม่ให้แถวบนสุดโดนตัดครึ่ง
+  if (cur) list.scrollTop += cur.getBoundingClientRect().top - list.getBoundingClientRect().top - cur.offsetHeight - 1;
   inp.addEventListener('input', function () {
     var q = inp.value.trim().toLowerCase(), n = 0;
-    Array.prototype.forEach.call(list.children, function (li) {
-      li.hidden = li.textContent.toLowerCase().indexOf(q) < 0;
+    var rows = Array.prototype.slice.call(list.children);
+    // แสดงทั้งหมดก่อนแล้วอ่าน innerText = ค้นเฉพาะข้อความที่เห็นบนจอนี้ (ชนิดไฟล์กับวันที่แสดงเฉพาะมือถือ)
+    list.hidden = false;
+    rows.forEach(function (li) { li.hidden = false; });
+    var texts = rows.map(function (li) { return li.innerText.toLowerCase(); });
+    rows.forEach(function (li, i) {
+      li.hidden = texts[i].indexOf(q) < 0;
       if (!li.hidden) n++;
     });
     none.hidden = n > 0;
+    list.hidden = !n;
+    list.scrollTop = 0;
   });
 });
 
-// หน้าไฟล์ของฉัน: กดเลือกไฟล์แล้วเปลี่ยนเฉพาะฝั่งขวา — โหลดไม่สำเร็จจะเปิดหน้าใหม่ตามลิงก์เดิม
+// หน้าไฟล์ของฉัน: กดเลือกไฟล์แล้วเปลี่ยนเฉพาะฝั่งขวา (มือถือสลับรายการ/รายละเอียดด้วย .is-item) — โหลดไม่สำเร็จจะเปิดหน้าใหม่ตามลิงก์เดิม
 (function () {
-  var list = document.getElementById('lib-list'), seq = 0;
+  var list = document.getElementById('lib-list'), seq = 0, listY = 0, last = null;
   if (!list || !window.fetch || !window.DOMParser || !history.pushState) return;
 
   function load(url, push) {
@@ -850,15 +863,23 @@ document.querySelectorAll('[data-list-filter]').forEach(function (inp) {
             if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
           });
           if (push) history.pushState(null, '', url);
+          var lib = list.closest('.lib'), was = lib.classList.contains('is-item'), item = !!doc.querySelector('.lib.is-item');
+          if (!was) listY = window.pageYOffset;
+          lib.classList.toggle('is-item', item);
+          if (was === item || !window.matchMedia('(max-width: 700px)').matches) return;
+          // มือถือ: เข้ารายละเอียด = เริ่มจากบนสุด, กลับมา = อยู่ตรงรายการเดิม
+          window.scrollTo(0, item ? 0 : listY);
+          (item ? main.querySelector('.lib-back a') : last || list.querySelector('a')).focus({ preventScroll: true });
         });
       })
       .catch(function () { if (my === seq) window.location.href = url; });
   }
 
-  list.addEventListener('click', function (ev) {
-    var a = ev.target.closest('a');
+  list.closest('.lib').addEventListener('click', function (ev) {
+    var a = ev.target.closest('#lib-list a, .lib-back a');
     if (!a || ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
     ev.preventDefault();
+    if (list.contains(a)) last = a;
     load(a.href, a.href !== window.location.href);
   });
   window.addEventListener('popstate', function () { load(window.location.href, false); });
