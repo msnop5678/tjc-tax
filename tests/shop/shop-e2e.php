@@ -291,6 +291,21 @@ try {
         && str_contains($buyer->get("account/purchases.php?item=$rid")->body, 'ผู้ขายอัปเดตเป็นเวอร์ชัน 5') && $gets() === "v,5\n");
     check('หน้าแอดมินบอกว่าเวอร์ชันไหนผ่าน', substr_count($admin->get("admin/product.php?id=$rid")->body, '>ผ่านแล้ว<') === 2 && substr_count($admin->body, '>ยังไม่ผ่าน<') === 3);
 
+    // เงินที่พักไว้เพราะไฟล์หาย
+    $pdo->exec("UPDATE entitlements SET download_count = 0 WHERE user_id = $buyerId AND product_id = $rid");
+    $pdo->exec("UPDATE orders SET paid_at = NOW() - INTERVAL 30 DAY WHERE id = {$ro['id']}");
+    $held = fn(): int => (int) Payouts::balances($sellerId)['held'];
+    check('ไฟล์อยู่ครบ → ไม่พักเงิน', $held() === 0);
+    unlink(Uploads::absolutePath(Shop::currentFile($rid)['storage_path']));
+    $net = $held();
+    check('ไฟล์หาย → พักเงินผู้ขาย', $net > 0);
+    $upload("junk\n", 'draft', $rid);
+    check('อัปโหลดไฟล์ใหม่แต่ยังไม่ผ่านการตรวจ → เงินยังพักไว้', $held() === $net);
+    $upload("v,7\n", 'submit', $rid);
+    check('ส่งตรวจแล้วยังไม่อนุมัติ → เงินยังพักไว้', $held() === $net);
+    $approve($newest());
+    check('ผ่านการตรวจ → เงินกลับเข้ารอบโอน และผู้ซื้อได้ไฟล์ใหม่', $rStatus() === 'approved' && $held() === 0 && $gets() === "v,7\n");
+
     echo "กรณีพิเศษ\n";
     $seller->get($npUrl);
     $seller->post($npUrl, ['action' => 'add_to_cart']);
