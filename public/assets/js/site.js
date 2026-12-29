@@ -531,6 +531,7 @@ function tjcSwap(html, url) {
   tjcLabelTables(cur);
   tjcShowTab();
   tjcPasswordToggles(cur);
+  window.tjcDates(cur);
 }
 
 document.addEventListener('submit', function (ev) {
@@ -613,6 +614,7 @@ document.addEventListener('ajax:done', function (ev) {
         ['.live-found', '.live-tabs', '.live-clear'].forEach(function (s) { var el = document.querySelector(s); if (el) el.innerHTML = doc.querySelector(s).innerHTML; });
         var form = document.getElementById('live-search');
         fields(doc.getElementById('live-search')).forEach(function (n) { if (refill || n.type === 'hidden') form.elements[n.name].value = n.value; });
+        window.tjcDates(form);
         results.innerHTML = neu.innerHTML;
         results.removeAttribute('aria-busy');
         tjcLabelTables(results);

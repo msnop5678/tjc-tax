@@ -41,6 +41,7 @@ $ogImage  = $ogImage ?? abs_url('assets/img/og-default.png');
   <link rel="manifest" href="<?= e(url('site.webmanifest')) ?>">
   <meta name="theme-color" content="#ffffff">
   <?= stylesheets() ?>
+  <script src="<?= e(asset('js/pickers.js')) ?>" defer></script>
   <script src="<?= e(asset('js/site.js')) ?>" defer></script>
 </head>
 <body>

@@ -53,7 +53,7 @@
           </label>
           <label class="field">
             <span>วันสิ้นรอบ (ประกอบเอกสาร)</span>
-            <input type="date" name="lossDate5">
+            <input type="date" name="lossDate5" data-start="<?= (int) date('Y') - 5 ?>-12-31">
           </label>
           <label class="field">
             <span>ขาดทุนจาก 4 รอบบัญชีก่อน</span>
@@ -61,7 +61,7 @@
           </label>
           <label class="field">
             <span>วันสิ้นรอบ (ประกอบเอกสาร)</span>
-            <input type="date" name="lossDate4">
+            <input type="date" name="lossDate4" data-start="<?= (int) date('Y') - 4 ?>-12-31">
           </label>
           <label class="field">
             <span>ขาดทุนจาก 3 รอบบัญชีก่อน</span>
@@ -69,7 +69,7 @@
           </label>
           <label class="field">
             <span>วันสิ้นรอบ (ประกอบเอกสาร)</span>
-            <input type="date" name="lossDate3">
+            <input type="date" name="lossDate3" data-start="<?= (int) date('Y') - 3 ?>-12-31">
           </label>
           <label class="field">
             <span>ขาดทุนจาก 2 รอบบัญชีก่อน</span>
@@ -77,7 +77,7 @@
           </label>
           <label class="field">
             <span>วันสิ้นรอบ (ประกอบเอกสาร)</span>
-            <input type="date" name="lossDate2">
+            <input type="date" name="lossDate2" data-start="<?= (int) date('Y') - 2 ?>-12-31">
           </label>
           <label class="field">
             <span>ขาดทุนจากรอบบัญชีก่อน</span>
@@ -85,7 +85,7 @@
           </label>
           <label class="field">
             <span>วันสิ้นรอบ (ประกอบเอกสาร)</span>
-            <input type="date" name="lossDate1">
+            <input type="date" name="lossDate1" data-start="<?= (int) date('Y') - 1 ?>-12-31">
           </label>
         </div>
       </details>

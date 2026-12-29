@@ -26,7 +26,8 @@
 
 /* tables / admin */
 .payout-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.payout-actions input[type=text], .payout-actions input[type=date] { padding: 6px 8px; font-size: 13px; max-width: 150px; }
+.payout-actions input[type=text] { padding: 6px 8px; font-size: 13px; max-width: 150px; }
+.payout-actions .date-pick { width: 150px; padding: 6px 34px 6px 10px; font-size: 13px; }
 .issue-list { margin: 0; padding-left: 18px; color: var(--pay); }
 .admin-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
 .admin-actions form { margin: 0; }
@@ -101,7 +102,7 @@
 .adm-table table.data td { vertical-align: middle; }
 .adm-table .mono { font-size: .86rem; }
 .adm-head .btn { padding: 10px 20px; width: auto; }
-.adm-info input[type=month] { font: inherit; padding: 9px 12px; border: 1px solid var(--line); border-radius: 4px; background: #fff; max-width: 240px; }
+.adm-info .date-pick { max-width: 240px; }
 .adm-table table.data { min-width: 760px; }
 .adm-table .mono, .adm-table .btn-sm, .adm-table td.num { white-space: nowrap; }
 @media (max-width: 560px) {
@@ -187,11 +188,10 @@ a.ov-card:hover { border-color: var(--primary); box-shadow: var(--shadow); }
 .pf-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 16px; margin-bottom: 16px; }
 .pf-q { grid-column: span 2; display: flex; gap: 8px; }
 .pf-filters input:not([type=hidden]), .pf-filters select { width: 100%; min-width: 0; height: 42px; padding: 8px 12px; border: 1px solid #c8dfef; border-radius: 8px; font: inherit; font-size: .9rem; color: var(--heading); background-color: #fff; }
-.pf-filters select { appearance: none; -webkit-appearance: none; padding-right: 32px; cursor: pointer; text-overflow: ellipsis;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2360738a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 10px center / 16px 16px no-repeat #fff; }
 .pf-filters input:focus, .pf-filters select:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
 .pf-date { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: .85rem; color: var(--muted); }
-.pf-date span { flex: none; }
+.pf-date > span { flex: none; }
+.pf-date .date-pick { flex: 1; height: 42px; border-radius: 8px; font-size: .9rem; }
 .pf-act { width: 1%; white-space: nowrap; text-align: right; }
 .pa-menu { position: relative; display: inline-block; }
 .pa-menu > summary { list-style: none; cursor: pointer; }
@@ -573,7 +573,7 @@ input.switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 
   .adm-table.adm-cards td .btn { display: inline-flex; align-items: center; justify-content: center; }
   .adm-table.adm-cards .side-select, .adm-table.adm-cards .adm-select { width: 100%; }
   .payout-actions + .payout-actions { margin-top: 10px; }
-  .payout-actions input[type=text], .payout-actions input[type=date] { flex: 1 1 100%; max-width: none; min-height: 40px; }
+  .payout-actions input[type=text], .payout-actions .date-pick { flex: 1 1 100%; max-width: none; min-height: 40px; }
   .payout-actions .btn { width: 100%; }
 
   /* ปุ่มท้ายการ์ดเต็มความกว้าง */
