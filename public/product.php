@@ -46,7 +46,7 @@ $reviews = Shop::reviews($pid);
 $canReview = $owned && !Shop::hasReviewed((int) $me['id'], $pid);
 $sellerOffice = Accountants::findByUser((int) $p['seller_id']);
 $related = $p['category_id'] ? array_slice(array_values(array_filter(
-    Shop::search(['category' => (int) $p['category_id']])['rows'], fn($r) => (int) $r['id'] !== $pid)), 0, 4) : [];
+    Shop::search(['category' => (int) $p['category_id']])['rows'], fn($r) => (int) $r['id'] !== $pid)), 0, 3) : [];
 $isFree = (int) $p['price_satang'] === 0;
 
 $pageTitle = $p['title'] . ' – ' . $GLOBALS['config']['app_name'];
@@ -103,7 +103,8 @@ require APP_ROOT . '/src/views/layout_top.php';
           <a class="btn btn-outline" href="<?= e(url('download.php?product=' . $pid)) ?>">ดาวน์โหลดไฟล์ของฉัน</a>
         <?php elseif ($owned): ?>
           <a class="btn btn-primary btn-lg" href="<?= e(url('download.php?product=' . $pid)) ?>">ดาวน์โหลด</a>
-          <p class="muted small">คุณมีไฟล์นี้แล้ว <a class="pill-link" href="<?= e(url('account/purchases.php')) ?>">ไฟล์ของฉัน</a></p>
+          <a class="btn btn-outline btn-lg" href="<?= e(url('account/purchases.php')) ?>">ไฟล์ของฉัน</a>
+          <p class="muted small">คุณมีไฟล์นี้แล้ว</p>
         <?php elseif ($p['status'] === 'approved' && Shop::fileMissing($pid)): ?>
           <div class="alert alert-info">ไฟล์ของสินค้านี้ไม่พร้อมขายชั่วคราว</div>
         <?php elseif ($p['status'] === 'approved'): ?>
@@ -125,8 +126,7 @@ require APP_ROOT . '/src/views/layout_top.php';
         <dt>สิทธิ์การใช้งาน</dt><dd><?= e(Shop::LICENSE_LABELS[$p['license_type']]) ?></dd>
         <dt>ดาวน์โหลดได้</dt><dd><?= (int) $GLOBALS['config']['shop']['max_downloads'] ?> ครั้ง</dd>
         <?php if ($p['category_name']): ?><dt>หมวดหมู่</dt><dd><a class="pill-link" href="<?= e(url('shop.php?category=' . (int) $p['category_id'])) ?>"><?= e($p['category_name']) ?></a></dd><?php endif; ?>
-        <dt>ผู้ขาย</dt><dd><strong><?= e($p['seller_name']) ?></strong>
-          <?php if ($sellerOffice): ?> <a class="pill-link" href="<?= e(url('accountant.php?slug=' . rawurlencode($sellerOffice['slug']))) ?>">ดูโปรไฟล์สำนักงาน</a><?php endif; ?></dd>
+        <dt>ผู้ขาย</dt><dd><?php if ($sellerOffice): ?><a class="pill-link" href="<?= e(url('accountant.php?slug=' . rawurlencode($sellerOffice['slug']))) ?>"><?= e($p['seller_name']) ?></a><?php else: ?><strong><?= e($p['seller_name']) ?></strong><?php endif; ?></dd>
       </dl>
       <?php if ($p['has_macro']): ?>
         <p class="alert alert-info small">ไฟล์นี้มี Macro (VBA) ผ่านการตรวจสอบโดยทีมงานแล้ว เมื่อเปิดใน Excel ให้กด "Enable Content" เพื่อใช้งาน</p>
@@ -170,8 +170,8 @@ require APP_ROOT . '/src/views/layout_top.php';
 <section class="section">
   <div class="container">
     <div class="section-head"><h2>ไฟล์ที่เกี่ยวข้อง</h2></div>
-    <div class="prod-grid prod-grid-4">
-      <?php foreach ($related as $p) require APP_ROOT . '/src/views/product_card.php'; ?>
+    <div class="acc-grid">
+      <?php foreach ($related as $pi => $p) require APP_ROOT . '/src/views/product_card.php'; ?>
     </div>
     <div class="center"><a class="btn btn-outline" href="<?= e(url('shop.php')) ?>">ดูไฟล์ทั้งหมด</a></div>
   </div>
