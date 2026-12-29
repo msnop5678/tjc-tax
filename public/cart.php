@@ -40,7 +40,7 @@ require APP_ROOT . '/src/views/layout_top.php';
               <div class="cart-side">
                 <strong><?= e(Shop::baht($it['price_satang'])) ?></strong>
                 <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="remove"><input type="hidden" name="product_id" value="<?= (int) $it['id'] ?>">
-                  <button class="btn btn-sm btn-ghost" aria-label="ลบ <?= e($it['title']) ?>">ลบ</button></form>
+                  <button class="btn btn-sm btn-ghost set-danger-link" aria-label="ลบ <?= e($it['title']) ?>">ลบ</button></form>
               </div>
             </li>
           <?php endforeach; ?>
@@ -48,7 +48,7 @@ require APP_ROOT . '/src/views/layout_top.php';
         <div class="cart-foot">
           <a class="btn btn-ghost" href="<?= e(url('shop.php')) ?>">เลือกซื้อต่อ</a>
           <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="clear">
-            <button class="btn btn-sm btn-ghost" data-confirm="ลบสินค้าทั้งหมดออกจากตะกร้า?">ลบทั้งหมด</button></form>
+            <button class="btn btn-sm btn-ghost set-danger-link" data-confirm="ลบสินค้าทั้งหมดออกจากตะกร้า?">ลบทั้งหมด</button></form>
         </div>
       </div>
       <aside class="card cart-summary" aria-label="สรุปยอด">

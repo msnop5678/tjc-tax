@@ -10,6 +10,6 @@ $booking = ConsultationPayments::syncBooking($bookingId, (int) $me['id']) ?? $bo
 if ($booking['status'] === 'confirmed') {
     flash('success', 'ชำระเงินสำเร็จ ผู้เชี่ยวชาญได้รับการยืนยันนัดแล้ว');
 } else {
-    flash('info', 'กำลังรอผลการชำระเงินจากธนาคาร กรุณาตรวจสอบสถานะนัดหมายอีกครั้ง');
+    flash('warn', 'กำลังรอผลการชำระเงินจากธนาคาร กรุณาตรวจสอบสถานะนัดหมายอีกครั้ง');
 }
 redirect(url('account/consultations.php'));

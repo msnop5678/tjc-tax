@@ -22,6 +22,6 @@ $latest = Payments::attempts((int) $order['id'])[0] ?? null;
 if ($latest && in_array($latest['status'], ['failed', 'expired'], true)) {
     flash('error', Payments::friendlyError($latest['failure_message']));
 } else {
-    flash('info', 'กำลังรอผลการชำระเงินจากธนาคาร หน้านี้จะอัปเดตเมื่อได้รับผล');
+    flash('warn', 'กำลังรอผลการชำระเงินจากธนาคาร หน้านี้จะอัปเดตเมื่อได้รับผล');
 }
 redirect($payUrl);

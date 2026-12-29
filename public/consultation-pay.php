@@ -72,9 +72,9 @@ require APP_ROOT . '/src/views/layout_top.php';
     <?php if ($booking['status'] === 'confirmed'): ?>
       <div class="alert alert-success alert-act"><span>ชำระเงินแล้วและยืนยันนัดเรียบร้อย</span><a class="btn btn-sm btn-outline" href="<?= e(url('account/consultations.php')) ?>">ดูรายละเอียดนัด</a></div>
     <?php elseif ($booking['status'] !== 'payment_pending'): ?>
-      <div class="alert alert-info alert-act"><span>รายการนี้ไม่อยู่ในสถานะรอชำระเงิน</span><a class="btn btn-sm btn-outline" href="<?= e(url('account/consultations.php')) ?>">กลับไปดูนัดหมาย</a></div>
+      <div class="alert alert-warn alert-act"><span>รายการนี้ไม่อยู่ในสถานะรอชำระเงิน</span><a class="btn btn-sm btn-outline" href="<?= e(url('account/consultations.php')) ?>">กลับไปดูนัดหมาย</a></div>
     <?php elseif ($provider === 'mock'): ?>
-      <div class="alert alert-info small"><strong>โหมดจำลอง:</strong> ปุ่มด้านล่างใช้จำลองการชำระเงิน ไม่ตัดเงินจริง</div>
+      <div class="alert alert-warn small"><strong>โหมดจำลอง:</strong> ปุ่มด้านล่างใช้จำลองการชำระเงิน ไม่ตัดเงินจริง</div>
       <form method="post" class="pay-actions"><?= csrf_field() ?><input type="hidden" name="action" value="mock_pay">
         <button class="btn btn-primary" name="method" value="promptpay">จำลอง: จ่ายด้วย PromptPay</button>
         <button class="btn btn-ghost" name="method" value="card">จำลอง: จ่ายด้วยบัตร</button>
@@ -82,7 +82,7 @@ require APP_ROOT . '/src/views/layout_top.php';
     <?php elseif ($omise && !$omise->isConfigured()): ?>
       <div class="alert alert-error">ระบบชำระเงินยังไม่พร้อมใช้งาน กรุณาลองใหม่ภายหลัง</div>
     <?php elseif ($omise): ?>
-      <?php if ($omise->isTestMode()): ?><div class="alert alert-info small">โหมดทดสอบของ Opn — ไม่มีการตัดเงินจริง</div><?php endif; ?>
+      <?php if ($omise->isTestMode()): ?><div class="alert alert-warn small">โหมดทดสอบของ Opn — ไม่มีการตัดเงินจริง</div><?php endif; ?>
       <div class="pay-methods">
         <div class="card pay-box" id="promptpay"><h2 class="h3">PromptPay QR</h2>
           <?php if ($qr): ?>

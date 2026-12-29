@@ -100,14 +100,14 @@ require APP_ROOT . '/src/views/layout_top.php';
     <div class="alert alert-success alert-act"><span>ชำระเงินแล้ว</span><a class="btn btn-sm btn-outline" href="<?= e(url('account/purchases.php')) ?>">ไปที่ไฟล์ของฉัน</a></div>
 
   <?php elseif ($order['status'] !== 'pending'): ?>
-    <div class="alert alert-info">คำสั่งซื้อนี้ถูกยกเลิกแล้ว</div>
+    <div class="alert alert-error">คำสั่งซื้อนี้ถูกยกเลิกแล้ว</div>
 
   <?php elseif ($fileMissing): ?>
     <div class="alert alert-error">ไฟล์ในคำสั่งซื้อนี้ไม่พร้อมให้ดาวน์โหลดชั่วคราว จึงยังชำระเงินไม่ได้ กรุณาลองใหม่ภายหลังหรือยกเลิกคำสั่งซื้อ</div>
 
   <?php elseif ($provider === 'mock'): ?>
     <div class="card pay-box">
-      <div class="alert alert-info small"><strong>โหมดจำลอง:</strong> ยังไม่ได้เชื่อมผู้ให้บริการรับชำระเงินจริง ปุ่มด้านล่างใช้จำลองว่าลูกค้าจ่ายเงินสำเร็จ</div>
+      <div class="alert alert-warn small"><strong>โหมดจำลอง:</strong> ยังไม่ได้เชื่อมผู้ให้บริการรับชำระเงินจริง ปุ่มด้านล่างใช้จำลองว่าลูกค้าจ่ายเงินสำเร็จ</div>
       <div class="qr-placeholder" aria-hidden="true">QR<br>PromptPay</div>
       <form method="post" class="pay-actions">
         <?= csrf_field() ?><input type="hidden" name="action" value="mock_pay">
@@ -121,7 +121,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 
   <?php elseif ($omise): ?>
     <?php if ($omise->isTestMode()): ?>
-      <div class="alert alert-info small"><strong>โหมดทดสอบของ Opn:</strong> ไม่มีการตัดเงินจริง · บัตรทดสอบ 4242 4242 4242 4242 วันหมดอายุใดก็ได้ในอนาคต CVV ใดก็ได้</div>
+      <div class="alert alert-warn small"><strong>โหมดทดสอบของ Opn:</strong> ไม่มีการตัดเงินจริง · บัตรทดสอบ 4242 4242 4242 4242 วันหมดอายุใดก็ได้ในอนาคต CVV ใดก็ได้</div>
     <?php endif; ?>
 
     <div class="pay-methods">
@@ -212,7 +212,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 
   <?php if ($order['status'] === 'pending'): ?>
     <form method="post" class="center"><?= csrf_field() ?><input type="hidden" name="action" value="cancel">
-      <button class="btn btn-sm btn-ghost" data-confirm="ยกเลิกคำสั่งซื้อนี้?">ยกเลิกคำสั่งซื้อ</button></form>
+      <button class="btn btn-sm btn-ghost set-danger-link" data-confirm="ยกเลิกคำสั่งซื้อนี้?">ยกเลิกคำสั่งซื้อ</button></form>
   <?php endif; ?>
 </div>
 <?php require APP_ROOT . '/src/views/layout_bottom.php'; ?>
