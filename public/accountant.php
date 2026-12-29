@@ -152,7 +152,7 @@ require APP_ROOT . '/src/views/layout_top.php';
           <button class="btn btn-primary">ส่งรีวิว</button>
         </form>
       <?php elseif (!$me): ?>
-        <p class="small"><a class="pill-link" href="<?= e(url('login.php') . '?next=' . rawurlencode($selfUrl . '#reviews')) ?>">เข้าสู่ระบบ</a> เพื่อเขียนรีวิว</p>
+        <p><a class="btn btn-sm btn-outline" href="<?= e(url('login.php') . '?next=' . rawurlencode($selfUrl . '#reviews')) ?>">เข้าสู่ระบบเพื่อเขียนรีวิว</a></p>
       <?php endif; ?>
     </div>
   </div>
