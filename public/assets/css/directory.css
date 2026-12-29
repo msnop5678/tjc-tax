@@ -228,4 +228,3 @@
 .search-bar input, .search-bar select { border-color: #c8dfef; }
 .dir-hero { background: linear-gradient(180deg, #e9f7ff, #f8fcff); }
 .acc-card.is-featured { border-color: #85d2f2; box-shadow: 0 0 0 1px #85d2f2 inset; }
-.star-input input:checked ~ label, .star-input label:hover, .star-input label:hover ~ label { color: #087fc4; }

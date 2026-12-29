@@ -212,7 +212,7 @@ select.bank-select.is-enhanced { position: absolute; width: 1px; height: 1px; op
 .set-sample-col { flex-direction: column; align-items: stretch; gap: 2px; }
 .set-sample-col .muted { margin-left: 0; }
 .set-sample-top { display: flex; justify-content: space-between; gap: 8px; min-width: 0; }
-.set-stars { color: #056aa8; flex: none; }
+.set-stars { color: #e0a100; flex: none; }
 
 /* การ์ดสถานะ */
 .set-status, .set-status-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
@@ -227,6 +227,7 @@ select.bank-select.is-enhanced { position: absolute; width: 1px; height: 1px; op
 .set-pill { display: inline-block; font-size: .78rem; font-weight: 600; padding: 4px 12px; border-radius: 99px; }
 .set-pill.is-ok { background: var(--refund-soft); color: #1a7566; }
 .set-pill.is-warn { background: var(--pay-soft); color: #a3412d; }
+.set-pill.is-wait { background: var(--warn-soft); color: var(--warn); }
 .set-pill.is-gold { background: var(--primary-soft); color: #056aa8; font-size: .72rem; padding: 2px 8px; margin-left: 6px; vertical-align: middle; }
 .set-status-row .btn { width: auto; white-space: nowrap; }
 .set-otp { max-width: 240px; }

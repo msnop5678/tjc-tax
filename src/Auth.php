@@ -266,7 +266,7 @@ final class Auth
     {
         $u = self::user();
         if (!$u) {
-            flash('info', 'กรุณาเข้าสู่ระบบก่อน');
+            flash('warn', 'กรุณาเข้าสู่ระบบก่อน');
             redirect(url('login.php') . '?next=' . rawurlencode($_SERVER['REQUEST_URI'] ?? ''));
         }
         return $u;
