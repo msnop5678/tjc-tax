@@ -31,7 +31,7 @@ $makeProduct = function (int $sellerId, string $title, int $priceBaht, array $ve
         $tmpFiles[] = $tmp;
         [$f, $err] = Uploads::storeProductFile(['name' => "data-v$v.csv", 'tmp_name' => $tmp, 'size' => strlen($content), 'error' => UPLOAD_ERR_OK]);
         if ($err) throw new RuntimeException($err);
-        $pdo->prepare("INSERT INTO product_files (product_id, storage_path, file_name, size_bytes, mime, sha256, version, scan_status) VALUES (?, ?, ?, ?, ?, ?, ?, 'clean')")
+        $pdo->prepare("INSERT INTO product_files (product_id, storage_path, file_name, size_bytes, mime, sha256, version, scan_status, approved_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'clean', NOW())")
             ->execute([$pid, $f['storage_path'], $f['file_name'], $f['size_bytes'], $f['mime'], $f['sha256'], $v]);
     }
     return $pid;

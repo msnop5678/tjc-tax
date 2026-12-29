@@ -223,7 +223,11 @@ try {
     $admin->post('admin/', ['action' => 'reject', 'id' => $np['id'], 'reason' => '']);
     check('ไม่อนุมัติต้องใส่เหตุผล', $pdo->query("SELECT status FROM products WHERE id = {$np['id']}")->fetchColumn() === 'pending');
     $admin->follow();
+    check('ปุ่มอนุมัติผูกกับไฟล์ที่แสดง', str_contains($admin->body, 'name="file" value="' . $nf['id'] . '"'));
     $admin->post('admin/', ['action' => 'approve', 'id' => $np['id']]);
+    check('ส่งคำสั่งอนุมัติโดยไม่ระบุไฟล์ → ไม่อนุมัติ', $pdo->query("SELECT status FROM products WHERE id = {$np['id']}")->fetchColumn() === 'pending');
+    $admin->follow();
+    $admin->post('admin/', ['action' => 'approve', 'id' => $np['id'], 'file' => $nf['id']]);
     check('อนุมัติแล้ว → วางขาย', $pdo->query("SELECT status FROM products WHERE id = {$np['id']}")->fetchColumn() === 'approved');
     $guest->get($npUrl);
     check('คนทั่วไปเห็นสินค้าที่อนุมัติแล้ว', $guest->status === 200);
@@ -242,6 +246,65 @@ try {
     $ao = Shop::createOrder($buyerId, [['id' => $ap['id'], 'seller_id' => $adminId, 'price_satang' => 15000]], ['name' => '', 'tax_id' => '', 'address' => '']);
     $ai = $pdo->query("SELECT * FROM order_items WHERE order_id = {$ao['id']}")->fetch();
     check('ขายสินค้าของแอดมิน → รายได้เข้าเว็บทั้งหมด (ไม่เข้ารอบโอน)', (int) $ai['commission_satang'] === 15000 && (int) $ai['seller_net_satang'] === 0);
+
+    echo "ไฟล์ที่ยังไม่ผ่านการตรวจต้องไม่ถึงผู้ซื้อ\n";
+    $rv = ['title' => "ไฟล์หลายเวอร์ชัน $stamp"] + $form;
+    $upload = function (string $body, string $action, ?int $id) use ($seller, $rv, $tmpDir, $png): void {
+        file_put_contents("$tmpDir/rv.csv", $body);
+        $url = 'account/product-edit.php' . ($id ? "?id=$id" : '');
+        $seller->get($url)->postMultipart($url, ['action' => $action] + $rv, ['file' => ["$tmpDir/rv.csv", 'rv.csv']] + ($id ? [] : ['images[0]' => [$png, 'shot.png']]));
+    };
+    $upload("v,1\n", 'submit', null);
+    $rid = (int) $pdo->query('SELECT id FROM products WHERE title = ' . $pdo->quote($rv['title']))->fetchColumn();
+    $newest = fn(): int => (int) Shop::newestFile($rid)['id'];
+    $approve = function (int $fileId) use ($admin, $rid): void {
+        $admin->get('admin/?tab=products')->post('admin/', ['action' => 'approve', 'id' => $rid, 'file' => $fileId]);
+        $admin->follow();
+    };
+    $rStatus = fn(): string => (string) $pdo->query("SELECT status FROM products WHERE id = $rid")->fetchColumn();
+    $gets = fn(): string => $buyer->get("download.php?product=$rid")->body;
+    $approve($newest());
+    $ro = Shop::createOrder($buyerId, [['id' => $rid, 'seller_id' => $sellerId, 'price_satang' => 15000]], ['name' => '', 'tax_id' => '', 'address' => '']);
+    Shop::markPaid((int) $ro['id'], 'mock', "rv$stamp", 'mock', null);
+    check('ผ่านการตรวจแล้ว → ผู้ซื้อได้ v1', $gets() === "v,1\n");
+    $upload("v,2\n", 'draft', $rid);
+    check('บันทึกร่างด้วยไฟล์ใหม่ → ผู้ซื้อยังได้ v1', $rStatus() === 'draft' && $gets() === "v,1\n");
+    check('แต่ผู้ขายได้ไฟล์ล่าสุดของตัวเอง', $seller->get("download.php?product=$rid")->body === "v,2\n");
+    $upload("v,3\n", 'submit', $rid);
+    $pdo->exec("UPDATE entitlements SET last_download = NOW() - INTERVAL 1 HOUR WHERE user_id = $buyerId AND product_id = $rid");
+    $pdo->exec("UPDATE product_files SET approved_at = NOW() - INTERVAL 2 HOUR WHERE product_id = $rid AND version = 1");
+    check('รอตรวจ → ผู้ซื้อยังเห็นและได้ v1 ไม่มีป้ายเวอร์ชันใหม่', !str_contains($buyer->get("account/purchases.php?item=$rid")->body, 'ผู้ขายอัปเดตเป็นเวอร์ชัน') && $gets() === "v,1\n");
+    $admin->get('admin/?tab=products')->post('admin/', ['action' => 'reject', 'id' => $rid, 'reason' => 'ไฟล์ไม่ตรงกับรายละเอียด']);
+    check('ไม่อนุมัติ → ผู้ซื้อยังได้ v1', $rStatus() === 'rejected' && $gets() === "v,1\n");
+    $upload("v,4\n", 'submit', $rid);
+    $seen = $newest();
+    $upload("v,5\n", 'submit', $rid);
+    $approve($seen);
+    check('ผู้ขายเปลี่ยนไฟล์ระหว่างตรวจ → ไม่อนุมัติ และบอกให้ตรวจใหม่', $rStatus() === 'pending' && str_contains($admin->body, 'ผู้ขายเปลี่ยนไฟล์') && $gets() === "v,1\n");
+    $admin->get("admin/product.php?id=$rid")->post('admin/product.php', ['id' => $rid, 'action' => 'suspend', 'reason' => 'ทดสอบระงับ']);
+    $admin->get("admin/product.php?id=$rid")->post('admin/product.php', ['id' => $rid, 'action' => 'reinstate']);
+    check('ระงับแล้วเปิดขายอีกครั้ง ใช้ข้ามการตรวจไฟล์ไม่ได้', $rStatus() === 'suspended');
+    $pdo->exec("UPDATE products SET status = 'pending' WHERE id = $rid");
+    $pdo->exec("UPDATE entitlements SET last_download = NOW() - INTERVAL 1 HOUR WHERE user_id = $buyerId AND product_id = $rid");
+    $approve($newest());
+    check('อนุมัติเวอร์ชันล่าสุด → ผู้ซื้อเห็นป้ายเวอร์ชันใหม่ และได้ v5', $rStatus() === 'approved'
+        && str_contains($buyer->get("account/purchases.php?item=$rid")->body, 'ผู้ขายอัปเดตเป็นเวอร์ชัน 5') && $gets() === "v,5\n");
+    check('หน้าแอดมินบอกว่าเวอร์ชันไหนผ่าน', substr_count($admin->get("admin/product.php?id=$rid")->body, '>ผ่านแล้ว<') === 2 && substr_count($admin->body, '>ยังไม่ผ่าน<') === 3);
+
+    // เงินที่พักไว้เพราะไฟล์หาย
+    $pdo->exec("UPDATE entitlements SET download_count = 0 WHERE user_id = $buyerId AND product_id = $rid");
+    $pdo->exec("UPDATE orders SET paid_at = NOW() - INTERVAL 30 DAY WHERE id = {$ro['id']}");
+    $held = fn(): int => (int) Payouts::balances($sellerId)['held'];
+    check('ไฟล์อยู่ครบ → ไม่พักเงิน', $held() === 0);
+    unlink(Uploads::absolutePath(Shop::currentFile($rid)['storage_path']));
+    $net = $held();
+    check('ไฟล์หาย → พักเงินผู้ขาย', $net > 0);
+    $upload("junk\n", 'draft', $rid);
+    check('อัปโหลดไฟล์ใหม่แต่ยังไม่ผ่านการตรวจ → เงินยังพักไว้', $held() === $net);
+    $upload("v,7\n", 'submit', $rid);
+    check('ส่งตรวจแล้วยังไม่อนุมัติ → เงินยังพักไว้', $held() === $net);
+    $approve($newest());
+    check('ผ่านการตรวจ → เงินกลับเข้ารอบโอน และผู้ซื้อได้ไฟล์ใหม่', $rStatus() === 'approved' && $held() === 0 && $gets() === "v,7\n");
 
     echo "กรณีพิเศษ\n";
     $seller->get($npUrl);

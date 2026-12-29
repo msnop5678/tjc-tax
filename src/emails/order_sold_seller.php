@@ -6,7 +6,7 @@ $preheader = 'รายได้สุทธิ ฿' . number_format($netSatang 
 <p>สวัสดีคุณ <?= e($toName) ?></p>
 <p>ยินดีด้วย มีผู้ซื้อไฟล์ของคุณ</p>
 <?php if ($missing = array_filter($items, fn($it) => !empty($it['missing']))): ?>
-<p style="color:#b4432f;"><strong>ไฟล์ของ <?= e(implode(', ', array_column($missing, 'title'))) ?> หายจากระบบ</strong> ผู้ซื้อยังดาวน์โหลดไม่ได้ กรุณาอัปโหลดไฟล์ใหม่ รายได้ของรายการนี้จะพักไว้จนกว่าไฟล์จะกลับมา</p>
+<p style="color:#b4432f;"><strong>ไฟล์ของ <?= e(implode(', ', array_column($missing, 'title'))) ?> หายจากระบบ</strong> ผู้ซื้อยังดาวน์โหลดไม่ได้ กรุณาอัปโหลดไฟล์ใหม่แล้วส่งตรวจ รายได้ของรายการนี้จะพักไว้จนกว่าไฟล์ใหม่จะผ่านการตรวจ</p>
 <?php endif; ?>
 <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;font-size:14px;border-collapse:collapse;">
   <?php foreach ($items as $it): ?>

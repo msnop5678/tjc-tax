@@ -394,7 +394,7 @@ foreach ($products as [$sellerNo, $catSlug, $title, $price, $cols]) {
     // กระจายวันวางขายย้อนหลัง 95–180 วัน (ก่อนคำสั่งซื้อตัวอย่างทุกรายการ)
     $at = date('Y-m-d H:i:s', strtotime('-' . (95 + crc32($title) % 86) . ' days'));
     $pdo->prepare('UPDATE products SET created_at = ?, submitted_at = ?, approved_at = ? WHERE id = ?')->execute([$at, $at, $at, $pid]);
-    $pdo->prepare('UPDATE product_files SET created_at = ? WHERE product_id = ?')->execute([$at, $pid]);
+    $pdo->prepare('UPDATE product_files SET created_at = ?, approved_at = ? WHERE product_id = ?')->execute([$at, $at, $pid]);
     $made++;
 }
 echo "สร้างสินค้าตัวอย่าง $made รายการ เปลี่ยนไฟล์ของสินค้าตัวอย่างเดิม $refreshed รายการ\n";

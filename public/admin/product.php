@@ -97,7 +97,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 <div class="adm-table adm-cards table-wrap"><table class="data">
   <thead><tr><th>เวอร์ชัน</th><th>ชื่อไฟล์</th><th class="num">ขนาด</th><th>สแกน</th><th>SHA-256</th><th>อัปโหลด</th><th></th></tr></thead>
   <tbody><?php foreach ($files as $i => $f): ?>
-    <tr><td>v<?= (int) $f['version'] ?><?= $i === 0 ? ' <span class="badge live">ล่าสุด</span>' : '' ?></td>
+    <tr><td>v<?= (int) $f['version'] ?><?= $i === 0 ? ' <span class="badge live">ล่าสุด</span>' : '' ?> <span class="badge status-<?= $f['approved_at'] ? 'approved' : 'pending' ?>"><?= $f['approved_at'] ? 'ผ่านแล้ว' : 'ยังไม่ผ่าน' ?></span></td>
       <td><?= e($f['file_name']) ?></td><td class="num"><?= e($size($f['size_bytes'] === null ? null : (int) $f['size_bytes'])) ?></td>
       <td><span class="badge status-<?= $f['scan_status'] === 'infected' ? 'rejected' : ($f['scan_status'] === 'clean' ? 'approved' : 'pending') ?>" title="<?= e(trim(($f['scan_detail'] ?? '') . ($f['scanned_at'] ? ' · สแกนเมื่อ ' . thai_date($f['scanned_at']) : ''), ' ·')) ?>"><?= e(Scanner::STATUS_TH[$f['scan_status']] ?? $f['scan_status']) ?></span>
         <?php if ($f['scan_status'] === 'infected' && $f['scan_detail']): ?><div class="small"><?= e($f['scan_detail']) ?></div><?php endif; ?></td>

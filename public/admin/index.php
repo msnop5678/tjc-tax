@@ -15,15 +15,17 @@ if (is_post()) {
     Auth::requirePerm($me, $actPerm[$act]);
     switch ($act) {
         case 'approve':
-            if (Shop::approve($id, (int) $me['id'])) {
+            if (Shop::approve($id, (int) $me['id'], (int) input('file'))) {
                 Notify::productReviewed($id, true);
                 flash('success', 'อนุมัติสินค้าแล้ว');
             } elseif (Scanner::hasInfected($id)) {
                 flash('error', 'อนุมัติไม่ได้: ตรวจพบมัลแวร์ในไฟล์ของสินค้านี้ — กรุณาปฏิเสธพร้อมแจ้งเหตุผลให้ผู้ขาย');
-            } elseif (Shop::fileMissing($id)) {
+            } elseif ((Shop::find($id)['status'] ?? '') !== 'pending') {
+                flash('warn', 'สินค้านี้ถูกจัดการไปแล้ว');
+            } elseif (!Shop::onDisk(Shop::newestFile($id))) {
                 flash('error', 'อนุมัติไม่ได้: ไม่พบไฟล์ของสินค้านี้ในระบบ — กรุณาปฏิเสธและแจ้งผู้ขายให้อัปโหลดไฟล์ใหม่');
             } else {
-                flash('warn', 'สินค้านี้ถูกจัดการไปแล้ว');
+                flash('warn', 'ยังไม่ได้อนุมัติ: ผู้ขายเปลี่ยนไฟล์หลังจากที่คุณเปิดหน้านี้ กรุณาตรวจไฟล์ใหม่แล้วกดอนุมัติอีกครั้ง');
             }
             break;
         case 'reject':
@@ -282,7 +284,7 @@ require APP_ROOT . '/src/views/layout_top.php';
             <div class="muted small mono adm-hash">SHA-256: <?= e((string) $f['sha256']) ?></div>
           <?php endif; ?>
           <div class="admin-actions">
-            <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $p['id'] ?>"><button class="btn btn-primary" name="action" value="approve">อนุมัติ</button></form>
+            <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $p['id'] ?>"><input type="hidden" name="file" value="<?= (int) ($f['id'] ?? 0) ?>"><button class="btn btn-primary" name="action" value="approve">อนุมัติ</button></form>
             <form method="post" class="reject-form"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
               <input type="text" name="reason" placeholder="เหตุผลที่ไม่อนุมัติ (ผู้ขายจะเห็น)" maxlength="500" required>
               <button class="btn btn-ghost set-danger-link" name="action" value="reject">ไม่อนุมัติ</button></form>

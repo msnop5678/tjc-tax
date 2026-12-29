@@ -41,7 +41,7 @@ if (is_post()) {
 }
 
 $images = existing_images(Shop::images($pid));
-$file = Shop::currentFile($pid);
+$file = Shop::currentFile($pid) ?? Shop::newestFile($pid);   // สินค้าที่ยังไม่เคยผ่านการตรวจ: ให้ผู้ขายและทีมงานเห็นข้อมูลไฟล์
 $reviews = Shop::reviews($pid);
 $canReview = $owned && !Shop::hasReviewed((int) $me['id'], $pid);
 $sellerOffice = Accountants::findByUser((int) $p['seller_id']);

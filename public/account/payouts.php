@@ -30,7 +30,7 @@ require APP_ROOT . '/src/views/layout_top.php';
   <div class="stat-row">
     <div class="card stat"><div class="muted small">อยู่ในระยะคุ้มครอง <?= Payouts::holdDays() ?> วัน</div><div class="big-num"><?= $m($bal['hold']) ?></div>
       <?php if ($bal['next_release']): ?><div class="small">ยอดแรกพร้อมโอน <?= e(thai_date($bal['next_release'])) ?></div><?php endif; ?>
-      <?php if ($bal['held']): ?><div class="small error">พักไว้ ฿<?= $m($bal['held']) ?> เพราะไฟล์สินค้าหาย กรุณาอัปโหลดไฟล์ใหม่</div><?php endif; ?></div>
+      <?php if ($bal['held']): ?><div class="small error">พักไว้ ฿<?= $m($bal['held']) ?> เพราะไฟล์สินค้าหาย กรุณาอัปโหลดไฟล์ใหม่แล้วส่งตรวจ</div><?php endif; ?></div>
     <div class="card stat"><div class="muted small">พร้อมเข้ารอบโอนถัดไป</div><div class="big-num"><?= $m($bal['available']) ?></div>
       <?php if ($bal['available'] > 0 && $bal['available'] < $cfg['min_payout_baht'] * 100): ?><div class="small">ขั้นต่ำ ฿<?= number_format((float) $cfg['min_payout_baht']) ?> — ยกไปรอบหน้า</div><?php endif; ?></div>
     <div class="card stat"><div class="muted small">กำลังโอน</div><div class="big-num"><?= $m($bal['processing']) ?></div></div>

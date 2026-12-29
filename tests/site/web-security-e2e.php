@@ -59,7 +59,7 @@ try {
     unlink($tmpFile);
     if ($pfErr) throw new RuntimeException($pfErr);
     $insert('product_files', ['product_id' => $productId, 'storage_path' => $pf['storage_path'], 'file_name' => $pf['file_name'], 'size_bytes' => $pf['size_bytes'],
-        'mime' => $pf['mime'], 'sha256' => $pf['sha256'], 'version' => 1]);
+        'mime' => $pf['mime'], 'sha256' => $pf['sha256'], 'version' => 1, 'approved_at' => date('Y-m-d H:i:s')]);
     $insert('reviews', ['user_id' => $custId, 'accountant_id' => $accId, 'rating' => 5, 'comment' => $x('accreview')]);
     $insert('reviews', ['user_id' => $custId, 'product_id' => $productId, 'rating' => 5, 'comment' => $x('proreview')]);
     $insert('leads', ['accountant_id' => $accId, 'name' => $x('leadname'), 'message' => $x('leadmsg')]);
