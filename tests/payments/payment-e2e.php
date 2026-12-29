@@ -234,6 +234,23 @@ try {
     check('คีย์จริง (live) ใช้ปุ่มจำลองจ่ายไม่ได้', $blocked);
     [, $perr] = Shop::validateProduct(['title' => 'ทดสอบราคา', 'category_id' => 1, 'description' => str_repeat('ก', 40), 'price' => '15', 'license_type' => 'single_business']);
     check('ราคาสินค้าต่ำกว่า 20 บาทถูกปฏิเสธ (ขั้นต่ำของ Opn)', isset($perr['price']));
+
+    echo "เพดานยอดต่อครั้ง\n";
+    $big = $products[0];
+    $rich = new Client();
+    register_user($rich, "cap$stamp@example.com");
+    $rich->get('product.php?slug=' . rawurlencode($big['slug']));
+    $rich->post('product.php?slug=' . rawurlencode($big['slug']), ['action' => 'add_to_cart']);
+    $pdo->exec("UPDATE products SET price_satang = 15000001 WHERE id = {$big['id']}");
+    try {
+        $rich->get('checkout.php');
+        check('ยอดเกิน 150,000 บาท → กลับไปตะกร้า ไม่สร้างคำสั่งซื้อ', $rich->status === 302 && str_contains((string) $rich->location, 'cart.php') && str_contains($rich->follow()->body, '150,000 บาทต่อครั้ง'));
+        $pdo->exec("UPDATE products SET price_satang = 15000000 WHERE id = {$big['id']}");
+        $rich->get('checkout.php');
+        check('ยอด 150,000 บาทพอดี → สั่งซื้อได้', $rich->status === 200);
+    } finally {
+        $pdo->exec("UPDATE products SET price_satang = {$big['price_satang']} WHERE id = {$big['id']}");
+    }
 } finally {
     foreach ($procs as $p) { proc_terminate($p); proc_close($p); }
     dev_delete_users($testUsers);

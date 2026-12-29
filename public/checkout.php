@@ -9,6 +9,11 @@ if (!$items) {
     redirect('cart.php');
 }
 $total = array_sum(array_map(fn($i) => (int) $i['price_satang'], $items));
+$maxTotal = (int) $GLOBALS['config']['shop']['max_order_total'];
+if ($total > $maxTotal * 100) {
+    flash('error', 'ชำระได้ไม่เกิน ' . number_format($maxTotal) . ' บาทต่อครั้ง กรุณาลบบางรายการแล้วแยกซื้อ');
+    redirect('cart.php');
+}
 $inv = ['want' => false, 'name' => '', 'tax_id' => '', 'address' => ''];
 $errors = [];
 
