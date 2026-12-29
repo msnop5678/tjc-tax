@@ -11,6 +11,9 @@ declare(strict_types=1);
  */
 final class Payments
 {
+    /** อายุ QR (วินาที) เท่ากับเวลาที่หน้า pay.php รอผล ค่าเริ่มต้นของ Opn คือ 24 ชม. */
+    private const QR_TTL = 900;
+
     public static function provider(): string
     {
         return $GLOBALS['config']['payment']['provider'];
@@ -53,6 +56,7 @@ final class Payments
             'amount'      => (int) $order['total_satang'],
             'currency'    => 'thb',
             'source'      => $src['id'],
+            'expires_at'  => gmdate('Y-m-d\TH:i:s\Z', time() + self::QR_TTL),
             'description' => $GLOBALS['config']['app_name'] . ' ' . $order['order_no'],
             'return_uri'  => abs_url('pay-return.php?order=' . rawurlencode($order['order_no'])),
         ] + self::metadata($order));
