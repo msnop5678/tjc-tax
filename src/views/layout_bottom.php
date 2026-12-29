@@ -11,8 +11,8 @@
       <a href="<?= e(url('tax-calculator.php')) ?>">คำนวณภาษี</a>
       <a href="<?= e(url('tax-calculator.php?type=business')) ?>">เครื่องมือ SME</a>
       <a href="<?= e(url('accountants.php')) ?>">หานักบัญชี</a>
-      <a href="<?= e(url('consultations.php')) ?>">ปรึกษาด่วน</a>
       <a href="<?= e(url('shop.php')) ?>">ร้านไฟล์บัญชี</a>
+      <a href="<?= e(url('consultations.php')) ?>">ปรึกษาด่วน</a>
     </div>
     <div>
       <h3>สำหรับมืออาชีพ</h3>
