@@ -36,7 +36,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 </div></section>
 <div class="container">
   <?php if (!$seller && !$isAdmin): ?>
-    <div class="alert alert-info alert-act"><span>ก่อนส่งสินค้าให้ตรวจสอบ กรุณากรอกข้อมูลผู้ขายและบัญชีรับเงิน (บันทึกเป็นร่างได้เลย)</span><a class="btn btn-sm btn-outline" href="<?= e(url('account/seller.php')) ?>">กรอกข้อมูลผู้ขาย</a></div>
+    <div class="alert alert-warn alert-act"><span>ก่อนส่งสินค้าให้ตรวจสอบ กรุณากรอกข้อมูลผู้ขายและบัญชีรับเงิน (บันทึกเป็นร่างได้เลย)</span><a class="btn btn-sm btn-outline" href="<?= e(url('account/seller.php')) ?>">กรอกข้อมูลผู้ขาย</a></div>
   <?php endif; ?>
 
   <?php if (!$products): ?>

@@ -6,7 +6,7 @@ $me = Auth::requireLogin();
 // ต้องกรอกข้อมูลผู้ให้บริการ (ยืนยันตัวตน) ก่อนลงโปรไฟล์ในทำเนียบ
 $provider = Providers::find((int) $me['id']);
 if (!$provider) {
-    flash('info', 'กรอกข้อมูลผู้ให้บริการก่อน แล้วค่อยลงโปรไฟล์ในทำเนียบนักบัญชี');
+    flash('warn', 'กรอกข้อมูลผู้ให้บริการก่อน แล้วค่อยลงโปรไฟล์ในทำเนียบนักบัญชี');
     redirect('account/provider.php?next=' . rawurlencode(url('account/profile.php')));
 }
 $profile = Accountants::findByUser((int) $me['id']);

@@ -52,7 +52,7 @@ require APP_ROOT . '/src/views/layout_top.php';
     <?= csrf_field() ?>
     <input type="hidden" name="next" value="<?= e(input('next')) ?>">
     <?php if ($acct): ?>
-      <p class="small"><?= $acct['verified'] ? '<span class="badge live">✓ ตรวจสอบแล้ว</span>' : '<span class="badge">รอตรวจสอบ</span>' ?>
+      <p class="small"><?= $acct['verified'] ? '<span class="badge status-approved">✓ ตรวจสอบแล้ว</span>' : '<span class="badge status-pending">รอตรวจสอบ</span>' ?>
         ค่าธรรมเนียมแพลตฟอร์ม <?= e(rtrim(rtrim((string) $acct['commission_pct'], '0'), '.')) ?>% ต่อรายการขาย</p>
     <?php endif; ?>
     <div class="field"><span>ประเภทผู้ขาย</span>

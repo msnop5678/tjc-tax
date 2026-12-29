@@ -21,7 +21,7 @@ require APP_ROOT . '/src/views/layout_top.php';
   <?php if (!$acct): ?>
     <div class="alert alert-error alert-act"><span>ยังไม่มีบัญชีรับเงิน ต้องกรอกก่อนจึงจะโอนรายได้ได้</span><a class="btn btn-sm btn-outline" href="<?= e(url('account/seller.php?next=' . rawurlencode('account/payouts.php'))) ?>">กรอกข้อมูลผู้ขาย</a></div>
   <?php elseif (!$acct['verified'] || trim((string) $acct['address']) === ''): ?>
-    <div class="alert alert-info">
+    <div class="alert alert-warn">
       <?= !$acct['verified'] ? 'บัญชีรับเงินของคุณรอแอดมินตรวจสอบ ' : '' ?>
       <?= trim((string) $acct['address']) === '' ? 'กรุณา<a href="' . e(url('account/seller.php')) . '">เพิ่มที่อยู่</a>สำหรับออกหนังสือรับรองการหักภาษี ณ ที่จ่าย ' : '' ?>
       — ยอดจะรวมเข้ารอบโอนเมื่อข้อมูลครบและได้รับการยืนยัน</div>
