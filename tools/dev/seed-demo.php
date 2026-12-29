@@ -180,6 +180,140 @@ $products = [
         ['บทที่', 'หัวข้อ', 'จำนวนหน้า', 'แบบฝึกหัด']],
 ];
 
+// ชนิดไฟล์ตามชื่อสินค้า แล้วตามหมวด ที่เหลือเป็น xlsx (ตัวแรกต้องเป็น csv เพราะ tests/shop/shop-e2e.php ตรวจ demo-payroll.csv)
+$typeByTitle = [
+    'ไฟล์ Excel คำนวณเงินเดือน ประกันสังคม และภาษีหัก ณ ที่จ่าย (ภ.ง.ด.1)' => 'csv', 'ผังบัญชีมาตรฐานสำหรับธุรกิจซื้อมาขายไป' => 'csv',
+    'ทะเบียนใบกำกับภาษีขายพร้อมเลขที่อัตโนมัติ' => 'csv', 'ตารางอัตราภาษีหัก ณ ที่จ่ายตามประเภทเงินได้' => 'pdf', 'ใบตรวจนับทรัพย์สินประจำปี' => 'docx',
+    'งบการเงินครบชุดสำหรับบริษัทจำกัด (NPAEs)' => 'zip', 'กระดาษทำการปิดงบสิ้นปี' => 'zip', 'ชุดใบเสนอราคา ใบแจ้งหนี้ และใบเสร็จรับเงิน' => 'zip',
+];
+$typeByCat = ['business-forms' => 'docx', 'ebook' => 'pdf'];
+
+/** แถวตัวอย่าง: ลำดับ, ข้อความ, ที่เหลือเป็นตัวเลข (ได้ค่าเดิมทุกครั้ง รูปตัวอย่างจึงตรงกับในไฟล์) */
+function demo_rows(string $title, array $cols, int $n): array
+{
+    mt_srand(crc32($title));
+    $rows = [];
+    for ($r = 1; $r <= $n; $r++) {
+        $rows[] = array_map(fn($i) => $i === 0 ? $r : ($i === 1 ? "ตัวอย่าง $r" : mt_rand(1000, 90000)), array_keys($cols));
+    }
+    return $rows;
+}
+
+function demo_zip(array $entries): string
+{
+    $tmp = tempnam(sys_get_temp_dir(), 'zip');
+    $zip = new ZipArchive();
+    if ($zip->open($tmp, ZipArchive::OVERWRITE) !== true) throw new RuntimeException('สร้างไฟล์ zip ไม่ได้');
+    foreach ($entries as $name => $body) $zip->addFromString($name, $body);
+    $zip->close();
+    $bytes = file_get_contents($tmp);
+    unlink($tmp);
+    return $bytes;
+}
+
+/** เนื้อไฟล์ที่เปิดได้จริงตามชนิด */
+function demo_file(string $type, string $title, array $cols): string
+{
+    $rows = demo_rows($title, $cols, 20);
+    $x = fn($v) => htmlspecialchars((string) $v, ENT_XML1 | ENT_QUOTES);
+    $xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+    $pkg = 'http://schemas.openxmlformats.org/package/2006';
+    $doc = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    $rels = fn(string $target) => "$xml<Relationships xmlns=\"$pkg/relationships\"><Relationship Id=\"rId1\" Type=\"$doc/officeDocument\" Target=\"$target\"/></Relationships>";
+    $types = fn(string $overrides) => "$xml<Types xmlns=\"$pkg/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/>$overrides</Types>";
+
+    if ($type === 'csv') {   // UTF-8 BOM เปิดใน Excel ภาษาไทยได้
+        $fh = fopen('php://temp', 'w+');
+        fwrite($fh, "\xEF\xBB\xBF");
+        foreach ([$cols, ...$rows] as $row) fputcsv($fh, $row, ',', '"', '');
+        rewind($fh);
+        return stream_get_contents($fh);
+    }
+    if ($type === 'xlsx') {
+        $main = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+        $ct = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
+        $text = fn($v, $s = 0) => "<c s=\"$s\" t=\"inlineStr\"><is><t>{$x($v)}</t></is></c>";
+        $body = '<row>' . implode('', array_map(fn($c) => $text($c, 1), $cols)) . '</row>';
+        foreach ($rows as $row) {
+            $body .= '<row>';
+            foreach ($row as $i => $v) $body .= $i === 1 ? $text($v) : '<c s="' . ($i ? 2 : 0) . "\"><v>$v</v></c>";
+            $body .= '</row>';
+        }
+        $body .= '<row>' . $text('', 1) . $text('รวม', 1);
+        for ($i = 2; $i < count($cols); $i++) {
+            $col = chr(65 + $i);
+            $body .= "<c s=\"3\"><f>SUM({$col}2:{$col}21)</f><v>" . array_sum(array_column($rows, $i)) . '</v></c>';
+        }
+        $body .= '</row>';
+        return demo_zip([
+            '[Content_Types].xml' => $types("<Override PartName=\"/xl/workbook.xml\" ContentType=\"$ct.sheet.main+xml\"/><Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"$ct.worksheet+xml\"/><Override PartName=\"/xl/styles.xml\" ContentType=\"$ct.styles+xml\"/>"),
+            '_rels/.rels' => $rels('xl/workbook.xml'),
+            'xl/workbook.xml' => "$xml<workbook xmlns=\"$main\" xmlns:r=\"$doc\"><sheets><sheet name=\"ข้อมูล\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>",
+            'xl/_rels/workbook.xml.rels' => "$xml<Relationships xmlns=\"$pkg/relationships\"><Relationship Id=\"rId1\" Type=\"$doc/worksheet\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId2\" Type=\"$doc/styles\" Target=\"styles.xml\"/></Relationships>",
+            'xl/styles.xml' => "$xml<styleSheet xmlns=\"$main\"><fonts count=\"2\"><font><sz val=\"11\"/><name val=\"Tahoma\"/></font><font><b/><sz val=\"11\"/><name val=\"Tahoma\"/></font></fonts><fills count=\"3\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFE6F2EF\"/></patternFill></fill></fills><borders count=\"1\"><border/></borders><cellStyleXfs count=\"1\"><xf/></cellStyleXfs><cellXfs count=\"4\"><xf xfId=\"0\"/><xf xfId=\"0\" fontId=\"1\" fillId=\"2\" applyFont=\"1\" applyFill=\"1\"/><xf xfId=\"0\" numFmtId=\"4\" applyNumberFormat=\"1\"/><xf xfId=\"0\" numFmtId=\"4\" fontId=\"1\" fillId=\"2\" applyNumberFormat=\"1\" applyFont=\"1\" applyFill=\"1\"/></cellXfs></styleSheet>",
+            'xl/worksheets/sheet1.xml' => "$xml<worksheet xmlns=\"$main\"><cols><col min=\"1\" max=\"" . count($cols) . "\" width=\"20\" customWidth=\"1\"/></cols><sheetData>$body</sheetData></worksheet>",
+        ]);
+    }
+    if ($type === 'docx') {
+        $para = fn($v, $size) => "<w:p><w:r><w:rPr><w:rFonts w:ascii=\"Tahoma\" w:hAnsi=\"Tahoma\" w:cs=\"Tahoma\"/><w:sz w:val=\"$size\"/><w:szCs w:val=\"$size\"/></w:rPr><w:t>{$x($v)}</w:t></w:r></w:p>";
+        $width = intdiv(9000, count($cols));
+        $table = '';
+        foreach ([$cols, ...$rows] as $row) {
+            $table .= '<w:tr>' . implode('', array_map(fn($v) => "<w:tc><w:tcPr><w:tcW w:w=\"$width\" w:type=\"dxa\"/></w:tcPr>" . $para(is_int($v) && $v >= 1000 ? number_format($v) : $v, 18) . '</w:tc>', $row)) . '</w:tr>';
+        }
+        $borders = implode('', array_map(fn($b) => "<w:$b w:val=\"single\" w:sz=\"4\" w:color=\"D2D8DE\"/>", ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']));
+        return demo_zip([
+            '[Content_Types].xml' => $types('<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'),
+            '_rels/.rels' => $rels('word/document.xml'),
+            'word/document.xml' => "$xml<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>" . $para($title, 32) . $para('ข้อมูลสมมติสำหรับทดสอบระบบ', 20)
+                . "<w:tbl><w:tblPr><w:tblW w:w=\"9000\" w:type=\"dxa\"/><w:tblBorders>$borders</w:tblBorders></w:tblPr><w:tblGrid>" . str_repeat("<w:gridCol w:w=\"$width\"/>", count($cols)) . "</w:tblGrid>$table</w:tbl>" . $para('', 20) . '</w:body></w:document>',
+        ]);
+    }
+    if ($type === 'zip') {
+        return demo_zip(['ไฟล์คำนวณ.xlsx' => demo_file('xlsx', $title, $cols), 'แบบฟอร์ม.docx' => demo_file('docx', $title, $cols), 'คู่มือ.pdf' => demo_file('pdf', $title, $cols)]);
+    }
+    // pdf: วางภาพตารางเต็มหน้า A4 แนวนอน จึงไม่ต้องฝังฟอนต์ไทย
+    $png = demo_preview_png($title, $cols);
+    $im = imagecreatefrompng($png);
+    unlink($png);
+    ob_start();
+    imagejpeg($im, null, 88);
+    $jpg = ob_get_clean();
+    $draw = 'q 802 0 0 501 20 47 cm /I Do Q';
+    $objects = [
+        '<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>',
+        '<</Type/Page/Parent 2 0 R/MediaBox[0 0 842 595]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>',
+        '<</Type/XObject/Subtype/Image/Width ' . imagesx($im) . '/Height ' . imagesy($im) . '/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ' . strlen($jpg) . ">>\nstream\n$jpg\nendstream",
+        '<</Length ' . strlen($draw) . ">>\nstream\n$draw\nendstream",
+    ];
+    $pdf = "%PDF-1.4\n";
+    $xref = "xref\n0 6\n0000000000 65535 f \n";
+    foreach ($objects as $i => $o) {
+        $xref .= sprintf("%010d 00000 n \n", strlen($pdf));
+        $pdf .= ($i + 1) . " 0 obj\n$o\nendobj\n";
+    }
+    return $pdf . $xref . "trailer<</Size 6/Root 1 0 R>>\nstartxref\n" . strlen($pdf) . "\n%%EOF";
+}
+
+/** @return array{0:?array,1:?string} */
+function demo_store_file(string $type, string $catSlug, string $title, array $cols): array
+{
+    $tmp = tempnam(sys_get_temp_dir(), 'demo');
+    file_put_contents($tmp, demo_file($type, $title, $cols));
+    $res = Uploads::storeProductFile(['name' => "demo-$catSlug.$type", 'tmp_name' => $tmp, 'size' => filesize($tmp), 'error' => UPLOAD_ERR_OK]);
+    unlink($tmp);
+    return $res;
+}
+
+/** @return array{0:?string,1:?string} */
+function demo_store_image(string $title, array $cols): array
+{
+    $png = demo_preview_png($title, $cols);
+    $res = Uploads::storeImage(['name' => 'preview.png', 'tmp_name' => $png, 'size' => filesize($png), 'error' => UPLOAD_ERR_OK]);
+    unlink($png);
+    return $res;
+}
+
 function demo_preview_png(string $title, array $cols): string
 {
     $w = 1200; $h = 750;
@@ -198,11 +332,10 @@ function demo_preview_png(string $title, array $cols): string
     $y0 = 110; $rowH = 44;
     imagefilledrectangle($im, 30, $y0, $w - 30, $y0 + $rowH, $head);
     foreach ($cols as $i => $c) imagettftext($im, 15, 0, 42 + $i * $colW, $y0 + 29, $ink, $font, $c);
-    mt_srand(crc32($title));
-    for ($r = 1; $r <= 12; $r++) {
-        $y = $y0 + $r * $rowH;
-        foreach ($cols as $i => $c) {
-            $txt = $i === 0 ? (string) $r : ($i >= 2 ? number_format(mt_rand(1000, 90000)) . '.00' : 'ตัวอย่าง ' . $r);
+    foreach (demo_rows($title, $cols, 12) as $r => $row) {
+        $y = $y0 + ($r + 1) * $rowH;
+        foreach ($row as $i => $v) {
+            $txt = $i >= 2 ? number_format($v) . '.00' : (string) $v;
             imagettftext($im, 14, 0, 42 + $i * $colW, $y + 29, $i === 0 ? $mute : $ink, $font, $txt);
         }
     }
@@ -214,33 +347,44 @@ function demo_preview_png(string $title, array $cols): string
     return $tmp;
 }
 
-$made = 0;
+$made = $refreshed = 0;
 foreach ($products as [$sellerNo, $catSlug, $title, $price, $cols]) {
     $sellerId = (int) $pdo->query("SELECT id FROM users WHERE email = 'demo$sellerNo@example.com'")->fetchColumn();
     if (!$sellerId) continue;
-    $exists = $pdo->prepare('SELECT 1 FROM products WHERE seller_id = ? AND title = ?');
+    $type = $typeByTitle[$title] ?? $typeByCat[$catSlug] ?? 'xlsx';
+    $exists = $pdo->prepare('SELECT id FROM products WHERE seller_id = ? AND title = ?');
     $exists->execute([$sellerId, $title]);
-    if ($exists->fetchColumn()) continue;
+    if ($pid = (int) $exists->fetchColumn()) {
+        // มีอยู่แล้ว: แทนไฟล์และรูปตัวอย่างที่หายจากเครื่องหรือยังเป็นชนิดเก่า (ไม่แตะไฟล์ที่ผู้ขายอัปโหลดเอง)
+        $st = $pdo->prepare('SELECT id, file_name, storage_path FROM product_files WHERE product_id = ? ORDER BY version DESC LIMIT 1');
+        $st->execute([$pid]);
+        $old = $st->fetch();
+        if ($old && str_starts_with($old['file_name'], "demo-$catSlug.") && (Shop::fileMissing($pid) || $old['file_name'] !== "demo-$catSlug.$type")) {
+            [$file, $err] = demo_store_file($type, $catSlug, $title, $cols);
+            if ($err) { echo "ข้าม $title: $err\n"; continue; }
+            $pdo->prepare('UPDATE product_files SET storage_path = ?, file_name = ?, size_bytes = ?, mime = ?, sha256 = ? WHERE id = ?')
+                ->execute([$file['storage_path'], $file['file_name'], $file['size_bytes'], $file['mime'], $file['sha256'], $old['id']]);
+            $pdo->prepare('UPDATE products SET file_types = ? WHERE id = ?')->execute([$type, $pid]);
+            try { @unlink(Uploads::absolutePath($old['storage_path'])); } catch (Throwable) {}
+            $refreshed++;
+        }
+        $images = Shop::images($pid);
+        if ($images && !existing_images($images)) {
+            [$img] = demo_store_image($title, $cols);
+            if ($img) $pdo->prepare('UPDATE product_images SET url = ? WHERE id = ?')->execute([$img, $images[0]['id']]);
+        }
+        continue;
+    }
 
     if (!Shop::sellerAccount($sellerId)) {
         Shop::saveSellerAccount($sellerId, ['legal_name' => "ผู้ขายตัวอย่าง $sellerNo", 'tax_id' => '1234567890121', 'bank_code' => 'KBANK', 'bank_account' => '0001112223',
             'address' => "$sellerNo/1 ถนนตัวอย่าง แขวงตัวอย่าง เขตตัวอย่าง กรุงเทพมหานคร 10100"]);
     }
 
-    // ไฟล์จริงที่ขาย: CSV (UTF-8 BOM เปิดใน Excel ภาษาไทยได้)
-    $csv = tempnam(sys_get_temp_dir(), 'csv');
-    $fh = fopen($csv, 'w');
-    fwrite($fh, "\xEF\xBB\xBF");
-    fputcsv($fh, $cols, ',', '"', '');
-    for ($r = 1; $r <= 20; $r++) fputcsv($fh, array_map(fn($i) => $i === 0 ? $r : "ตัวอย่าง $r", array_keys($cols)), ',', '"', '');
-    fclose($fh);
-    [$file, $err] = Uploads::storeProductFile(['name' => "demo-$catSlug.csv", 'tmp_name' => $csv, 'size' => filesize($csv), 'error' => UPLOAD_ERR_OK]);
-    @unlink($csv);
+    [$file, $err] = demo_store_file($type, $catSlug, $title, $cols);
     if ($err) { echo "ข้าม $title: $err\n"; continue; }
 
-    $png = demo_preview_png($title, $cols);
-    [$img, $imgErr] = Uploads::storeImage(['name' => 'preview.png', 'tmp_name' => $png, 'size' => filesize($png), 'error' => UPLOAD_ERR_OK]);
-    @unlink($png);
+    [$img] = demo_store_image($title, $cols);
 
     $pid = Shop::saveProduct($sellerId, [
         'title' => $title, 'category_id' => (int) $catIds[$catSlug], 'price_satang' => $price * 100, 'license_type' => 'single_business',
@@ -253,7 +397,7 @@ foreach ($products as [$sellerNo, $catSlug, $title, $price, $cols]) {
     $pdo->prepare('UPDATE product_files SET created_at = ? WHERE product_id = ?')->execute([$at, $pid]);
     $made++;
 }
-echo "สร้างสินค้าตัวอย่าง $made รายการ\n";
+echo "สร้างสินค้าตัวอย่าง $made รายการ เปลี่ยนไฟล์ของสินค้าตัวอย่างเดิม $refreshed รายการ\n";
 
 // ---------------- ผู้ซื้อ คำสั่งซื้อ (ไฟล์ของฉัน) และรีวิวสินค้า ----------------
 foreach (['กานต์ ผู้ซื้อตัวอย่าง', 'พิมพ์ ผู้ซื้อตัวอย่าง', 'ร้านกาแฟตัวอย่าง', 'บริษัท ตัวอย่างเทรดดิ้ง จำกัด', 'ณัฐ ผู้ซื้อตัวอย่าง', 'ร้านออนไลน์ตัวอย่าง'] as $i => $name) {
