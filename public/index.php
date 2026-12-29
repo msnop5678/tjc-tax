@@ -6,7 +6,7 @@ $pageTitle = $GLOBALS['config']['app_name'] . ' – คำนวณภาษี�
 $pageDescription = 'คำนวณภาษีเงินได้บุคคลธรรมดาฟรี หาสำนักงานบัญชีใกล้คุณ และซื้อขายไฟล์ Template งานบัญชีจากนักบัญชีมืออาชีพ';
 $activeNav = 'home';
 
-$products = array_slice(Shop::search([])['rows'], 0, 8);
+$products = array_slice(Shop::search([])['rows'], 0, 6);
 $accountants = array_slice(Accountants::search([])['rows'], 0, 3);
 
 require APP_ROOT . '/src/views/layout_top.php';
@@ -208,12 +208,15 @@ require APP_ROOT . '/src/views/layout_top.php';
 
 <section class="section">
   <div class="container">
-    <div class="section-head"><h2>ไฟล์งานบัญชียอดนิยม</h2></div>
+    <div class="section-head rv" style="--i:0">
+      <h2>ไฟล์งานบัญชียอดนิยม</h2>
+      <p>ไฟล์ Excel และ Template พร้อมใช้ ทีมงานตรวจทุกไฟล์ก่อนวางขาย</p>
+    </div>
     <?php if (!$products): ?>
       <div class="card empty"><p class="muted">ยังไม่มีไฟล์วางขาย</p></div>
     <?php else: ?>
-      <div class="prod-grid prod-grid-4">
-        <?php foreach ($products as $p) require APP_ROOT . '/src/views/product_card.php'; ?>
+      <div class="acc-grid home-files">
+        <?php foreach ($products as $pi => $p) require APP_ROOT . '/src/views/product_card.php'; ?>
       </div>
       <div class="center"><a class="btn btn-outline" href="<?= e(url('shop.php')) ?>">ดูไฟล์ทั้งหมด</a></div>
     <?php endif; ?>
