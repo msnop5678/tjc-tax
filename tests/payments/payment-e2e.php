@@ -323,6 +323,58 @@ try {
     $_SESSION['card_hold']['p'] -= 600;
     check('ครบ 10 นาที → จ่ายใหม่ได้', $held && !Payments::cardOnHold('p'));
 
+    echo "สั่งและจ่ายไฟล์เดิมซ้ำ\n";
+    $r = new Client();
+    $rId = register_user($r, "again$stamp@example.com");
+    $count = fn() => (int) $pdo->query("SELECT COUNT(*) FROM orders WHERE buyer_id = $rId")->fetchColumn();
+    [$p0, $p1, $p2] = $products;
+    $add = function (array $p) use ($r): void {
+        $u = 'product.php?slug=' . rawurlencode($p['slug']);
+        $r->get($u)->post($u, ['action' => 'add_to_cart']);
+    };
+    $o13 = new_order($r, $p0);
+    $add($p0);
+    $add($p1);
+    $r->get('checkout.php');
+    $to = (string) $r->location;
+    $r->follow();
+    check('สั่งไฟล์ที่ยังค้างชำระ → พาไปจ่ายคำสั่งซื้อเดิม ไม่สร้างใหม่', str_contains($to, $o13['order_no']) && $count() === 1 && str_contains($r->body, 'ยังไม่ได้ชำระอยู่แล้ว') && noPhpErrors($r));
+    $r->get('cart.php');
+    check('ไฟล์อื่นยังอยู่ในตะกร้า', str_contains($r->body, e($p1['title'])) && !str_contains($r->body, e($p0['title'])));
+    $r->get('checkout.php')->post('checkout.php', ['accept' => 1]);
+    $o14 = $pdo->query("SELECT * FROM orders WHERE buyer_id = $rId ORDER BY id DESC LIMIT 1")->fetch();
+    check('ไฟล์ที่ไม่ค้าง → สั่งซื้อได้ตามปกติ', $count() === 2 && (int) $o14['total_satang'] === (int) $p1['price_satang']);
+    // คำสั่งซื้อที่สองของไฟล์เดียวกัน (สั่งพร้อมกันจากสองเครื่อง) เปิด QR ไว้ทั้งคู่
+    $o15 = Shop::createOrder($rId, [$p0, $p2], ['name' => '', 'tax_id' => '', 'address' => '']);
+    foreach ([$o13, $o15] as $o) $r->get('pay.php?order=' . $o['order_no'])->post('pay.php?order=' . $o['order_no'], ['action' => 'promptpay']);
+    $api->markAsPaid($attempt($o13)['charge_id']);
+    $r->get('pay.php?order=' . $o13['order_no']);
+    $r->get('pay.php?order=' . $o15['order_no']);
+    check('มีไฟล์แล้ว → หน้าชำระเงินไม่รับเงินซ้ำ แต่ยกเลิกได้', str_contains($r->body, 'จึงไม่ต้องจ่ายอีก') && !str_contains($r->body, 'class="qr-img"') && !str_contains($r->body, 'id="card-btn"') && str_contains($r->body, 'value="cancel"') && noPhpErrors($r));
+    $r->post('pay.php?order=' . $o15['order_no'], ['action' => 'card', 'omiseToken' => 'tokn_test_ok']);
+    check('ส่งคำสั่งจ่ายตรง ๆ → ไม่ตัดเงิน', $status($o15) === 'pending' && count($taken($o15)) === 0);
+    $api->markAsPaid($attempt($o15)['charge_id']);
+    $r->get('pay.php?order=' . $o15['order_no']);
+    $r->follow();
+    check('ยังสแกน QR เก่าจนจ่ายซ้ำ → บอกลูกค้าเรื่องคืนเงิน', $status($o15) === 'paid' && str_contains($r->body, 'ติดต่อเรื่องคืนเงิน'));
+    $repeat = fn(array $o) => array_values(array_filter(Shop::repeatPurchases(), fn($x) => (int) $x['order_id'] === (int) $o['id']));
+    check('ขึ้นเฉพาะไฟล์ที่ซ้ำ', count($repeat($o15)) === 1 && $repeat($o15)[0]['title'] === $p0['title'] && !$repeat($o13));
+    $admin->get('admin/?tab=orders');
+    check('แอดมินเห็นและคืนเงินได้', str_contains($admin->body, 'จ่ายซื้อไฟล์เดิมซ้ำ') && str_contains($admin->body, $o15['order_no']) && str_contains($admin->body, 'มีไฟล์อื่นที่ไม่ซ้ำด้วย') && noPhpErrors($admin));
+    $sid = (int) $p0['seller_id'];
+    $pdo->exec("UPDATE orders SET paid_at = NOW() - INTERVAL 60 DAY WHERE id IN ({$o13['id']}, {$o15['id']})");
+    $ready = fn() => array_merge([], ...array_column(Payouts::eligible(), 'item_ids'));
+    $itemOf = fn(array $o, array $p) => (int) $pdo->query("SELECT id FROM order_items WHERE order_id = {$o['id']} AND product_id = {$p['id']}")->fetchColumn();
+    $bal = Payouts::balances($sid);
+    check('พักเงินผู้ขายเฉพาะรายการที่ซ้ำ', !in_array($itemOf($o15, $p0), $ready(), true) && in_array($itemOf($o15, $p2), $ready(), true)
+        && $bal['repeat'] === (int) $pdo->query('SELECT seller_net_satang FROM order_items WHERE id = ' . $itemOf($o15, $p0))->fetchColumn(), json_encode($bal));
+    $admin->post('admin/', ['action' => 'order_refund', 'tab' => 'orders', 'id' => $o15['id']]);
+    check('คืนเงินแล้ว → หายจากรายการ ลูกค้ายังมีไฟล์จากคำสั่งซื้อแรก', $status($o15) === 'refunded' && !$repeat($o15) && Shop::owns($rId, (int) $p0['id']) && !Shop::owns($rId, (int) $p2['id']));
+    $o16 = Shop::createOrder($rId, [$p0], ['name' => '', 'tax_id' => '', 'address' => '']);
+    Shop::markPaid((int) $o16['id'], 'mock', "again$stamp", 'card', null);
+    Shop::refundOrder((int) $o13['id']);
+    check('คืนเงินอันแรกแทน → ยังมีไฟล์จากอันที่สอง และไม่ขึ้นให้คืนอีก', Shop::owns($rId, (int) $p0['id']) && !$repeat($o16));
+
     $badKey = new OmiseClient(['public_key' => 'pkey_x', 'secret_key' => 'bad', 'api_base' => FAKE, 'timeout' => 5]);
     try { $badKey->retrieveCharge($qr['charge_id']); $authErr = false; } catch (OmiseApiError $ex) { $authErr = $ex->omiseCode === 'authentication_failure'; }
     check('คีย์ผิด → OmiseApiError authentication_failure', $authErr);

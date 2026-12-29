@@ -82,6 +82,7 @@ require APP_ROOT . '/src/views/layout_top.php';
     $groups = Payouts::eligible();
     $ready = array_filter($groups, fn($g) => !$g['issues']);
     $held = count(array_filter(Shop::undelivered(), fn($r) => !$r['in_payout'] && (int) $r['seller_net_satang'] > 0));
+    $repeat = count(array_filter(Shop::repeatPurchases(), fn($r) => !$r['in_payout'] && (int) $r['seller_net_satang'] > 0));
     $sum = fn(array $gs, string $k) => array_sum(array_column($gs, $k)); ?>
   <div class="adm-info">
     <p class="small">เงื่อนไข: ยอดขายที่ชำระก่อน <strong><?= e(thai_date(Payouts::cutoff())) ?></strong> (พ้นระยะคุ้มครอง <?= Payouts::holdDays() ?> วัน) ·
@@ -89,6 +90,7 @@ require APP_ROOT . '/src/views/layout_top.php';
       หักภาษี ณ ที่จ่าย <?= e((string) $cfg['wht_rate']) ?>% เมื่อยอดตั้งแต่ ฿<?= number_format((float) $cfg['wht_min_baht']) ?>
       <span class="muted">(ตั้งค่าใน config → payout)</span></p>
     <?php if ($held): ?><p class="small error">พักไว้ <?= $held ?> รายการ เพราะไฟล์สินค้าหายและลูกค้ายังไม่ได้ดาวน์โหลด (ดูที่หน้าคำสั่งซื้อ)</p><?php endif; ?>
+    <?php if ($repeat): ?><p class="small error">พักไว้ <?= $repeat ?> รายการ เพราะลูกค้าซื้อไฟล์เดิมซ้ำ รอคืนเงิน (ดูที่หน้าคำสั่งซื้อ)</p><?php endif; ?>
   </div>
 
   <div class="adm-head"><div><h2>ยอดรอโอนรอบถัดไป</h2></div></div>

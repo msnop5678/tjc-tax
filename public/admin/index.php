@@ -437,6 +437,16 @@ require APP_ROOT . '/src/views/layout_top.php';
           <?php if ($can('orders_refund')): ?><form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="tab" value="orders"><input type="hidden" name="id" value="<?= (int) $d['id'] ?>">
             <button class="btn btn-sm btn-ghost" name="action" value="attempt_refunded" data-confirm="<?= e($refunded($d['method'])) ?>">คืนเงินแล้ว</button></form><?php endif; endforeach; ?></div>
     <?php endif; ?>
+    <?php $repeats = [];
+      foreach (Shop::repeatPurchases() as $r) $repeats[$r['order_id']][] = $r;
+      if ($repeats): ?>
+      <div class="alert alert-error"><strong>ลูกค้าจ่ายซื้อไฟล์เดิมซ้ำ <?= count($repeats) ?> คำสั่งซื้อ</strong> — คืนเงินทั้งคำสั่งซื้อ ลูกค้ายังดาวน์โหลดไฟล์จากคำสั่งซื้อแรกได้ ระหว่างนี้พักเงินผู้ขายไว้
+        <?php foreach ($repeats as $oid => $its): $r = $its[0]; ?><br><?= e($r['order_no']) ?> · <?= e(implode(', ', array_column($its, 'title'))) ?> · <?= e(Shop::baht($r['total_satang'])) ?> · <?= e($r['email']) ?> · <?= $r['method'] === 'promptpay' ? 'พร้อมเพย์: โอนคืนเข้าบัญชีลูกค้า' : 'บัตร: คืนที่ Opn Dashboard → Charges' ?>
+          <?php if ((int) $r['order_size'] > count($its)): ?> · <strong>มีไฟล์อื่นที่ไม่ซ้ำด้วย ให้ลูกค้าสั่งใหม่หลังคืนเงิน</strong><?php endif; ?>
+          <?php if ($r['order_in_payout']): ?> · อยู่ในรอบโอนผู้ขายแล้ว
+          <?php elseif ($can('orders_refund')): ?><form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="tab" value="orders"><input type="hidden" name="id" value="<?= (int) $oid ?>">
+            <button class="btn btn-sm btn-ghost" name="action" value="order_refund" data-confirm="<?= e($refunded((string) $r['method'])) ?> ระบบจะบันทึกว่าคืนเงินทั้งคำสั่งซื้อ">คืนเงินแล้ว</button></form><?php endif; endforeach; ?></div>
+    <?php endif; ?>
     <?php if ($undelivered = Shop::undelivered()): ?>
       <div class="alert alert-error"><strong>ลูกค้าจ่ายแล้วแต่ไฟล์หาย <?= count($undelivered) ?> รายการ</strong> — นำไฟล์กลับมาหรือคืนเงินลูกค้า ระหว่างนี้รายได้ที่ยังไม่โอนจะพักไว้
         <?php foreach (array_slice($undelivered, 0, 20) as $u): ?><br><?= e($u['order_no']) ?> · <?= e($u['title']) ?> · <?= e($u['email']) ?><?= $u['in_payout'] ? ' · อยู่ในรอบโอนผู้ขายแล้ว' : '' ?><?php endforeach; ?>

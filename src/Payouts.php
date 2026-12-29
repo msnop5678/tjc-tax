@@ -50,7 +50,7 @@ final class Payouts
 
     /**
      * ยอดที่พร้อมเข้ารอบโอน แยกตามผู้ขาย พร้อมเหตุที่ยังโอนไม่ได้ (ถ้ามี)
-     * ไม่รวมรายการที่ลูกค้ายังไม่ได้ไฟล์เพราะไฟล์หาย (Shop::undelivered)
+     * ไม่รวมรายการที่ลูกค้ายังไม่ได้ไฟล์เพราะไฟล์หาย (Shop::undelivered) และรายการซื้อซ้ำที่รอคืนเงิน (Shop::repeatPurchases)
      * @return list<array{seller_id:int, seller_name:string, email:string, account:?array, item_ids:list<int>, item_count:int,
      *               gross:int, wht_rate:float, wht:int, net:int, period_start:string, period_end:string, issues:list<string>}>
      */
@@ -63,7 +63,7 @@ final class Payouts
             ORDER BY oi.seller_id, o.paid_at, oi.id");
         $st->execute([$cutoff ?? self::cutoff()]);
 
-        $held = array_flip(array_column(Shop::undelivered(), 'id'));
+        $held = array_flip(array_column([...Shop::undelivered(), ...Shop::repeatPurchases()], 'id'));
         $groups = [];
         foreach ($st->fetchAll() as $r) {
             if (isset($held[$r['id']])) continue;
@@ -258,9 +258,12 @@ final class Payouts
         $cut = self::cutoff();
         $st->execute([$cut, $cut, $cut, $sellerId]);
         $b = $st->fetch();
-        // พ้นระยะคุ้มครองแล้วแต่พักไว้เพราะไฟล์หาย: ยังเป็นเงินค้างโอน จึงนับรวมใน hold
-        $held = array_sum(array_map(fn($r) => (int) $r['seller_net_satang'], array_filter(Shop::undelivered($sellerId),
+        // พ้นระยะคุ้มครองแล้วแต่พักไว้เพราะไฟล์หายหรือรอคืนเงินที่ซื้อซ้ำ: ยังเป็นเงินค้างโอน จึงนับรวมใน hold
+        $sum = fn(array $rows) => array_sum(array_map(fn($r) => (int) $r['seller_net_satang'], array_filter($rows,
             fn($r) => !$r['in_payout'] && $r['paid_at'] <= $cut)));
+        $again = Shop::repeatPurchases($sellerId);
+        $repeat = $sum($again);
+        $held = $sum(array_filter(Shop::undelivered($sellerId), fn($r) => !in_array($r['id'], array_column($again, 'id'))));
         $st = self::pdo()->prepare("SELECT
                 COALESCE(SUM(CASE WHEN status = 'pending' THEN net_satang END), 0) AS processing,
                 COALESCE(SUM(CASE WHEN status = 'paid' THEN net_satang END), 0) AS paid,
@@ -269,9 +272,10 @@ final class Payouts
         $st->execute([$sellerId]);
         $p = $st->fetch();
         return [
-            'hold'         => (int) $b['hold'] + $held,
+            'hold'         => (int) $b['hold'] + $held + $repeat,
             'held'         => $held,
-            'available'    => (int) $b['available'] - $held,
+            'repeat'       => $repeat,
+            'available'    => (int) $b['available'] - $held - $repeat,
             'next_release' => $b['next_release'] ? date('Y-m-d H:i:s', strtotime($b['next_release']) + self::holdDays() * 86400) : null,
             'processing'   => (int) $p['processing'],
             'paid'         => (int) $p['paid'],

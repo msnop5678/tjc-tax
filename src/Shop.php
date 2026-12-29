@@ -537,6 +537,11 @@ final class Shop
             $pdo->prepare("UPDATE orders SET status = 'refunded' WHERE id = ?")->execute([$orderId]);
             $pdo->prepare("UPDATE payments SET status = 'refunded' WHERE order_id = ? AND status = 'successful'")->execute([$orderId]);
             $pdo->prepare('DELETE e FROM entitlements e JOIN order_items oi ON oi.id = e.order_item_id WHERE oi.order_id = ?')->execute([$orderId]);
+            // ลูกค้าจ่ายซ้ำสองคำสั่งซื้อแล้วคืนเงินอันแรก: ยังต้องได้ไฟล์จากอันที่เหลือ
+            $pdo->prepare("INSERT IGNORE INTO entitlements (user_id, product_id, order_item_id, max_downloads)
+                    SELECT o.buyer_id, oi.product_id, oi.id, ? FROM order_items oi JOIN orders o ON o.id = oi.order_id
+                    WHERE o.buyer_id = ? AND o.status = 'paid' AND oi.product_id IN (SELECT r.product_id FROM order_items r WHERE r.order_id = ?) ORDER BY oi.id")
+                ->execute([(int) $GLOBALS['config']['shop']['max_downloads'], $o['buyer_id'], $orderId]);
             $pdo->prepare('UPDATE products p JOIN order_items oi ON oi.product_id = p.id SET p.sales_count = GREATEST(p.sales_count - 1, 0) WHERE oi.order_id = ?')
                 ->execute([$orderId]);
             $pdo->commit();
@@ -577,6 +582,36 @@ final class Shop
     {
         $st = self::pdo()->prepare("SELECT * FROM orders WHERE buyer_id = ? AND status = 'pending' ORDER BY id DESC LIMIT 20");
         $st->execute([$userId]);
+        return $st->fetchAll();
+    }
+
+    /** คำสั่งซื้อที่ยังรอชำระและมีไฟล์ใดไฟล์หนึ่งในนี้ (ไม่นับไฟล์ฟรี) ใช้กันการสั่งและจ่ายซ้ำ */
+    public static function openOrderWith(int $userId, array $productIds): ?array
+    {
+        if (!$productIds) return null;
+        $in = implode(',', array_fill(0, count($productIds), '?'));
+        $st = self::pdo()->prepare("SELECT o.* FROM orders o JOIN order_items oi ON oi.order_id = o.id
+            WHERE o.buyer_id = ? AND o.status = 'pending' AND oi.price_satang > 0 AND oi.product_id IN ($in) ORDER BY o.id DESC LIMIT 1");
+        $st->execute([$userId, ...$productIds]);
+        return $st->fetch() ?: null;
+    }
+
+    /**
+     * รายการที่ลูกค้าจ่ายเงินทั้งที่มีไฟล์นั้นจากคำสั่งซื้ออื่นอยู่แล้ว (เช่นเปิด QR ค้างไว้สองคำสั่งซื้อ)
+     * ใช้แจ้งแอดมินให้คืนเงิน และพักเงินผู้ขายระหว่างนั้น (ดู Payouts)
+     */
+    public static function repeatPurchases(?int $sellerId = null): array
+    {
+        $st = self::pdo()->prepare("SELECT oi.id, oi.order_id, oi.seller_id, oi.seller_net_satang, o.order_no, o.total_satang, o.paid_at, p.title, u.email,
+                (SELECT COUNT(*) FROM order_items x WHERE x.order_id = o.id) AS order_size,
+                (SELECT pm.method FROM payments pm WHERE pm.order_id = o.id AND pm.status = 'successful' LIMIT 1) AS method,
+                EXISTS (SELECT 1 FROM payout_items pi JOIN order_items y ON y.id = pi.order_item_id WHERE y.order_id = o.id) AS order_in_payout,
+                EXISTS (SELECT 1 FROM payout_items pi WHERE pi.order_item_id = oi.id) AS in_payout
+            FROM orders o JOIN order_items oi ON oi.order_id = o.id
+            JOIN entitlements e ON e.user_id = o.buyer_id AND e.product_id = oi.product_id AND e.order_item_id <> oi.id
+            JOIN products p ON p.id = oi.product_id JOIN users u ON u.id = o.buyer_id
+            WHERE o.status = 'paid' AND oi.price_satang > 0" . ($sellerId !== null ? ' AND oi.seller_id = ?' : '') . ' ORDER BY o.paid_at DESC, oi.id DESC');
+        $st->execute($sellerId !== null ? [$sellerId] : []);
         return $st->fetchAll();
     }
 
@@ -692,11 +727,13 @@ final class Shop
         }));
     }
 
-    /** ข้อความหลังชำระเงินสำเร็จ: ไม่บอกให้ดาวน์โหลดถ้าไฟล์หาย */
+    /** ข้อความหลังชำระเงินสำเร็จ: ไม่บอกให้ดาวน์โหลดถ้าไฟล์หาย และบอกถ้าจ่ายซ้ำ */
     public static function flashPaid(int $orderId): void
     {
         $missing = array_filter(self::orderItems($orderId), fn($it) => self::fileMissing((int) $it['product_id']));
-        if ($missing) flash('warn', 'ได้รับเงินแล้ว แต่บางไฟล์ยังดาวน์โหลดไม่ได้ชั่วคราว ทีมงานได้รับแจ้งแล้ว');
+        if (in_array($orderId, array_map('intval', array_column(self::repeatPurchases(), 'order_id')), true)) {
+            flash('warn', 'ได้รับเงินแล้ว แต่คุณมีไฟล์ในคำสั่งซื้อนี้อยู่ก่อนแล้ว ทีมงานจะติดต่อเรื่องคืนเงิน');
+        } elseif ($missing) flash('warn', 'ได้รับเงินแล้ว แต่บางไฟล์ยังดาวน์โหลดไม่ได้ชั่วคราว ทีมงานได้รับแจ้งแล้ว');
         else flash('success', 'ชำระเงินสำเร็จ ดาวน์โหลดไฟล์ได้เลย');
     }
 

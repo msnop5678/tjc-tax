@@ -8,6 +8,15 @@ if (!$items) {
     flash('error', 'ตะกร้าว่าง หรือสินค้าในตะกร้าไม่สามารถซื้อได้แล้ว');
     redirect('cart.php');
 }
+$paidIds = array_column(array_filter($items, fn($i) => (int) $i['price_satang'] > 0), 'id');
+if ($open = Shop::openOrderWith((int) $me['id'], $paidIds)) {
+    // จ่ายคำสั่งซื้อเดิมแทนการสร้างใหม่ ลูกค้าจะได้ไม่จ่ายสองรอบ ไฟล์อื่นยังอยู่ในตะกร้า
+    foreach (Shop::orderItems((int) $open['id']) as $it) {
+        if (in_array($it['product_id'], $paidIds)) Shop::cartRemove((int) $it['product_id']);
+    }
+    flash('info', 'คุณมีคำสั่งซื้อไฟล์นี้ที่ยังไม่ได้ชำระอยู่แล้ว ชำระต่อที่หน้านี้ได้เลย' . (Shop::cartCount() ? ' ส่วนไฟล์อื่นยังอยู่ในตะกร้า' : ''));
+    redirect('pay.php?order=' . rawurlencode($open['order_no']));
+}
 $total = array_sum(array_map(fn($i) => (int) $i['price_satang'], $items));
 $maxTotal = (int) $GLOBALS['config']['shop']['max_order_total'];
 if ($total > $maxTotal * 100) {

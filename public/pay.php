@@ -11,6 +11,8 @@ $omise = $provider === 'omise' ? Payments::client() : null;
 $items = Shop::orderItems((int) $order['id']);
 // ไฟล์หายหลังสั่งซื้อ: ไม่รับเงินค่าไฟล์ที่ดาวน์โหลดไม่ได้
 $fileMissing = (bool) array_filter($items, fn($it) => Shop::fileMissing((int) $it['product_id']));
+// มีไฟล์จากคำสั่งซื้ออื่นแล้ว: ไม่รับเงินซ้ำ
+$owned = array_filter($items, fn($it) => (int) $it['price_satang'] > 0 && Shop::owns((int) $me['id'], (int) $it['product_id']));
 
 if (is_post()) {
     verify_csrf();
@@ -25,7 +27,7 @@ if (is_post()) {
         redirect('account/purchases.php');
     }
 
-    if ($fileMissing) redirect($selfUrl);   // หน้าชำระเงินแสดงเหตุผล
+    if ($fileMissing || $owned) redirect($selfUrl);   // หน้าชำระเงินแสดงเหตุผล
 
     // ---- โหมดจำลอง (mock) ----
     if ($action === 'mock_pay' && $provider === 'mock') {
@@ -107,6 +109,9 @@ require APP_ROOT . '/src/views/layout_top.php';
 
   <?php elseif ($onHold): ?>
     <div class="alert alert-warn alert-act"><span><strong>ยังไม่ทราบผลการตัดบัตร</strong> เงินอาจถูกตัดไปแล้ว กรุณาอย่าจ่ายซ้ำ ระบบกำลังตรวจสอบกับผู้ให้บริการ กลับมาดูผลที่หน้านี้ในอีกประมาณ 10 นาที</span><a class="btn btn-sm btn-outline" href="<?= e($selfUrl) ?>">ตรวจสอบผลอีกครั้ง</a></div>
+
+  <?php elseif ($owned): ?>
+    <div class="alert alert-warn alert-act"><span>คุณซื้อ “<?= e(implode(', ', array_column($owned, 'title'))) ?>” แล้ว จึงไม่ต้องจ่ายอีก กรุณายกเลิกคำสั่งซื้อนี้<?= count($owned) < count($items) ? ' แล้วสั่งเฉพาะไฟล์ที่เหลือใหม่' : '' ?></span><a class="btn btn-sm btn-outline" href="<?= e(url('account/purchases.php')) ?>">ไปที่ไฟล์ของฉัน</a></div>
 
   <?php elseif ($fileMissing): ?>
     <div class="alert alert-error">ไฟล์ในคำสั่งซื้อนี้ไม่พร้อมให้ดาวน์โหลดชั่วคราว จึงยังชำระเงินไม่ได้ กรุณาลองใหม่ภายหลังหรือยกเลิกคำสั่งซื้อ</div>
