@@ -419,18 +419,21 @@ require APP_ROOT . '/src/views/layout_top.php';
       // แปลเฉพาะ 2 คำแรก (ผู้ให้บริการ/วิธีจ่าย/สถานะ) ที่เหลือเป็นเลขอ้างอิง
       $payWord = ['mock' => 'จำลอง', 'promptpay' => 'พร้อมเพย์', 'card' => 'บัตร', 'free' => 'ฟรี', 'pending' => 'รอชำระ', 'successful' => 'สำเร็จ', 'failed' => 'ไม่สำเร็จ', 'expired' => 'หมดอายุ', 'reversed' => 'ยกเลิกแล้ว', 'duplicate' => 'จ่ายซ้ำ', 'refunded' => 'คืนเงินแล้ว'];
       $payTh = fn(string $line) => implode(' ', array_map(fn($w) => $payWord[$w] ?? $w, explode(' ', $line, 3)));
-      $dups = $pdo->query("SELECT a.*, o.order_no FROM payment_attempts a JOIN orders o ON o.id = a.order_id WHERE a.status = 'duplicate' ORDER BY a.id DESC")->fetchAll();
+      $dups = $pdo->query("SELECT a.*, o.order_no, u.email FROM payment_attempts a JOIN orders o ON o.id = a.order_id JOIN users u ON u.id = o.buyer_id WHERE a.status = 'duplicate' ORDER BY a.id DESC")->fetchAll();
+      // Opn คืนเงินพร้อมเพย์ไม่ได้ ต้องโอนคืนเอง
+      $refunded = fn(string $method) => $method === 'promptpay' ? 'โอนเงินคืนเข้าบัญชีลูกค้าแล้ว?' : 'คืนเงินลูกค้าใน Opn Dashboard แล้ว?';
       $rows = $pdo->query("SELECT o.*, u.email,
             (SELECT COUNT(*) FROM payout_items pi JOIN order_items oi ON oi.id = pi.order_item_id WHERE oi.order_id = o.id) AS in_payout,
             (SELECT GROUP_CONCAT(CONCAT(a.method, ' ', a.status, ' ', a.charge_id) ORDER BY a.id SEPARATOR '\n') FROM payment_attempts a WHERE a.order_id = o.id) AS attempts,
-            (SELECT CONCAT(p.provider, ' ', COALESCE(p.method, ''), ' ', COALESCE(p.provider_ref, '')) FROM payments p WHERE p.order_id = o.id AND p.status = 'successful' LIMIT 1) AS paid_by
+            (SELECT CONCAT(p.provider, ' ', COALESCE(p.method, ''), ' ', COALESCE(p.provider_ref, '')) FROM payments p WHERE p.order_id = o.id AND p.status = 'successful' LIMIT 1) AS paid_by,
+            (SELECT p.method FROM payments p WHERE p.order_id = o.id AND p.status = 'successful' LIMIT 1) AS paid_method
           FROM orders o JOIN users u ON u.id = o.buyer_id ORDER BY o.id DESC LIMIT 200")->fetchAll(); ?>
-    <div class="adm-head is-title"><?= $admTitleIcon() ?><div><h2>คำสั่งซื้อ</h2><p>200 รายการล่าสุด — การคืนเงินทำที่ Opn Dashboard ก่อน แล้วจึงกดบันทึกคืนเงินที่นี่</p></div></div>
+    <div class="adm-head is-title"><?= $admTitleIcon() ?><div><h2>คำสั่งซื้อ</h2><p>200 รายการล่าสุด — คืนเงินจริงก่อน แล้วจึงกดบันทึกที่นี่ บัตรคืนที่ Opn Dashboard ส่วนพร้อมเพย์คืนผ่าน Opn ไม่ได้ ต้องโอนคืนเข้าบัญชีลูกค้าเอง</p></div></div>
     <?php if ($dups): ?>
-      <div class="alert alert-error"><strong>มีรายการที่ต้องคืนเงิน <?= count($dups) ?> รายการ</strong> (ลูกค้าจ่ายซ้ำ หรือจ่ายหลังยกเลิกคำสั่งซื้อ) — คืนเงินได้ที่ Opn Dashboard → Charges
-        <?php foreach ($dups as $d): ?><br><?= e($d['order_no']) ?> · <?= e(Shop::baht($d['amount_satang'])) ?> · <span class="mono"><?= e($d['charge_id']) ?></span>
+      <div class="alert alert-error"><strong>มีรายการที่ต้องคืนเงิน <?= count($dups) ?> รายการ</strong> (ลูกค้าจ่ายซ้ำ หรือจ่ายหลังยกเลิกคำสั่งซื้อ)
+        <?php foreach ($dups as $d): ?><br><?= e($d['order_no']) ?> · <?= e(Shop::baht($d['amount_satang'])) ?> · <span class="mono"><?= e($d['charge_id']) ?></span> · <?= e($d['email']) ?> · <?= $d['method'] === 'promptpay' ? 'พร้อมเพย์: โอนคืนเข้าบัญชีลูกค้า' : 'บัตร: คืนที่ Opn Dashboard → Charges' ?>
           <?php if ($can('orders_refund')): ?><form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="tab" value="orders"><input type="hidden" name="id" value="<?= (int) $d['id'] ?>">
-            <button class="btn btn-sm btn-ghost" name="action" value="attempt_refunded" data-confirm="คืนเงินรายการนี้ใน Opn Dashboard แล้ว?">คืนเงินแล้ว</button></form><?php endif; endforeach; ?></div>
+            <button class="btn btn-sm btn-ghost" name="action" value="attempt_refunded" data-confirm="<?= e($refunded($d['method'])) ?>">คืนเงินแล้ว</button></form><?php endif; endforeach; ?></div>
     <?php endif; ?>
     <?php if (!$rows): ?><div class="adm-empty"><p>ยังไม่มีคำสั่งซื้อ</p></div><?php else: ?>
     <div class="adm-table adm-cards table-wrap"><table class="data ord-table">
@@ -441,7 +444,7 @@ require APP_ROOT . '/src/views/layout_top.php';
             <?php if ($r['status'] === 'paid' && (int) $r['total_satang'] > 0): ?>
               <?php if ((int) $r['in_payout']): ?><div class="muted small">โอนให้ผู้ขายแล้ว</div>
               <?php elseif ($can('orders_refund')): ?><form method="post"><?= csrf_field() ?><input type="hidden" name="tab" value="orders"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
-                <button class="btn btn-sm btn-ghost" name="action" value="order_refund" data-confirm="คืนเงินลูกค้าใน Opn Dashboard แล้ว? ระบบจะยกเลิกสิทธิ์ดาวน์โหลดของคำสั่งซื้อนี้">บันทึกคืนเงิน</button></form><?php endif; ?>
+                <button class="btn btn-sm btn-ghost" name="action" value="order_refund" data-confirm="<?= e($refunded((string) $r['paid_method'])) ?> ระบบจะยกเลิกสิทธิ์ดาวน์โหลดของคำสั่งซื้อนี้">บันทึกคืนเงิน</button></form><?php endif; ?>
             <?php endif; ?></td>
           <td class="small"><?= e($payTh((string) $r['paid_by'])) ?><?php if ($r['attempts']): ?><div class="muted mono prewrap"><?= e(implode("\n", array_map($payTh, explode("\n", $r['attempts'])))) ?></div><?php endif; ?></td>
           <td class="small"><?= $r['invoice_tax_id'] ? e($r['invoice_name']) . '<br>' . e($r['invoice_tax_id']) : '-' ?></td></tr>

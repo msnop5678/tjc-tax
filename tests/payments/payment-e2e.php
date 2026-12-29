@@ -162,6 +162,7 @@ try {
     $pdo->exec("UPDATE users SET role = 'admin' WHERE id = $adminId");
     $admin->get('admin/?tab=orders');
     check('แอดมินเห็นแจ้งเตือนรายการที่ต้องคืนเงิน', str_contains($admin->body, 'มีรายการที่ต้องคืนเงิน') && str_contains($admin->body, $qr['charge_id']) && noPhpErrors($admin));
+    check('วิธีคืนเงิน: พร้อมเพย์โอนคืนเอง บัตรคืนที่ Opn', str_contains($admin->body, 'พร้อมเพย์: โอนคืนเข้าบัญชีลูกค้า') && str_contains($admin->body, 'โอนเงินคืนเข้าบัญชีลูกค้าแล้ว?') && str_contains($admin->body, 'คืนเงินลูกค้าใน Opn Dashboard แล้ว?'));
 
     $other = new Client();
     register_user($other, "other$stamp@example.com");
