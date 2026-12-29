@@ -15,8 +15,8 @@ require APP_ROOT . '/src/views/layout_top.php';
       <li><span class="step-no">2</span><div><strong>กรอกบัญชีรับเงิน</strong><p>สำหรับรับรายได้จากการขายไฟล์ตามรอบโอน</p></div></li>
       <li><span class="step-no">3</span><div><strong>ลงขายไฟล์</strong><p>ทีมงานตรวจไฟล์ก่อนเผยแพร่ โดยปกติไม่เกิน 1–2 วันทำการ</p></div></li>
     </ol>
-    <a class="btn btn-primary btn-lg" href="<?= e(url('account/provider.php?next=' . rawurlencode(url('account/products.php')))) ?>">กรอกข้อมูลผู้ให้บริการ</a>
-    <a class="btn btn-ghost btn-lg" href="<?= e(url('shop.php')) ?>">ดูไฟล์ในร้าน</a>
+    <a class="btn btn-primary" href="<?= e(url('account/provider.php?next=' . rawurlencode(url('account/products.php')))) ?>">กรอกข้อมูลผู้ให้บริการ</a>
+    <a class="btn btn-ghost" href="<?= e(url('shop.php')) ?>">ดูไฟล์ในร้าน</a>
   </div>
 </div>
 <?php require APP_ROOT . '/src/views/layout_bottom.php'; exit; ?>
