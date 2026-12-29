@@ -170,6 +170,37 @@ try {
     $other->get('pay-return.php?order=' . $o1['order_no']);
     check('คนอื่นเปิด pay-return ของเราไม่ได้', $other->status === 404);
 
+    echo "ไฟล์สินค้าหายจากเครื่องหลังวางขาย\n";
+    $gone = $products[0];
+    $goneUrl = 'product.php?slug=' . rawurlencode($gone['slug']);
+    $o5 = new_order($other, $gone);
+    $goneFile = Uploads::absolutePath(Shop::currentFile((int) $gone['id'])['storage_path']);
+    $used = fn() => (int) $pdo->query("SELECT download_count FROM entitlements WHERE user_id = $buyerId AND product_id = {$gone['id']}")->fetchColumn();
+    $usedBefore = $used();
+    $late = new Client();
+    $lateId = register_user($late, "late$stamp@example.com");
+    $late->get($goneUrl);
+    $late->post($goneUrl, ['action' => 'add_to_cart']);
+    rename($goneFile, "$goneFile.bak");
+    try {
+        $late->get('checkout.php');
+        check('ของในตะกร้าที่ไฟล์หาย → ไปหน้ายืนยันคำสั่งซื้อไม่ได้', $late->status === 302 && str_contains((string) $late->location, 'cart.php'));
+        $late->get($goneUrl);
+        check('หน้าสินค้าไม่มีปุ่มซื้อ และบอกว่าไม่พร้อมขาย', !str_contains($late->body, 'value="buy_now"') && str_contains($late->body, 'ไม่พร้อมขายชั่วคราว') && noPhpErrors($late));
+        $late->post($goneUrl, ['action' => 'buy_now']);
+        check('ส่งคำสั่งซื้อตรง ๆ → ไม่เข้าตะกร้า', !$pdo->query("SELECT 1 FROM cart_items WHERE user_id = $lateId")->fetchColumn());
+        $other->get('pay.php?order=' . $o5['order_no']);
+        check('คำสั่งซื้อที่ค้างจ่าย → ไม่แสดงช่องทางจ่าย แต่ยังยกเลิกได้', str_contains($other->body, 'ยังชำระเงินไม่ได้') && !str_contains($other->body, 'PromptPay QR') && str_contains($other->body, 'value="cancel"') && noPhpErrors($other));
+        $other->post('pay.php?order=' . $o5['order_no'], ['action' => 'card', 'omiseToken' => 'tokn_test_ok']);
+        check('ส่งคำสั่งจ่ายตรง ๆ → ไม่ตัดเงิน', $status($o5) === 'pending' && !$attempt($o5));
+        $b->get('download.php?product=' . $gone['id']);
+        check('ผู้ที่ซื้อแล้วดาวน์โหลด → แจ้งให้ติดต่อทีมงาน ไม่เสียจำนวนครั้ง', $b->status === 302 && $used() === $usedBefore);
+    } finally {
+        rename("$goneFile.bak", $goneFile);
+    }
+    $other->get('pay.php?order=' . $o5['order_no']);
+    check('ไฟล์กลับมา → จ่ายเงินได้ตามเดิม', str_contains($other->body, 'PromptPay QR'));
+
     $badKey = new OmiseClient(['public_key' => 'pkey_x', 'secret_key' => 'bad', 'api_base' => FAKE, 'timeout' => 5]);
     try { $badKey->retrieveCharge($qr['charge_id']); $authErr = false; } catch (OmiseApiError $ex) { $authErr = $ex->omiseCode === 'authentication_failure'; }
     check('คีย์ผิด → OmiseApiError authentication_failure', $authErr);

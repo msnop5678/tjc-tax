@@ -346,7 +346,7 @@ final class Shop
 
     public static function cartCount(): int { return count(self::cartIds()); }
 
-    /** สินค้าในตะกร้าที่ยังซื้อได้ (วางขายอยู่, ไม่ใช่ของตัวเอง, ยังไม่เคยซื้อ) */
+    /** สินค้าในตะกร้าที่ยังซื้อได้ (วางขายอยู่, มีไฟล์ให้ดาวน์โหลด, ไม่ใช่ของตัวเอง, ยังไม่เคยซื้อ) */
     public static function cartItems(?int $userId): array
     {
         $ids = self::cartIds();
@@ -362,6 +362,7 @@ final class Shop
                 self::cartRemove((int) $p['id']);
                 continue;
             }
+            if (self::fileMissing((int) $p['id'])) continue;
             $items[] = $p;
         }
         // เอาสินค้าที่ไม่อยู่แล้วออกจากตะกร้า
@@ -657,7 +658,7 @@ final class Shop
                 $pdo->rollBack();
                 return '“' . $label . '” ใช้กับสินค้าสถานะ “' . (self::STATUS_LABELS[$cur] ?? $cur) . '” ไม่ได้';
             }
-            if ($to === 'approved' && !self::currentFile($productId)) { $pdo->rollBack(); return 'สินค้านี้ไม่มีไฟล์ที่ใช้ได้ เปิดขายไม่ได้'; }
+            if ($to === 'approved' && self::fileMissing($productId)) { $pdo->rollBack(); return 'สินค้านี้ไม่มีไฟล์ที่ใช้ได้ เปิดขายไม่ได้'; }
             $pdo->prepare('UPDATE products SET status = ?, reject_reason = ?, approved_at = IF(? = \'approved\', COALESCE(approved_at, NOW()), approved_at) WHERE id = ?')
                 ->execute([$to, $needReason ? $reason : null, $to, $productId]);
             self::logEvent($productId, $adminId, $action, (string) $cur, $to, $reason !== '' ? $reason : null);
