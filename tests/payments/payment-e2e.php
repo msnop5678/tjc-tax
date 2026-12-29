@@ -173,6 +173,13 @@ try {
     $other->get('pay-return.php?order=' . $o1['order_no']);
     check('คนอื่นเปิด pay-return ของเราไม่ได้', $other->status === 404);
 
+    $n = new Client();
+    register_user($n, "policy$stamp@example.com");
+    $n->get('product.php?slug=' . rawurlencode($products[0]['slug']));
+    $n->post('product.php?slug=' . rawurlencode($products[0]['slug']), ['action' => 'add_to_cart']);
+    $n->get('checkout.php');
+    check('หน้ายืนยันคำสั่งซื้อแสดงนโยบายคืนเงิน', $n->status === 200 && str_contains($n->body, 'นโยบายคืนเงิน') && noPhpErrors($n));
+
     echo "ไฟล์สินค้าหายจากเครื่องหลังวางขาย\n";
     $gone = $products[0];
     $goneUrl = 'product.php?slug=' . rawurlencode($gone['slug']);
