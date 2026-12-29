@@ -22,7 +22,7 @@ if ($order['status'] === 'pending' && Payments::provider() === 'omise' && time()
 
 $out = ['status' => $order['status']];
 if ($order['status'] === 'paid') {
-    $out['redirect'] = url('account/purchases.php');
+    $out['redirect'] = url('pay.php?order=' . rawurlencode($order['order_no']));   // pay.php แสดงผลการชำระแล้วพาไปหน้าไฟล์ของฉัน
 } elseif ($order['status'] === 'pending' && Payments::provider() === 'omise' && !Payments::activePromptPay((int) $order['id'])) {
     $out['status'] = 'expired';   // QR หมดอายุหรือล้มเหลว ให้หน้าเว็บรีเฟรชเพื่อสร้างใหม่
 }

@@ -92,7 +92,8 @@ try {
         && (int) $pdo->query("SELECT COUNT(*) FROM email_outbox WHERE id > $mailMark AND template = 'order_paid_buyer' AND to_email = 'pay$stamp@example.com'")->fetchColumn() === 1);
     $b->get('pay-status.php?order=' . $o1['order_no']);
     $st = json_decode($b->body, true);
-    check('pay-status ตอบ paid พร้อมลิงก์ไปหน้าไฟล์ของฉัน', $st['status'] === 'paid' && str_contains($st['redirect'], 'purchases.php'));
+    $b->get('pay.php?order=' . $o1['order_no']);
+    check('pay-status ตอบ paid → pay.php แจ้งผลแล้วพาไปหน้าไฟล์ของฉัน', $st['status'] === 'paid' && str_contains($st['redirect'], 'pay.php?order=' . $o1['order_no']) && str_contains((string) $b->location, 'purchases.php'));
 
     $evt = json_encode(['object' => 'event', 'id' => "evnt_test_real$stamp", 'key' => 'charge.complete', 'data' => ['object' => 'charge', 'id' => $a1['charge_id']]]);
     $g->postRaw('webhooks/omise.php', $evt);
@@ -176,6 +177,12 @@ try {
     $gone = $products[0];
     $goneUrl = 'product.php?slug=' . rawurlencode($gone['slug']);
     $o5 = new_order($other, $gone);
+    $holder = new Client();   // สร้าง QR ไว้ก่อนไฟล์หาย แล้วจ่ายทีหลัง
+    $holderId = register_user($holder, "qr$stamp@example.com");
+    $o6 = new_order($holder, $gone);
+    $holder->post('pay.php?order=' . $o6['order_no'], ['action' => 'promptpay']);
+    $mails = fn(string $tpl, string $to) => (string) $pdo->query("SELECT html FROM email_outbox WHERE id > $mailMark AND template = '$tpl' AND to_email = '$to$stamp@example.com' ORDER BY id DESC LIMIT 1")->fetchColumn();
+    $waiting = fn() => in_array($o6['order_no'], array_column(Shop::undelivered(), 'order_no'), true);
     $goneFile = Uploads::absolutePath(Shop::currentFile((int) $gone['id'])['storage_path']);
     $used = fn() => (int) $pdo->query("SELECT download_count FROM entitlements WHERE user_id = $buyerId AND product_id = {$gone['id']}")->fetchColumn();
     $usedBefore = $used();
@@ -197,11 +204,27 @@ try {
         check('ส่งคำสั่งจ่ายตรง ๆ → ไม่ตัดเงิน', $status($o5) === 'pending' && !$attempt($o5));
         $b->get('download.php?product=' . $gone['id']);
         check('ผู้ที่ซื้อแล้วดาวน์โหลด → แจ้งให้ติดต่อทีมงาน ไม่เสียจำนวนครั้ง', $b->status === 302 && $used() === $usedBefore);
+
+        $o6Charge = $attempt($o6)['charge_id'];
+        (new OmiseClient(['public_key' => 'pkey_test_fake', 'secret_key' => 'skey_test_fake', 'api_base' => FAKE, 'timeout' => 5]))->markAsPaid($o6Charge);
+        $g->postRaw('webhooks/omise.php', json_encode(['object' => 'event', 'id' => "evnt_gone$stamp", 'key' => 'charge.complete', 'data' => ['object' => 'charge', 'id' => $o6Charge]]));
+        check('จ่าย QR เก่าหลังไฟล์หาย → บันทึกว่าจ่ายแล้ว และอยู่ในรายการที่ลูกค้ายังไม่ได้ไฟล์', $status($o6) === 'paid' && Shop::owns($holderId, (int) $gone['id']) && $waiting());
+        check('อีเมลถึงลูกค้าบอกตามจริง + แจ้งแอดมิน', str_contains($mails('order_paid_buyer', 'qr'), 'ยังดาวน์โหลดไม่ได้ชั่วคราว') && !str_contains($mails('order_paid_buyer', 'qr'), 'ไฟล์พร้อมให้ดาวน์โหลดแล้ว')
+            && str_contains($mails('order_file_missing_admin', 'padmin'), $o6['order_no']));
+        $holder->get('pay-status.php?order=' . $o6['order_no']);   // หน้า QR ที่เปิดค้างไว้
+        check('หน้า QR ที่เปิดค้าง → พาไปหน้าที่แจ้งว่าไฟล์ยังไม่พร้อม', str_contains(json_decode($holder->body, true)['redirect'] ?? '', 'pay.php?order=' . $o6['order_no']));
+        $holder->get('pay.php?order=' . $o6['order_no']);
+        $holder->follow();
+        check('หน้าไฟล์ของฉันไม่บอกให้ดาวน์โหลด', str_contains($holder->body, 'ได้รับเงินแล้ว แต่บางไฟล์') && !str_contains($holder->body, 'ดาวน์โหลดไฟล์ได้เลย') && !str_contains($holder->body, 'download.php?product=' . $gone['id']) && noPhpErrors($holder));
+        $admin->get('admin/?tab=orders');
+        check('แอดมินเห็นรายการไฟล์หาย', str_contains($admin->body, 'ลูกค้าจ่ายแล้วแต่ไฟล์หาย') && str_contains($admin->body, "qr$stamp@example.com") && noPhpErrors($admin));
     } finally {
         rename("$goneFile.bak", $goneFile);
     }
     $other->get('pay.php?order=' . $o5['order_no']);
     check('ไฟล์กลับมา → จ่ายเงินได้ตามเดิม', str_contains($other->body, 'PromptPay QR'));
+    $holder->get('account/purchases.php');
+    check('ไฟล์กลับมา → ลูกค้าที่จ่ายแล้วโหลดได้ และหายจากรายการ', str_contains($holder->body, 'download.php?product=' . $gone['id']) && !$waiting());
 
     $badKey = new OmiseClient(['public_key' => 'pkey_x', 'secret_key' => 'bad', 'api_base' => FAKE, 'timeout' => 5]);
     try { $badKey->retrieveCharge($qr['charge_id']); $authErr = false; } catch (OmiseApiError $ex) { $authErr = $ex->omiseCode === 'authentication_failure'; }

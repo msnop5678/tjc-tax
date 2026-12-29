@@ -15,7 +15,7 @@ try {
 }
 
 if ($order['status'] === 'paid') {
-    flash('success', 'ชำระเงินสำเร็จ ดาวน์โหลดไฟล์ได้เลย');
+    Shop::flashPaid((int) $order['id']);
     redirect('account/purchases.php');
 }
 $latest = Payments::attempts((int) $order['id'])[0] ?? null;

@@ -31,7 +31,7 @@ require APP_ROOT . '/src/views/layout_top.php';
   <?php if (!$cur): ?>
     <div class="card empty"><p>ยังไม่มีไฟล์</p><a class="btn btn-primary" href="<?= e(url('shop.php')) ?>">ไปที่ร้านไฟล์บัญชี</a></div>
   <?php else:
-      $file = Shop::currentFile((int) $cur['product_id']);
+      $file = Shop::fileMissing((int) $cur['product_id']) ? null : Shop::currentFile((int) $cur['product_id']);
       $used = (int) $cur['download_count'];
       $max = (int) $cur['max_downloads'];
       $prodUrl = url('product.php?slug=' . rawurlencode($cur['slug']));
@@ -75,6 +75,7 @@ require APP_ROOT . '/src/views/layout_top.php';
           <a class="pill-link" href="<?= e($prodUrl) ?>#reviews">รีวิว</a>
           <a class="pill-link" href="<?= e(url('contact.php')) ?>">ติดต่อทีมงาน</a>
         </div>
+        <?php if (!$file): ?><div class="lib-update"><strong>ไฟล์ยังดาวน์โหลดไม่ได้ชั่วคราว</strong><span>หากต้องการสอบถามหรือขอเงินคืน กรุณาติดต่อทีมงานพร้อมแจ้งเลขที่คำสั่งซื้อ <?= e($cur['order_no']) ?></span></div><?php endif; ?>
         <?php if ($cur['has_update'] && $file): ?>
           <div class="lib-update"><strong>มีเวอร์ชันใหม่</strong><span>ผู้ขายอัปเดตเป็นเวอร์ชัน <?= (int) $file['version'] ?> เมื่อ <?= e(thai_date($file['created_at'])) ?> หลังจากที่คุณดาวน์โหลดครั้งล่าสุด</span></div>
         <?php endif; ?>

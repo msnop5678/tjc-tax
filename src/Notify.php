@@ -40,13 +40,18 @@ final class Notify
         });
     }
 
-    /** หลังชำระเงินสำเร็จ: ใบเสร็จถึงผู้ซื้อ + แจ้งผู้ขายแต่ละราย */
+    /** หลังชำระเงินสำเร็จ: ใบเสร็จถึงผู้ซื้อ + แจ้งผู้ขายแต่ละราย (+ แอดมิน ถ้าไฟล์หาย) */
     public static function orderPaid(int $orderId): void
     {
         self::safely('order', function () use ($orderId) {
             $order = Shop::order($orderId);
             if (!$order || $order['status'] !== 'paid') return;
-            $items = Shop::orderItems($orderId);
+            $items = array_map(fn($it) => $it + ['missing' => Shop::fileMissing((int) $it['product_id'])], Shop::orderItems($orderId));
+            if ($missing = array_filter($items, fn($it) => $it['missing'])) {
+                foreach (Database::pdo()->query("SELECT email, display_name FROM users WHERE role = 'admin'")->fetchAll() as $a) {
+                    Mail::queue($a['email'], $a['display_name'], 'order_file_missing_admin', ['order' => $order, 'items' => $missing]);
+                }
+            }
             if ($buyer = self::user((int) $order['buyer_id'])) {
                 Mail::queue($buyer['email'], $buyer['display_name'], 'order_paid_buyer', ['order' => $order, 'items' => $items]);
             }

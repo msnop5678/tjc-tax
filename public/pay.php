@@ -28,7 +28,7 @@ if (is_post()) {
     // ---- โหมดจำลอง (mock) ----
     if ($action === 'mock_pay' && $provider === 'mock') {
         Shop::markPaid((int) $order['id'], 'mock', 'MOCK-' . bin2hex(random_bytes(6)), input('method') ?: 'promptpay', null);
-        flash('success', 'ชำระเงินสำเร็จ ดาวน์โหลดไฟล์ได้เลย');
+        Shop::flashPaid((int) $order['id']);
         redirect('account/purchases.php');
     }
 
@@ -45,7 +45,7 @@ if (is_post()) {
                     redirect($a['authorize_uri']);                   // ไปหน้า OTP / 3-D Secure ของธนาคาร
                 }
                 if ($a['status'] === 'successful') {
-                    flash('success', 'ชำระเงินสำเร็จ ดาวน์โหลดไฟล์ได้เลย');
+                    Shop::flashPaid((int) $order['id']);
                     redirect('account/purchases.php');
                 }
                 flash('error', Payments::friendlyError($a['failure_message']));
@@ -78,7 +78,7 @@ if ($omise && $order['status'] === 'pending' && $omise->isConfigured()) {
     $order = Payments::syncOrder($order);
 }
 if ($order['status'] === 'paid') {
-    flash('success', 'ชำระเงินสำเร็จ ดาวน์โหลดไฟล์ได้เลย');
+    Shop::flashPaid((int) $order['id']);
     redirect('account/purchases.php');
 }
 
