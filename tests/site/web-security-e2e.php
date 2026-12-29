@@ -52,6 +52,14 @@ try {
     $catId = (int) $pdo->query('SELECT id FROM categories ORDER BY id LIMIT 1')->fetchColumn();
     $productId = $insert('products', ['seller_id' => $provId, 'category_id' => $catId, 'title' => $x('title'), 'slug' => $slug, 'description' => $x('prodesc'), 'price_satang' => 10000,
         'file_types' => 'xlsx', 'status' => 'approved', 'approved_at' => date('Y-m-d H:i:s'), 'rating_avg' => 5, 'rating_count' => 1]);
+    // ต้องมีไฟล์จริง ไม่อย่างนั้นใส่ตะกร้าไม่ได้ (dev_delete_users ลบไฟล์ให้ตอนจบ)
+    $tmpFile = tempnam(sys_get_temp_dir(), 'websec');
+    file_put_contents($tmpFile, "a,b\n1,2\n");
+    [$pf, $pfErr] = Uploads::storeProductFile(['name' => 'websec.csv', 'tmp_name' => $tmpFile, 'size' => filesize($tmpFile), 'error' => UPLOAD_ERR_OK]);
+    unlink($tmpFile);
+    if ($pfErr) throw new RuntimeException($pfErr);
+    $insert('product_files', ['product_id' => $productId, 'storage_path' => $pf['storage_path'], 'file_name' => $pf['file_name'], 'size_bytes' => $pf['size_bytes'],
+        'mime' => $pf['mime'], 'sha256' => $pf['sha256'], 'version' => 1]);
     $insert('reviews', ['user_id' => $custId, 'accountant_id' => $accId, 'rating' => 5, 'comment' => $x('accreview')]);
     $insert('reviews', ['user_id' => $custId, 'product_id' => $productId, 'rating' => 5, 'comment' => $x('proreview')]);
     $insert('leads', ['accountant_id' => $accId, 'name' => $x('leadname'), 'message' => $x('leadmsg')]);

@@ -19,6 +19,7 @@ if (is_post()) {
         if ($p['status'] !== 'approved') not_found();
         if ($isSeller) { flash('error', 'ไม่สามารถซื้อสินค้าของตัวเองได้'); redirect($selfUrl); }
         if ($owned) { flash('info', 'คุณมีไฟล์นี้แล้ว ดาวน์โหลดได้ที่หน้า "ไฟล์ของฉัน"'); redirect($selfUrl); }
+        if (Shop::fileMissing($pid)) { flash('error', 'ไฟล์ของสินค้านี้ไม่พร้อมขายชั่วคราว'); redirect($selfUrl); }
         Shop::cartAdd($pid);
         if ($action === 'buy_now') redirect('checkout.php');
         flash('success', 'เพิ่มลงตะกร้าแล้ว');
@@ -103,6 +104,8 @@ require APP_ROOT . '/src/views/layout_top.php';
         <?php elseif ($owned): ?>
           <a class="btn btn-primary btn-lg" href="<?= e(url('download.php?product=' . $pid)) ?>">ดาวน์โหลด</a>
           <p class="muted small">คุณมีไฟล์นี้แล้ว <a class="pill-link" href="<?= e(url('account/purchases.php')) ?>">ไฟล์ของฉัน</a></p>
+        <?php elseif ($p['status'] === 'approved' && Shop::fileMissing($pid)): ?>
+          <div class="alert alert-info">ไฟล์ของสินค้านี้ไม่พร้อมขายชั่วคราว</div>
         <?php elseif ($p['status'] === 'approved'): ?>
           <form method="post">
             <?= csrf_field() ?>

@@ -8,6 +8,9 @@ if (!$order || (int) $order['buyer_id'] !== (int) $me['id']) not_found();
 $provider = Payments::provider();
 $selfUrl = url('pay.php?order=' . rawurlencode($order['order_no']));
 $omise = $provider === 'omise' ? Payments::client() : null;
+$items = Shop::orderItems((int) $order['id']);
+// ไฟล์หายหลังสั่งซื้อ: ไม่รับเงินค่าไฟล์ที่ดาวน์โหลดไม่ได้
+$fileMissing = (bool) array_filter($items, fn($it) => Shop::fileMissing((int) $it['product_id']));
 
 if (is_post()) {
     verify_csrf();
@@ -19,6 +22,8 @@ if (is_post()) {
         flash('info', 'ยกเลิกคำสั่งซื้อแล้ว');
         redirect('account/purchases.php');
     }
+
+    if ($fileMissing) redirect($selfUrl);   // หน้าชำระเงินแสดงเหตุผล
 
     // ---- โหมดจำลอง (mock) ----
     if ($action === 'mock_pay' && $provider === 'mock') {
@@ -77,7 +82,6 @@ if ($order['status'] === 'paid') {
     redirect('account/purchases.php');
 }
 
-$items = Shop::orderItems((int) $order['id']);
 $qr = $omise ? Payments::activePromptPay((int) $order['id']) : null;
 $pageTitle = 'ชำระเงิน ' . $order['order_no'];
 $activeNav = 'shop';
@@ -97,6 +101,9 @@ require APP_ROOT . '/src/views/layout_top.php';
 
   <?php elseif ($order['status'] !== 'pending'): ?>
     <div class="alert alert-info">คำสั่งซื้อนี้ถูกยกเลิกแล้ว</div>
+
+  <?php elseif ($fileMissing): ?>
+    <div class="alert alert-error">ไฟล์ในคำสั่งซื้อนี้ไม่พร้อมให้ดาวน์โหลดชั่วคราว จึงยังชำระเงินไม่ได้ กรุณาลองใหม่ภายหลังหรือยกเลิกคำสั่งซื้อ</div>
 
   <?php elseif ($provider === 'mock'): ?>
     <div class="card pay-box">

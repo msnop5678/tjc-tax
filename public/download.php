@@ -20,7 +20,7 @@ if (!$isSeller && !$isAdmin) {
         flash('error', 'คุณยังไม่ได้ซื้อไฟล์นี้');
         redirect(url('product.php?slug=' . rawurlencode($p['slug'])));
     }
-    if (!$file) {
+    if (Shop::fileMissing($pid)) {   // ตรวจก่อนหักจำนวนครั้งดาวน์โหลด
         flash('error', 'ไฟล์นี้ไม่พร้อมให้ดาวน์โหลดชั่วคราว กรุณาติดต่อทีมงาน');
         redirect('account/purchases.php');
     }
