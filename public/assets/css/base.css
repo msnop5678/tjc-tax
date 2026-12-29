@@ -279,6 +279,9 @@ a:hover { color: var(--primary-dark); }
 .pager a { border-radius: 6px; }
 table.data tr.hit td { background: var(--primary-soft); color: var(--primary-dark); }
 .alert-info { background: var(--cream); color: #075f96; border-color: #c9e8fb; }
+/* ข้อความซ้าย ปุ่มขวา: ปุ่มไม่ต่อท้ายประโยค จอแคบปุ่มลงบรรทัดใหม่ */
+.alert-act, .ov-empty:has(> .btn) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.alert-act > span { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
 table.data th { background: var(--primary-soft); }
 
 /* hero (หน้าแรก) */

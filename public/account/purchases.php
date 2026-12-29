@@ -24,7 +24,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 <?php if (!$cur): ?><section class="page-hero"><div class="container"><h1>ไฟล์ของฉัน</h1><p>ไฟล์ที่ซื้อแล้ว ดาวน์โหลดเวอร์ชันล่าสุดได้ที่นี่</p></div></section><?php endif; ?>
 <div class="container">
   <?php foreach ($pending as $o): ?>
-    <div class="alert alert-info">คำสั่งซื้อ <?= e($o['order_no']) ?> (<?= e(Shop::baht($o['total_satang'])) ?>) ยังไม่ได้ชำระเงิน <a class="pill-link" href="<?= e(url('pay.php?order=' . rawurlencode($o['order_no']))) ?>">ชำระเงิน</a></div>
+    <div class="alert alert-info alert-act"><span>คำสั่งซื้อ <?= e($o['order_no']) ?> (<?= e(Shop::baht($o['total_satang'])) ?>) ยังไม่ได้ชำระเงิน</span><a class="btn btn-sm btn-primary" href="<?= e(url('pay.php?order=' . rawurlencode($o['order_no']))) ?>">ชำระเงิน</a></div>
   <?php endforeach; ?>
 
   <?php if (!$cur): ?>

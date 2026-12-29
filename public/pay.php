@@ -97,7 +97,7 @@ require APP_ROOT . '/src/views/layout_top.php';
   </div>
 
   <?php if ($order['status'] === 'paid'): ?>
-    <div class="alert alert-success">ชำระเงินแล้ว <a class="pill-link" href="<?= e(url('account/purchases.php')) ?>">ไปที่ไฟล์ของฉัน</a></div>
+    <div class="alert alert-success alert-act"><span>ชำระเงินแล้ว</span><a class="btn btn-sm btn-outline" href="<?= e(url('account/purchases.php')) ?>">ไปที่ไฟล์ของฉัน</a></div>
 
   <?php elseif ($order['status'] !== 'pending'): ?>
     <div class="alert alert-info">คำสั่งซื้อนี้ถูกยกเลิกแล้ว</div>

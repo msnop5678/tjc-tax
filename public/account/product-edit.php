@@ -96,7 +96,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 
 <div class="container narrow-lg">
 <?php if ($locked): ?><div class="alert alert-error">สินค้านี้ถูก<strong>ระงับโดยผู้ดูแลระบบ</strong> จึงแก้ไขหรือส่งตรวจไม่ได้ในตอนนี้ — หากต้องการอุทธรณ์ กรุณาติดต่อทีมงาน</div><?php endif; ?>
-  <?php if ($errors): ?><div class="alert alert-error">กรุณาตรวจสอบข้อมูล<?= isset($errors['seller']) ? ' — ' . e($errors['seller']) . ' <a class="pill-link" href="' . e(url('account/seller.php') . '?next=' . rawurlencode($_SERVER['REQUEST_URI'])) . '">กรอกข้อมูลผู้ขาย</a>' : '' ?></div><?php endif; ?>
+  <?php if ($errors): ?><div class="alert alert-error alert-act"><span>กรุณาตรวจสอบข้อมูล<?= isset($errors['seller']) ? ' — ' . e($errors['seller']) : '' ?></span><?= isset($errors['seller']) ? '<a class="btn btn-sm btn-outline" href="' . e(url('account/seller.php') . '?next=' . rawurlencode($_SERVER['REQUEST_URI'])) . '">กรอกข้อมูลผู้ขาย</a>' : '' ?></div><?php endif; ?>
   <?php if ($existing && $existing['status'] === 'approved'): ?>
     <div class="alert alert-info">สินค้านี้วางขายอยู่ เมื่อบันทึกการแก้ไข สินค้าจะถูกซ่อนจนกว่าทีมงานจะตรวจสอบใหม่</div>
   <?php endif; ?>
@@ -125,8 +125,7 @@ require APP_ROOT . '/src/views/layout_top.php';
     <fieldset class="card">
       <legend>ไฟล์ที่ขาย</legend>
       <?php if ($curFile): ?>
-        <p class="small">ไฟล์ปัจจุบัน: <strong><?= e($curFile['file_name']) ?></strong> (<?= e(Uploads::humanSize((int) $curFile['size_bytes'])) ?>, เวอร์ชัน <?= (int) $curFile['version'] ?>)
-          <a class="pill-link" href="<?= e(url('download.php?product=' . (int) $existing['id'])) ?>">ดาวน์โหลด</a></p>
+        <p class="small">ไฟล์ปัจจุบัน: <a class="pill-link" href="<?= e(url('download.php?product=' . (int) $existing['id'])) ?>"><?= e($curFile['file_name']) ?></a> (<?= e(Uploads::humanSize((int) $curFile['size_bytes'])) ?>, เวอร์ชัน <?= (int) $curFile['version'] ?>)</p>
         <p class="muted small">อัปโหลดไฟล์ใหม่ = ออกเวอร์ชันใหม่ ผู้ซื้อเดิมดาวน์โหลดเวอร์ชันล่าสุดได้</p>
       <?php endif; ?>
       <label class="field"><span><?= $curFile ? 'อัปโหลดเวอร์ชันใหม่ (ไม่บังคับ)' : 'เลือกไฟล์' ?></span>

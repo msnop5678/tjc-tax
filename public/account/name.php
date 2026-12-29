@@ -80,7 +80,7 @@ require APP_ROOT . '/src/views/settings_head.php';
     <h2>ตัวอย่างที่คนอื่นจะเห็น</h2>
     <div class="set-sample"><?= avatar_html($preview, 'set-avatar-sm') ?><strong data-preview-out><?= e($preview['display_name']) ?></strong><span class="muted small">หัวเว็บ</span></div>
     <div class="set-sample set-sample-col"><span class="set-sample-top"><strong data-preview-out><?= e($preview['display_name']) ?></strong><span class="set-stars" aria-label="5 ดาว">★★★★★</span></span><span class="muted small">“ไฟล์ใช้งานง่าย อธิบายครบ” · รีวิว</span></div>
-    <p class="small">ชื่อนี้ใช้บนหัวเว็บ ในรีวิว และในใบเสร็จ<?= Auth::side($me) === 'accountant' ? ' — ชื่อสำนักงานในทำเนียบแก้ที่ <a class="pill-link" href="' . e(url('account/profile.php')) . '">โปรไฟล์ในทำเนียบ</a>' : '' ?></p>
+    <p class="small">ชื่อนี้ใช้บนหัวเว็บ ในรีวิว และในใบเสร็จ<?= Auth::side($me) === 'accountant' ? ' — ชื่อสำนักงานในทำเนียบแก้ที่<a href="' . e(url('account/profile.php')) . '">โปรไฟล์ในทำเนียบ</a>' : '' ?></p>
   </aside>
 </div>
 <form method="post" id="avatar-remove" hidden><?= csrf_field() ?><input type="hidden" name="action" value="remove_avatar"></form>

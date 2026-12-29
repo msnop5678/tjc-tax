@@ -19,11 +19,11 @@ require APP_ROOT . '/src/views/layout_top.php';
   <p><a class="pill-link is-back" href="<?= e(url('account/sales.php')) ?>">รายการขาย</a></p></div></section>
 <div class="container">
   <?php if (!$acct): ?>
-    <div class="alert alert-error">ยังไม่มีบัญชีรับเงิน — <a class="pill-link" href="<?= e(url('account/seller.php?next=' . rawurlencode('account/payouts.php'))) ?>">กรอกข้อมูลผู้ขายและบัญชีรับเงิน</a> ก่อน จึงจะโอนรายได้ได้</div>
+    <div class="alert alert-error alert-act"><span>ยังไม่มีบัญชีรับเงิน ต้องกรอกก่อนจึงจะโอนรายได้ได้</span><a class="btn btn-sm btn-outline" href="<?= e(url('account/seller.php?next=' . rawurlencode('account/payouts.php'))) ?>">กรอกข้อมูลผู้ขาย</a></div>
   <?php elseif (!$acct['verified'] || trim((string) $acct['address']) === ''): ?>
     <div class="alert alert-info">
       <?= !$acct['verified'] ? 'บัญชีรับเงินของคุณรอแอดมินตรวจสอบ ' : '' ?>
-      <?= trim((string) $acct['address']) === '' ? 'กรุณา <a class="pill-link" href="' . e(url('account/seller.php')) . '">เพิ่มที่อยู่</a>สำหรับออกหนังสือรับรองการหักภาษี ณ ที่จ่าย ' : '' ?>
+      <?= trim((string) $acct['address']) === '' ? 'กรุณา<a href="' . e(url('account/seller.php')) . '">เพิ่มที่อยู่</a>สำหรับออกหนังสือรับรองการหักภาษี ณ ที่จ่าย ' : '' ?>
       — ยอดจะรวมเข้ารอบโอนเมื่อข้อมูลครบและได้รับการยืนยัน</div>
   <?php endif; ?>
 
