@@ -31,13 +31,14 @@ function make_product(int $sellerId, int $priceBaht): array
         ->execute([$sellerId, "ไฟล์ทดสอบโอนเงิน $n", "payout-test-$stamp-$n", $priceBaht * 100]);
     return ['id' => (int) $pdo->lastInsertId(), 'seller_id' => $sellerId, 'price_satang' => $priceBaht * 100];
 }
-/** ซื้อสินค้า (ชำระแล้ว) แล้วย้อนเวลาชำระไป $daysAgo วัน */
+/** ซื้อสินค้า (ชำระแล้ว ดาวน์โหลดแล้ว) แล้วย้อนเวลาชำระไป $daysAgo วัน */
 function buy(int $buyerId, array $product, int $daysAgo): array
 {
     global $pdo;
     $o = Shop::createOrder($buyerId, [$product], ['name' => '', 'tax_id' => '', 'address' => '']);
     Shop::markPaid((int) $o['id'], 'mock', 'payout-test-' . $o['id'], 'mock', null);
     $pdo->prepare('UPDATE orders SET paid_at = NOW() - INTERVAL ? DAY WHERE id = ?')->execute([$daysAgo, $o['id']]);
+    $pdo->prepare('UPDATE entitlements SET download_count = 1 WHERE user_id = ? AND product_id = ?')->execute([$buyerId, $product['id']]);   // สินค้าทดสอบไม่มีไฟล์จริง
     return Shop::order((int) $o['id']);
 }
 $flash = fn(Client $c) => preg_match('/class="alert alert-(\w+)"[^>]*>(.*?)<\/div>/s', $c->body, $m) ? $m[1] . ': ' . strip_tags($m[2]) : '';
@@ -109,6 +110,17 @@ try {
     check('D: ยอดต่ำกว่าขั้นต่ำ → ยกไปรอบหน้า', $gD && $gD['issues'] === ['below_min']);
     $bal = Payouts::balances($a);
     check('ยอดผู้ขาย: ระยะคุ้มครอง 800 / พร้อมโอน 1,600', $bal['hold'] === 80000 && $bal['available'] === 160000 && $bal['next_release'] !== null, json_encode($bal));
+
+    $got = fn(int $n) => $pdo->exec("UPDATE entitlements SET download_count = $n WHERE user_id = $buyer AND product_id = {$pA1['id']}");
+    $got(0);
+    $bal = Payouts::balances($a);
+    check('ไฟล์หายและลูกค้ายังไม่เคยโหลด → ไม่เข้ารอบโอน', $byId(Payouts::eligible(), $a)['item_ids'] === [(int) $pdo->query("SELECT id FROM order_items WHERE order_id = {$oA2['id']}")->fetchColumn()]);
+    check('ยอดที่พักไว้ยังนับเป็นเงินค้างโอน', $bal['held'] === 80000 && $bal['available'] === 80000 && $bal['hold'] === 160000, json_encode($bal));
+    check('ผู้ขายคนอื่นไม่ถูกพักเงินไปด้วย', Payouts::balances($b)['held'] === 0 && Payouts::balances($b)['available'] === 40000);
+    $sA->get('account/payouts.php');
+    $ad->get('admin/payouts.php');
+    check('ผู้ขายและแอดมินเห็นว่าพักเงินไว้', str_contains($sA->body, 'พักไว้ ฿800.00') && str_contains($ad->body, 'พักไว้ ') && noPhpErrors($sA) && noPhpErrors($ad));
+    $got(1);
 
     $sA->get('account/payouts.php');
     check('หน้าการโอนรายได้ของผู้ขาย', $sA->status === 200 && noPhpErrors($sA) && str_contains($sA->body, '1,600.00') && str_contains($sA->body, '800.00'));
