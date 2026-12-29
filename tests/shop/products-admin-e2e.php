@@ -172,6 +172,43 @@ try {
     check('ค้นหาด้วยรหัสสินค้าได้', str_contains($admin->body, 'admin/product.php?id=' . $pid . '"'));
     $admin->get("admin/products.php?q=$q&sort=sales&status=approved");
     check('ลิงก์ชิปสถานะคงตัวกรองอื่นไว้', str_contains($admin->body, 'sort=sales') && str_contains($admin->body, 'q=' . urlencode("ทดสอบแอดมิน $stamp")));
+
+    echo "หน้าสินค้าของฉัน: แบ่งหน้า แท็บ และค้นหา\n";
+    $many = new Client();
+    $mid = $register($many, "padm-m$stamp@example.com", 'ผู้ขายสินค้าเยอะ');
+    test_make_provider($mid);
+    $many->get('account/products.php');
+    check('ยังไม่มีสินค้า → ไม่มีช่องค้นหาและแท็บ', str_contains($many->body, 'ยังไม่มีสินค้า') && !str_contains($many->body, 'live-search') && noPhpErrors($many));
+    $few = $makeProduct($mid, 'รายการเดียว', 100, [], 'approved');
+    $many->get('account/products.php');
+    check('สินค้าน้อย → ไม่แสดงช่องค้นหา และมีเฉพาะแท็บที่มีสินค้า', (bool) preg_match('/id="live-search"[^>]* hidden>/', $many->body) && str_contains($many->body, 'วางขายแล้ว (1)') && !str_contains($many->body, '(0)') && noPhpErrors($many));
+    $pdo->prepare('DELETE FROM products WHERE id = ?')->execute([$few]);
+    $ids = [];
+    for ($i = 1; $i <= 45; $i++) $ids[$i] = $makeProduct($mid, "รายการที่ $i " . ($i === 7 ? '100%_พิเศษ' : 'ปกติ'), 100, [], $i <= 5 ? 'draft' : 'approved');
+    $shown = function (Client $c): array { preg_match_all('/product-edit\.php\?id=(\d+)"/', $c->body, $m); return array_map('intval', $m[1]); };
+    $seen = [];
+    foreach ([1, 2, 3] as $n) { $many->get("account/products.php?page=$n"); $seen[$n] = $shown($many); }
+    check('45 รายการ → 3 หน้า (20/20/5) ครบและไม่ซ้ำ ใหม่สุดก่อน', array_map('count', $seen) === [1 => 20, 2 => 20, 3 => 5] && array_merge(...$seen) === array_reverse(array_values($ids)) && noPhpErrors($many));
+    $many->get('account/products.php?page=99');
+    check('เลขหน้าเกิน → หน้าสุดท้าย', $shown($many) === $seen[3]);
+    $many->get('account/products.php?status=draft');
+    check('แท็บสถานะกรองถูก และจำนวนบนแท็บถูก', count($shown($many)) === 5 && str_contains($many->body, 'ร่าง (5)') && str_contains($many->body, 'วางขายแล้ว (40)') && str_contains($many->body, 'ทั้งหมด (45)') && !str_contains($many->body, 'ซ่อน (0)') && !preg_match('/id="live-search"[^>]* hidden>/', $many->body));
+    $many->get('account/products.php?q=' . rawurlencode('100%_'));
+    check('ค้นหาชื่อ: % และ _ เป็นตัวอักษรธรรมดา', $shown($many) === [$ids[7]] && str_contains($many->body, 'ทั้งหมด (1)'));
+    $many->get('account/products.php?q=' . rawurlencode('<b>ไม่มี'));
+    check('ค้นหาไม่พบ → บอกตามจริง ไม่ขึ้นว่ายังไม่มีสินค้า', str_contains($many->body, 'ไม่พบสินค้า') && !str_contains($many->body, 'ยังไม่มีสินค้า') && !str_contains($many->body, '<b>ไม่มี'));
+    $many->get('account/products.php?q=' . rawurlencode('ทดสอบแอดมิน'));
+    check('ไม่เห็นสินค้าของผู้ขายคนอื่น', $shown($many) === []);
+    $many->get('account/products.php?status=approved&page=2');
+    $target = $shown($many)[3];
+    $many->post('account/products.php?status=approved&page=2', ['product_id' => $target, 'action' => 'hide']);
+    check('ซ่อนจากหน้า 2 → กลับหน้า 2 แท็บเดิม', $status($target) === 'hidden' && str_contains((string) $many->location, 'status=approved') && str_contains((string) $many->location, 'page=2'), (string) $many->location);
+    $before = $seen[2];
+    $many->get('account/products.php?page=2');
+    check('ซ่อนแล้วรายการไม่ย้ายหน้า', $shown($many) === $before);
+    $net = (int) $pdo->query("SELECT SUM(oi.seller_net_satang) FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE oi.seller_id = $sid AND o.status = 'paid'")->fetchColumn();
+    $seller->get('account/products.php?q=' . rawurlencode('ไม่มีสินค้านี้'));
+    check('รายได้สุทธิรวมทุกสินค้า ไม่เปลี่ยนตามการค้นหา', $net > 0 && str_contains($seller->body, '฿' . number_format($net / 100, 2)));
 } finally {
     foreach ($tmpFiles as $t) @unlink($t);
     dev_delete_users($testUsers);

@@ -199,6 +199,45 @@ final class Shop
         return $st->fetchAll();
     }
 
+    /**
+     * สินค้าของผู้ขายทีละหน้า (account/products.php) counts = จำนวนตามสถานะของคำค้นนี้, all = ไม่สนคำค้น
+     * เรียงตามที่ลงขายล่าสุด ไม่ใช่แก้ไขล่าสุด: กดซ่อนหรือมีคนซื้อแล้วรายการต้องไม่ย้ายหน้า
+     */
+    public static function sellerProductPage(int $userId, string $q, string $status, int $page, int $per = 20): array
+    {
+        $where = 'p.seller_id = ?';
+        $args = [$userId];
+        if ($q !== '') { $where .= ' AND p.title LIKE ?'; $args[] = '%' . addcslashes($q, '%_\\') . '%'; }
+        $st = self::pdo()->prepare("SELECT p.status, COUNT(*) FROM products p WHERE $where GROUP BY p.status");
+        $st->execute($args);
+        $counts = $all = array_map('intval', $st->fetchAll(PDO::FETCH_KEY_PAIR));
+        if ($q !== '') {
+            $st = self::pdo()->prepare('SELECT status, COUNT(*) FROM products WHERE seller_id = ? GROUP BY status');
+            $st->execute([$userId]);
+            $all = array_map('intval', $st->fetchAll(PDO::FETCH_KEY_PAIR));
+        }
+        $total = $status === '' ? array_sum($counts) : ($counts[$status] ?? 0);
+        $pages = max(1, (int) ceil($total / $per));
+        $page = max(1, min($page, $pages));
+        if ($status !== '') { $where .= ' AND p.status = ?'; $args[] = $status; }
+        $st = self::pdo()->prepare("SELECT p.*, c.name AS category_name,
+                (SELECT COALESCE(SUM(oi.seller_net_satang), 0) FROM order_items oi JOIN orders o ON o.id = oi.order_id
+                  WHERE oi.product_id = p.id AND o.status = 'paid') AS net_satang
+            FROM products p LEFT JOIN categories c ON c.id = p.category_id
+            WHERE $where ORDER BY p.id DESC LIMIT $per OFFSET " . (($page - 1) * $per));
+        $st->execute($args);
+        return ['rows' => $st->fetchAll(), 'counts' => $counts, 'all' => $all, 'total' => $total, 'page' => $page, 'pages' => $pages];
+    }
+
+    /** รายได้สุทธิจากสินค้าทุกชิ้นของผู้ขาย (สตางค์) */
+    public static function sellerNet(int $userId): int
+    {
+        $st = self::pdo()->prepare("SELECT COALESCE(SUM(oi.seller_net_satang), 0) FROM order_items oi
+            JOIN orders o ON o.id = oi.order_id JOIN products p ON p.id = oi.product_id WHERE p.seller_id = ? AND o.status = 'paid'");
+        $st->execute([$userId]);
+        return (int) $st->fetchColumn();
+    }
+
     /** ตรวจข้อมูลฟอร์มสินค้า */
     public static function validateProduct(array $in): array
     {
@@ -290,14 +329,14 @@ final class Shop
         return (substr($ascii, 0, 60) ?: 'file') . '-' . $id;
     }
 
-    public static function setHidden(int $sellerId, int $productId, bool $hidden): void
+    public static function setHidden(int $sellerId, int $productId, bool $hidden): bool
     {
         // สินค้าที่แอดมินระงับ ผู้ขายเปิดเองไม่ได้ (เงื่อนไข status กันไว้แล้ว)
         $st = self::pdo()->prepare("UPDATE products SET status = ? WHERE id = ? AND seller_id = ? AND status = ?");
         $st->execute([$hidden ? 'hidden' : 'approved', $productId, $sellerId, $hidden ? 'approved' : 'hidden']);
-        if ($st->rowCount() === 1) {
-            self::logEvent($productId, $sellerId, $hidden ? 'hide' : 'show', $hidden ? 'approved' : 'hidden', $hidden ? 'hidden' : 'approved');
-        }
+        if ($st->rowCount() !== 1) return false;
+        self::logEvent($productId, $sellerId, $hidden ? 'hide' : 'show', $hidden ? 'approved' : 'hidden', $hidden ? 'hidden' : 'approved');
+        return true;
     }
 
     public static function sellerSales(int $sellerId): array

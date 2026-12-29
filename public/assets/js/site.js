@@ -429,7 +429,7 @@ document.addEventListener('DOMContentLoaded', function () {
 document.addEventListener('DOMContentLoaded', function () { tjcLabelTables(document); tjcShowTab(); });
 // มือถือ: แท็บหลังบ้านอยู่แถวเดียวและเลื่อนได้ — เลื่อนให้เห็นแท็บที่เลือกอยู่
 function tjcShowTab() {
-  document.querySelectorAll('.adm-subtabs .active, [data-swap] > .active, .work-tabs > .active').forEach(function (a) {
+  document.querySelectorAll('.adm-subtabs .active, .tabs > .active, [data-swap] > .active, .work-tabs > .active').forEach(function (a) {
     var box = a.parentNode;
     box.scrollLeft += a.getBoundingClientRect().left - box.getBoundingClientRect().left - (box.clientWidth - a.offsetWidth) / 2;
   });
