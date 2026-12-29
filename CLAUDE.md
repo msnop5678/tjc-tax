@@ -19,7 +19,7 @@ There is no router and no autoloader: one file per page, and every class is list
 | `src/` | Services, `helpers.php`, `views/` (layouts and partials), `emails/` (templates) |
 | `config/` | `config.php` = defaults and env vars; `local.php` = local overrides and secrets, gitignored |
 | `database/` | `schema.sql` (full schema), `seed.sql`, numbered `migrations/` |
-| `tools/` | CLI scripts: `cron/` (mail queue, backup, file scan), `admin/` (admin creation, 2FA reset, mail test), `setup/` (address import, share image), `dev/` (finding PHP, demo data, test cleanup, tax rules dump) |
+| `tools/` | CLI scripts: `cron/` (mail queue, payment sync, backup, file scan), `admin/` (admin creation, 2FA reset, mail test), `setup/` (address import, share image), `dev/` (finding PHP, demo data, test cleanup, tax rules dump) |
 | `tests/` | Suites grouped by area (`calculators`, `accounts`, `directory`, `shop`, `payments`, `site`); `support/` = HTTP client and fake Opn/SMTP/clamd servers |
 | `storage/` | Private files, mail output, logs, `secret.key` |
 

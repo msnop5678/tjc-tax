@@ -188,6 +188,25 @@ try {
     check('กลับจาก 3-D Secure แล้วตรวจ charge ก่อนยืนยันนัด', $pdo->query("SELECT status FROM consultation_bookings WHERE id=$threeDsBookingId")->fetchColumn() === 'confirmed'
         && str_contains((string) $customer->location, 'account/consultations.php'));
 
+    $lostAt = $schedule->setTime(14, 30);
+    $book($customer, $slug, $lostAt);
+    $lostId = (int) $pdo->query("SELECT MAX(id) FROM consultation_bookings WHERE customer_id=$customerId")->fetchColumn();
+    $pdo->exec("UPDATE consultation_bookings SET status='payment_pending' WHERE id=$lostId");
+    $lostUrl = 'consultation-pay.php?booking=' . $lostId;
+    $customer->get($lostUrl);
+    foreach (['tokn_test_lost', 'tokn_test_ok'] as $token) {   // ครั้งที่สอง = กดซ้ำจากแท็บอื่น
+        $customer->post($lostUrl, ['action' => 'card', 'omiseToken' => $token, '_csrf' => (clone $customer)->get('contact.php')->csrf()], false);
+    }
+    $customer->get($lostUrl);
+    $taken = array_values(array_filter(json_decode(file_get_contents($stateFile), true)['charges'], fn($c) => $c['paid'] && ($c['metadata']['booking_id'] ?? '') === (string) $lostId));
+    check('ตัดบัตรแล้วคำตอบหาย → บอกอย่าจ่ายซ้ำ ไม่มีปุ่มจ่าย และกดซ้ำไม่ตัดเงินเพิ่ม', count($taken) === 1
+        && str_contains($customer->body, 'กรุณาอย่าจ่ายซ้ำ') && !str_contains($customer->body, 'consult-card-btn'), (string) count($taken));
+    $lost = $taken[0];
+    $fake('/_test/old/' . $lost['id']);
+    proc_close(proc_open([PHP_BINARY, 'tools/cron/sync-payments.php'], [1 => ['file', 'NUL', 'w'], 2 => ['file', 'NUL', 'w']], $io, dirname(__DIR__, 2), $env));
+    check('ตัดบัตรผ่านแต่ระบบไม่มีบันทึก → cron ยืนยันนัดให้', $attemptStatus($lost['id']) === 'successful'
+        && $pdo->query("SELECT status FROM consultation_bookings WHERE id=$lostId")->fetchColumn() === 'confirmed');
+
     $freedAt = $schedule->setTime(15, 0);
     $bookingsAt = fn(DateTimeImmutable $at): array => $pdo->query("SELECT status FROM consultation_bookings WHERE customer_id=$customerId AND scheduled_at=" . $pdo->quote($at->format('Y-m-d H:i:00')) . ' ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
     $book($customer, $slug, $freedAt);

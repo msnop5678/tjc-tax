@@ -18,6 +18,7 @@ paths:
 - Never trust the browser or the webhook body. The webhook takes only the charge id; the state comes from `OmiseClient::retrieveCharge()`.
 - Before marking anything paid, check currency, amount, the id in `metadata`, and `paid`. A mismatch is recorded as failed and logged.
 - The webhook, the return page and status polling can all report the same charge. Every path must be safe to repeat: lock the row, check its state, then write.
+- Webhooks can be lost, and a charge can succeed after our request timed out. `Payments::reconcile()` (`tools/cron/sync-payments.php`, every 5 minutes) settles pending attempts and records successful charges we never saved.
 - Money that arrives for something already paid or cancelled becomes a `duplicate` attempt for an admin to refund. Never drop it. Consultation duplicates appear only in the database and the error log, because no admin page lists them.
 - Order payments and consultation payments use separate tables. `Payments::syncCharge()` falls through to `ConsultationPayments` when it does not know the charge.
 - `Payouts` covers shop sales only. `payout_items.order_item_id` is unique so that a sale is paid out once; keep it.

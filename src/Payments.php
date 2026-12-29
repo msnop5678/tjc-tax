@@ -13,6 +13,10 @@ final class Payments
 {
     /** อายุ QR (วินาที) เท่ากับเวลาที่หน้า pay.php รอผล ค่าเริ่มต้นของ Opn คือ 24 ชม. */
     private const QR_TTL = 900;
+    /** ย้อนดูรายการที่ Opn กี่วินาทีตอน reconcile (เผื่อ cron หยุดไปหลายวัน) */
+    private const RECONCILE_WINDOW = 7 * 86400;
+    /** พักการจ่ายกี่วินาทีเมื่อไม่รู้ผลบัตร: ต้องนานกว่ารอบ cron (5 นาที) บวก 2 นาทีที่ reconcile รอ */
+    private const CARD_HOLD = 600;
 
     public static function provider(): string
     {
@@ -83,9 +87,12 @@ final class Payments
     {
         $qr = $charge['source']['scannable_code']['image']['download_uri'] ?? null;
         $expires = !empty($charge['expires_at']) ? date('Y-m-d H:i:s', strtotime($charge['expires_at'])) : null;
+        // ตัดเงินผ่านทันทีก็บันทึกเป็น pending ก่อน ให้ applyCharge เปลี่ยนเป็น successful พร้อมกับคำสั่งซื้อ
+        $status = self::normStatus($charge);
+        if ($status === 'successful') $status = 'pending';
         self::pdo()->prepare('INSERT INTO payment_attempts (order_id, provider, charge_id, method, amount_satang, status, authorize_uri, qr_uri, expires_at, failure_message)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-            ->execute([$order['id'], 'omise', $charge['id'], $method, (int) $charge['amount'], self::normStatus($charge),
+            ->execute([$order['id'], 'omise', $charge['id'], $method, (int) $charge['amount'], $status,
                 $charge['authorize_uri'] ?? null, $qr, $expires, $charge['failure_message'] ?? null]);
         return self::attemptByCharge($charge['id']);
     }
@@ -111,7 +118,7 @@ final class Payments
     {
         $attempt = self::attemptByCharge($chargeId);
         if (!$attempt) return ConsultationPayments::syncCharge($chargeId);
-        if (in_array($attempt['status'], ['successful', 'failed', 'expired', 'duplicate'], true)) return $attempt;
+        if (in_array($attempt['status'], ['successful', 'failed', 'expired', 'reversed', 'duplicate', 'refunded'], true)) return $attempt;
         $charge = self::client()->retrieveCharge($chargeId);
         self::applyCharge($charge, $attempt['method']);
         return self::attemptByCharge($chargeId);
@@ -126,6 +133,55 @@ final class Payments
             }
         }
         return Shop::order((int) $order['id']);
+    }
+
+    /**
+     * เทียบกับ Opn โดยไม่รอ webhook (tools/cron/sync-payments.php)
+     * 1) รายการที่ยังค้างในระบบ รวมของคำสั่งซื้อที่ยกเลิกแล้ว  2) charge ที่ตัดเงินผ่านแต่ระบบไม่เคยบันทึก
+     */
+    public static function reconcile(): array
+    {
+        $r = ['settled' => 0, 'adopted' => 0, 'error' => 0];
+        $try = function (string $chargeId, callable $fn) use (&$r): void {
+            try { $fn(); } catch (Throwable $ex) { $r['error']++; error_log("[payments] reconcile $chargeId: " . $ex->getMessage()); }
+        };
+        $from = time() - self::RECONCILE_WINDOW;
+        $st = self::pdo()->prepare("SELECT charge_id FROM payment_attempts WHERE provider = 'omise' AND status = 'pending' AND created_at > ?
+            UNION ALL SELECT charge_id FROM consultation_payment_attempts WHERE provider = 'omise' AND status = 'pending' AND created_at > ?");
+        $st->execute(array_fill(0, 2, date('Y-m-d H:i:s', $from)));
+        foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $id) {
+            $try($id, function () use ($id, &$r) { if ((self::syncCharge($id)['status'] ?? 'pending') !== 'pending') $r['settled']++; });
+        }
+
+        $offset = 0;
+        do {
+            try { $page = self::client()->listCharges($from, $offset); } catch (Throwable $ex) {
+                $r['error']++;
+                error_log('[payments] reconcile list: ' . $ex->getMessage());
+                break;
+            }
+            foreach ($page['data'] ?? [] as $c) {
+                // รายการที่เพิ่งสร้าง: คำขอของลูกค้าอาจกำลังบันทึกอยู่ รอรอบหน้า
+                if (($c['status'] ?? '') !== 'successful' || strtotime((string) ($c['created_at'] ?? '')) > time() - 120) continue;
+                if (self::attemptByCharge($c['id']) || ConsultationPayments::attemptByCharge($c['id'])) continue;
+                $try($c['id'], function () use ($c, &$r) { if (self::adopt($c['id'])) $r['adopted']++; });
+            }
+            $offset += 100;
+        } while (!empty($page['data']) && $offset < (int) ($page['total'] ?? 0));
+        return $r;
+    }
+
+    /** บันทึก charge ที่ระบบไม่เคยรู้จัก ถ้า metadata ชี้มาที่คำสั่งซื้อหรือนัดของเรา */
+    private static function adopt(string $chargeId): bool
+    {
+        $charge = self::client()->retrieveCharge($chargeId);
+        $method = empty($charge['card']) ? 'promptpay' : 'card';
+        if (($charge['metadata']['kind'] ?? '') === 'consultation') return ConsultationPayments::adopt($charge, $method);
+        $order = Shop::order((int) ($charge['metadata']['order_id'] ?? 0));
+        if (!$order || $order['order_no'] !== ($charge['metadata']['order_no'] ?? '')) return false;
+        self::saveAttempt($order, $charge, $method);
+        self::applyCharge($charge, $method);
+        return true;
     }
 
     /** นำผล charge จาก Opn มาอัปเดตฐานข้อมูล */
@@ -163,9 +219,10 @@ final class Payments
         self::updateAttempt($charge['id'], $status, $charge['failure_message'] ?? null);
     }
 
+    /** แก้เฉพาะรายการที่ยัง pending: คำตอบเก่าที่มาช้าต้องไม่ทับผลที่สรุปแล้ว */
     private static function updateAttempt(string $chargeId, string $status, ?string $msg): void
     {
-        self::pdo()->prepare('UPDATE payment_attempts SET status = ?, failure_message = ? WHERE charge_id = ?')
+        self::pdo()->prepare('UPDATE payment_attempts SET status = ?, failure_message = ? WHERE charge_id = ? AND status = \'pending\'')
             ->execute([$status, $msg !== null ? mb_substr($msg, 0, 500) : null, $chargeId]);
     }
 
@@ -189,7 +246,12 @@ final class Payments
 
         $ins = self::pdo()->prepare('INSERT IGNORE INTO payment_events (provider, event_id, event_key, charge_id, payload) VALUES (?, ?, ?, ?, ?)');
         $ins->execute(['omise', mb_substr((string) $ev['id'], 0, 100), mb_substr((string) ($ev['key'] ?? ''), 0, 60), $chargeId ?: null, $raw]);
-        if ($ins->rowCount() === 0) return 'duplicate event';
+        if ($ins->rowCount() === 0) {
+            // note ว่าง = ครั้งก่อนทำไม่สำเร็จ (ตอบ 500 ไป) ให้ลองใหม่
+            $st = self::pdo()->prepare('SELECT note FROM payment_events WHERE provider = ? AND event_id = ?');
+            $st->execute(['omise', $ev['id']]);
+            if ($st->fetchColumn() !== null) return 'duplicate event';
+        }
         if ($chargeId === '' || !preg_match('/^chrg_[A-Za-z0-9_]+$/', $chargeId)) return 'no charge';
 
         $a = self::syncCharge($chargeId);
@@ -199,6 +261,23 @@ final class Payments
     }
 
     /** ข้อความแจ้งลูกค้าเมื่อบัตรถูกปฏิเสธ (จาก failure_code ของ Opn) */
+    /**
+     * ส่งคำสั่งตัดบัตรแล้วแต่ไม่รู้ผล (เน็ตหลุด, Opn ตอบ 5xx) เงินอาจถูกตัดไปแล้ว: พักการจ่ายของหน้านี้ไว้ก่อน
+     * คืน false ถ้ารู้แน่ว่าไม่ได้ตัด (token ผิดรูปแบบ หรือ Opn ปฏิเสธ)
+     * shortcut: จำใน session จึงกันได้เฉพาะเบราว์เซอร์เดิม ถ้ายังมีการจ่ายซ้ำบ่อยให้ย้ายไปเก็บในฐานข้อมูล
+     */
+    public static function holdCard(Throwable $ex, string $page): bool
+    {
+        if ($ex instanceof InvalidArgumentException || ($ex instanceof OmiseApiError && $ex->getCode() < 500)) return false;
+        $_SESSION['card_hold'][$page] = time() + self::CARD_HOLD;
+        return true;
+    }
+
+    public static function cardOnHold(string $page): bool
+    {
+        return ($_SESSION['card_hold'][$page] ?? 0) > time();
+    }
+
     public static function friendlyError(?string $msg): string
     {
         if (!$msg) return 'การชำระเงินไม่สำเร็จ กรุณาลองใหม่หรือเลือกวิธีอื่น';

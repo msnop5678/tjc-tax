@@ -87,6 +87,22 @@ final class ConsultationPayments
         return self::attemptByCharge($chargeId);
     }
 
+    /** charge ที่ตัดเงินผ่านแต่ระบบไม่เคยบันทึก (ดู Payments::reconcile) */
+    public static function adopt(array $charge, string $method): bool
+    {
+        $st = self::pdo()->prepare('SELECT * FROM consultation_bookings WHERE id=?');
+        $st->execute([(int) ($charge['metadata']['booking_id'] ?? 0)]);
+        if (!$booking = $st->fetch()) return false;
+        // เทียบกับราคาของนัด ไม่ใช่ยอดใน charge เอง
+        if ((int) $charge['amount'] !== (int) $booking['price_satang']) {
+            error_log("[consultation-payments] {$charge['id']} ยอดเงินไม่ตรงกับนัด #{$booking['id']}");
+            return false;
+        }
+        self::saveAttempt($booking, $charge, $method);
+        self::applyCharge($charge);
+        return true;
+    }
+
     public static function syncBooking(int $bookingId, int $customerId): ?array
     {
         foreach (self::attempts($bookingId) as $attempt) {
