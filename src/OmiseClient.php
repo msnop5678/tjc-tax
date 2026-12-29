@@ -7,6 +7,9 @@ declare(strict_types=1);
  */
 final class OmiseClient
 {
+    /** ระบุเวอร์ชันทุกคำขอ ไม่ให้รูปแบบข้อมูลเปลี่ยนตามค่าที่ตั้งในบัญชี Opn */
+    private const API_VERSION = '2019-05-29';
+
     public function __construct(private array $cfg) {}
 
     public static function fromConfig(): self
@@ -67,7 +70,7 @@ final class OmiseClient
             CURLOPT_USERPWD        => ($key ?? $this->cfg['secret_key']) . ':',
             CURLOPT_TIMEOUT        => (int) $this->cfg['timeout'],
             CURLOPT_CONNECTTIMEOUT => 10,
-            CURLOPT_HTTPHEADER     => ['Accept: application/json', 'User-Agent: TJCTax/1.0'],
+            CURLOPT_HTTPHEADER     => ['Accept: application/json', 'User-Agent: TJCTax/1.0', 'Omise-Version: ' . self::API_VERSION],
             CURLOPT_SSL_VERIFYPEER => true,
         ]);
         if ($method !== 'GET' && $params) {
