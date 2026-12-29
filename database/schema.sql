@@ -695,3 +695,6 @@ CREATE TABLE IF NOT EXISTS cart_items (
   CONSTRAINT fk_cart_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   CONSTRAINT fk_cart_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 026: ไฟล์เวอร์ชันที่ทีมงานตรวจผ่านแล้ว (ผู้ซื้อดาวน์โหลดได้เฉพาะไฟล์ที่ approved_at ไม่ว่าง)
+ALTER TABLE product_files ADD COLUMN IF NOT EXISTS approved_at DATETIME NULL AFTER scanned_at;
