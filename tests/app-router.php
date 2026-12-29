@@ -11,7 +11,7 @@ if (getenv('APP_TEST_HOOKS') === '1' && $path === '/__test_throw.php') {
 }
 $file = $public . $path;
 if (is_dir($file)) $file = rtrim($file, '/') . '/index.php';
-if (!is_file($file)) { http_response_code(404); echo 'not found'; return true; }
+if (!is_file($file)) $file = $public . '/404.php';   // เหมือน .htaccess: URL ที่ไม่มีไฟล์จริง → หน้า 404 ของเว็บ
 if (str_ends_with($file, '.php')) {
     $_SERVER['SCRIPT_NAME'] = $_SERVER['PHP_SELF'] = substr($file, strlen($public));
     chdir(dirname($file));
