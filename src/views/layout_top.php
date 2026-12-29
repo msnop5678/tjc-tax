@@ -55,8 +55,8 @@ $navLinks = [
     'home'          => ['', 'หน้าแรก'],
     'tax'           => ['tax-calculator.php', 'คำนวณภาษี'],
     'accountants'   => ['accountants.php', 'หานักบัญชี'],
-    'consultations' => ['consultations.php', 'ปรึกษาด่วน'],
     'shop'          => ['shop.php', 'ร้านไฟล์บัญชี'],
+    'consultations' => ['consultations.php', 'ปรึกษาด่วน'],
 ];
 ?>
 <header class="site-header">
