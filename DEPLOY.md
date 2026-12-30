@@ -173,6 +173,7 @@ sudo systemctl enable --now clamav-freshclam clamav-daemon
 - [ ] ผู้ทำบัญชียืนยันอัตราหัก ณ ที่จ่ายของผู้ขาย (`payout.wht_rate`) แล้ว
 - [ ] ให้นักกฎหมายตรวจหน้า `privacy.php` และ `terms.php` แล้ว
 - [ ] ลบข้อมูลตัวอย่าง: `php tools/dev/seed-demo.php --remove`
+- [ ] ลบบัญชีทดสอบของแผง Dev (`dev-*@example.test`) ออกจากฐานข้อมูล เพราะมีแอดมินอยู่ 1 บัญชี
 - [ ] ตั้งเวลารันงานในข้อ 5 ครบ และทดลองกู้คืนจากไฟล์สำรองได้จริง 1 ครั้ง
 - [ ] ส่ง `https://โดเมน/sitemap.xml` ใน Google Search Console
 - [ ] (ถ้าใช้) ใส่ `GA_MEASUREMENT_ID` แล้วแบนเนอร์คุกกี้ขึ้น
