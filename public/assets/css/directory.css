@@ -163,7 +163,7 @@
 .pos-mini { font-size: .75rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; background: #fff; }
 .acc-profile-work { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
 @media (max-width: 1100px) {
-  .dir-search { grid-template-columns: 1fr 1fr 1fr; }
+  .dir-search { grid-template-columns: 1fr 1fr 1fr auto; }
   .dir-search .search-field:first-of-type { grid-column: 1 / -1; }
 }
 @media (max-width: 900px) { .dir-search { grid-template-columns: 1fr 1fr; } }
