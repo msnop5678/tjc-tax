@@ -54,7 +54,7 @@ Nothing may shift when a value changes, so no button that appears inside a row.
 
 - Every row keeps its bottom line, the last one too.
 - Few columns: put secondary data (date, email) under the main value as `muted small`. Dates, prices and statuses stay on one line.
-- In the back office on wide screens the last box reaches the bottom of the left menu (rule in `admin.css`). A new kind of box must be added there.
+- In the back office on wide screens a table or empty box that ends the page reaches the bottom of the left menu (rule in `admin.css`); a new kind of table or empty box must be added there. Cards that each show one item (`.adm-review`, `.msg-card`) keep the height of their content: never stretch them.
 
 ## Phone (760px and below)
 
