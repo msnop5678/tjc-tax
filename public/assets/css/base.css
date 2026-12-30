@@ -687,7 +687,7 @@ body { background: #f4f9ff; }
 .tjc-dialog-ico { background: #073d70; box-shadow: 0 8px 20px rgba(8, 127, 196, .18); }
 .tjc-dialog { color: #142b45; box-shadow: 0 24px 60px rgba(8, 68, 112, .28); }
 
-/* ลิงก์นำทางแบบเม็ดยา: ปกติ = ไปต่อ (>), .is-back = ย้อนกลับ (<), .is-out = เปิดแท็บใหม่ */
+/* ลิงก์นำทางแบบเม็ดยา: ปกติ = ไปต่อ (>), .is-back = ย้อนกลับ (<), .is-out = เปิดแท็บใหม่, .is-file = ดาวน์โหลดไฟล์ (เล็ก ใช้ในบรรทัดข้อความ) */
 .pill-link { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E"); }
 /* ชื่อเรื่องหัวแถวที่กดเข้าไปดูได้: ตัวหนา + ลูกศร */
 /* ลูกศรเป็นพื้นหลังใน padding เพื่อให้ติดคำสุดท้ายเสมอ ไม่ตกบรรทัดไปอยู่ตัวเดียว */
@@ -701,9 +701,12 @@ body { background: #f4f9ff; }
 .pill-link.is-back::before { transform: rotate(180deg); }
 .pill-link.is-back::after { content: none; }
 .pill-link.is-out { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 5h5v5M19 5l-8 8M10 6H6a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-4'/%3E%3C/svg%3E"); gap: 7px; padding-right: 12px; }
+.pill-link.is-file { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11M7 11l5 5 5-5M5 20h14'/%3E%3C/svg%3E"); padding: 1px 8px; border-radius: 6px; font-size: .8rem; overflow-wrap: anywhere; }
+.pill-link.is-file::after { width: 13px; height: 13px; }
+@media (max-width: 760px) { .pill-link.is-file { padding: 5px 10px; } }   /* พื้นที่จิ้มบนมือถือ */
 .pill-link:hover { background: var(--primary-soft); border-color: var(--primary); }
 .pill-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-.pill-link:not(.is-back):not(.is-out):hover::after { transform: translateX(2px); }
+.pill-link:not(.is-back, .is-out, .is-file):hover::after { transform: translateX(2px); }
 .pill-link.is-back:hover::before { transform: rotate(180deg) translateX(2px); }
 
 /* ===== ช่องเลือกและช่องวันที่ (pickers.js) ===== */

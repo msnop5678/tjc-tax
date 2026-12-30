@@ -275,13 +275,13 @@ require APP_ROOT . '/src/views/layout_top.php';
         <div class="adm-review-body">
           <a class="adm-review-title title-link" href="<?= e(url('product.php?slug=' . rawurlencode($p['slug']))) ?>" target="_blank"><?= e($p['title']) ?></a>
           <div class="adm-meta"><span><?= e($p['category_name'] ?? '-') ?></span><span class="adm-price"><?= e(Shop::baht($p['price_satang'])) ?></span><span>ส่งเมื่อ <?= e($p['submitted_at'] ? thai_date($p['submitted_at']) : '-') ?></span></div>
-          <div class="small">ผู้ขาย: <strong><?= e($p['seller_name']) ?></strong> <span class="muted">(<?= e($p['seller_email']) ?>)</span> <?= $p['seller_verified'] ? '<span class="badge status-approved">ตรวจแล้ว</span>' : '<span class="badge status-pending">ยังไม่ตรวจ</span>' ?></div>
+          <div class="small adm-line">ผู้ขาย: <strong><?= e($p['seller_name']) ?></strong> <span class="muted">(<?= e($p['seller_email']) ?>)</span> <?= $p['seller_verified'] ? '<span class="badge status-approved">ตรวจแล้ว</span>' : '<span class="badge status-pending">ยังไม่ตรวจ</span>' ?></div>
           <?php if ($f): ?>
-            <div class="small">ไฟล์: <a class="pill-link" href="<?= e(url('download.php?product=' . (int) $p['id'])) ?>"><?= e($f['file_name']) ?></a> · <?= e(Uploads::humanSize((int) $f['size_bytes'])) ?> · <?= e((string) $f['mime']) ?>
+            <div class="small adm-line">ไฟล์: <a class="pill-link is-file" href="<?= e(url('download.php?product=' . (int) $p['id'])) ?>" title="ดาวน์โหลดไฟล์"><?= e($f['file_name']) ?></a> <span class="muted"><?= e(Uploads::humanSize((int) $f['size_bytes'])) ?></span>
               <?php if ($p['has_macro']): ?><span class="badge status-pending">มี Macro — ตรวจโค้ด VBA ก่อนอนุมัติ</span><?php endif; ?>
               <span class="badge status-<?= $f['scan_status'] === 'infected' ? 'rejected' : ($f['scan_status'] === 'clean' ? 'approved' : 'pending') ?>">สแกนไวรัส: <?= e(Scanner::STATUS_TH[$f['scan_status']] ?? $f['scan_status']) ?><?= $f['scan_status'] === 'infected' && $f['scan_detail'] ? ' (' . e($f['scan_detail']) . ')' : '' ?></span>
               <?php if ($f['scan_status'] === 'pending' && !Scanner::enabled()): ?><span class="muted">— ยังไม่ได้ติดตั้ง ClamAV ควรเปิดไฟล์ตรวจเองในเครื่องที่มีแอนตี้ไวรัส</span><?php endif; ?></div>
-            <div class="muted small mono adm-hash">SHA-256: <?= e((string) $f['sha256']) ?></div>
+            <div class="muted small mono adm-hash"><?= e((string) $f['mime']) ?> · SHA-256: <?= e((string) $f['sha256']) ?></div>
           <?php endif; ?>
           <div class="admin-actions">
             <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $p['id'] ?>"><input type="hidden" name="file" value="<?= (int) ($f['id'] ?? 0) ?>"><button class="btn btn-primary" name="action" value="approve">อนุมัติ</button></form>
