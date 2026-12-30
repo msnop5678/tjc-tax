@@ -3,7 +3,7 @@
 $subject = 'โอนรายได้แล้ว ฿' . number_format($payout['net_satang'] / 100, 2);
 $preheader = 'รายได้จากการขาย ' . (int) $payout['item_count'] . ' รายการ โอนเข้าบัญชีของคุณแล้ว';
 $banks = Shop::banks();
-$row = fn(string $k, string $v, bool $b = false) => '<tr><td style="padding:6px 0;color:#6b7686;">' . e($k) . '</td><td style="padding:6px 0;text-align:right;' . ($b ? 'font-weight:bold;color:#0f6b5c;' : '') . '">' . e($v) . '</td></tr>';
+$row = fn(string $k, string $v, bool $b = false) => '<tr><td style="padding:6px 0;color:#6b7686;">' . e($k) . '</td><td style="padding:6px 0;text-align:right;' . ($b ? 'font-weight:bold;color:#056aa8;' : '') . '">' . e($v) . '</td></tr>';
 ?>
 <p>สวัสดีคุณ <?= e($toName) ?></p>
 <p>เราโอนรายได้จากการขายไฟล์เข้าบัญชีของคุณแล้ว</p>
