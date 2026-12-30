@@ -19,7 +19,7 @@ There is no router and no autoloader: one file per page, and every class is list
 | `src/` | Services, `helpers.php`, `views/` (layouts and partials), `emails/` (templates) |
 | `config/` | `config.php` = defaults and env vars; `local.php` = local overrides and secrets, gitignored |
 | `database/` | `schema.sql` (full schema), `seed.sql`, numbered `migrations/` |
-| `tools/` | CLI scripts: `cron/` (mail queue, payment sync, backup, file scan), `admin/` (admin creation, 2FA reset, mail test), `setup/` (address import, share image), `dev/` (finding PHP, demo data, test cleanup, tax rules dump) |
+| `tools/` | CLI scripts: `cron/` (mail queue, payment sync, backup, file scan), `admin/` (admin creation, 2FA reset, mail test), `setup/` (address import, share image), `dev/` (finding PHP, demo data, test cleanup, tax rules dump, Dev panel) |
 | `tests/` | Suites grouped by area (`calculators`, `accounts`, `directory`, `shop`, `payments`, `site`); `support/` = HTTP client and fake Opn/SMTP/clamd servers |
 | `storage/` | Private files, mail output, logs, `secret.key` |
 
@@ -79,6 +79,16 @@ Uploaded product files, images and `storage/secret.key` are not in Git, so produ
 Open http://127.0.0.1:8090/. Check whether something already answers on 8090 before starting a server. This router ignores `.htaccess`.
 
 By default mail is written to `storage/mail/`, sign-up and login codes appear on screen, and payments are simulated.
+
+### With the Dev panel
+
+```powershell
+& $php -S 127.0.0.1:8091 tools/dev/panel/router.php
+```
+
+Open http://127.0.0.1:8091/ and press the floating **Dev** button at the bottom right. It switches between test accounts (buyer, seller, admin, signed out), sets the test seller's products to 0, 5 or 45, compares screen sizes, opens written mail, shows error pages as on the live site, and runs a fixed list of commands. The panel appears only on this address, not on 8090 or Apache, and only from this machine.
+
+Switching accounts or products creates `dev-*@example.test` accounts in the connected database, one of them an admin. Delete them before sharing a dump or going live.
 
 ## Check a change
 
