@@ -48,7 +48,6 @@ REPLACE INTO tax_deduction_rules
 (2569, 'pension_ins',      'เบี้ยประกันชีวิตแบบบำนาญ',                        200000, 15,   'income', 0, NULL, 'retirement', 70),
 (2569, 'pvd',              'กองทุนสำรองเลี้ยงชีพ / กบข.',                      500000, 15,   'salary', 0, NULL, 'retirement', 71),
 (2569, 'rmf',              'กองทุน RMF',                                        500000, 30,   'income', 0, NULL, 'retirement', 72),
-(2569, 'ssf',              'กองทุน SSF',                                        200000, 30,   'income', 0, NULL, 'retirement', 73),
 (2569, 'nsf',              'กองทุนการออมแห่งชาติ (กอช.)',                       30000, NULL, 'income', 0, NULL, 'retirement', 74),
 (2569, 'thai_esg',         'กองทุน Thai ESG / Thai ESGX (เงินลงทุนใหม่)',        300000, 30,   'income', 0, NULL, NULL, 80),
 (2569, 'thai_esgx_ltf',    'Thai ESGX ส่วนที่สับเปลี่ยนจาก LTF (ทยอยใช้สิทธิ)',  50000, NULL, 'income', 0, NULL, NULL, 81),
@@ -61,7 +60,7 @@ REPLACE INTO tax_deduction_rules
 
 -- เพดานรวมของกลุ่มค่าลดหย่อน
 REPLACE INTO tax_group_caps (year, group_code, label_th, max_amount, max_pct) VALUES
-(2569, 'retirement',  'กลุ่มเกษียณ (SSF, RMF, PVD, ประกันบำนาญ, กอช.) รวมไม่เกิน', 500000, NULL),
+(2569, 'retirement',  'กลุ่มเกษียณ (RMF, PVD, ประกันบำนาญ, กอช.) รวมไม่เกิน', 500000, NULL),
 (2569, 'life_health', 'ประกันชีวิต + ประกันสุขภาพตนเอง รวมไม่เกิน',               100000, NULL),
 (2569, 'donation',    'เงินบริจาค ไม่เกิน % ของเงินได้หลังหักค่าใช้จ่ายและค่าลดหย่อน', NULL, 10);
 

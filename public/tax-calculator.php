@@ -25,7 +25,7 @@ if (!$error) {
     }
 }
 $pageTitle = 'โปรแกรมคำนวณภาษีเงินได้บุคคลธรรมดา' . ($year ? " ปี {$year}" : '') . ' ฟรี + วางแผนลดหย่อนภาษี';
-$pageDescription = 'คำนวณภาษีเงินได้บุคคลธรรมดาออนไลน์ฟรี รู้ทันทีว่าต้องจ่ายภาษีเท่าไร ได้คืนเท่าไร และควรซื้อ SSF RMF Thai ESG หรือประกันเพิ่มเท่าไรเพื่อประหยัดภาษี';
+$pageDescription = 'คำนวณภาษีเงินได้บุคคลธรรมดาออนไลน์ฟรี รู้ทันทีว่าต้องจ่ายภาษีเท่าไร ได้คืนเท่าไร และควรซื้อ RMF Thai ESG หรือประกันเพิ่มเท่าไรเพื่อประหยัดภาษี';
 $activeNav = 'tax';
 
 // ประเภทเงินได้ที่ให้กรอก (นอกจากเงินเดือน)
@@ -43,7 +43,7 @@ $incomeFields = [
 $sections = [
     'family'    => ['title' => 'ครอบครัว', 'codes' => ['spouse', 'child', 'child_2nd_2561', 'prenatal', 'parent', 'disabled']],
     'insurance' => ['title' => 'ประกันสังคมและประกันภัย', 'codes' => ['social_security', 'life_ins', 'health_ins', 'parent_health_ins']],
-    'saving'    => ['title' => 'กองทุนและการออม', 'codes' => ['pension_ins', 'pvd', 'rmf', 'ssf', 'nsf', 'thai_esg', 'thai_esgx_ltf']],
+    'saving'    => ['title' => 'กองทุนและการออม', 'codes' => ['pension_ins', 'pvd', 'rmf', 'nsf', 'thai_esg', 'thai_esgx_ltf']],
     'home'      => ['title' => 'ที่อยู่อาศัยและมาตรการรัฐ', 'codes' => ['home_loan', 'solar_rooftop', 'easy_ereceipt']],
     'donate'    => ['title' => 'เงินบริจาค', 'codes' => ['political', 'donation_edu', 'donation_general']],
     'other'     => ['title' => 'อื่น ๆ', 'codes' => ['social_enterprise']],

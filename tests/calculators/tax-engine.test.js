@@ -40,6 +40,11 @@ test('ไม่มี Easy E-Receipt ในปี 2569', () => {
   assert.ok(!rules.deductions.easy_ereceipt);
 });
 
+test('ไม่มี SSF ในปี 2569 (ใช้สิทธิได้ถึงปีภาษี 2567)', () => {
+  assert.ok(!rules.deductions.ssf);
+  assert.ok(!rules.groups.retirement.label.includes('SSF'));
+});
+
 test('อายุ 65+: เงินเดือน 600k ยกเว้น 190k ก่อนหักค่าใช้จ่าย → ภาษี 5,000', () => {
   // 600k − 190k = 410k → ค่าใช้จ่าย 100k → ลดหย่อน 60k → สุทธิ 250k → (250k−150k)×5% = 5,000
   const r = calc({ '40(1)': 600000 }, { senior_exempt: 1 });
@@ -106,15 +111,15 @@ test('ลดหย่อนจนเงินได้สุทธิเป็�
   assert.strictEqual(r.method, 'flat');
 });
 
-test('SSF ไม่เกิน 30% ของเงินได้', () => {
-  const r = calc({ '40(1)': 600000 }, { ssf: 200000 });
-  assert.strictEqual(line(r, 'ssf').claimed, 180000);
-  assert.strictEqual(line(r, 'ssf').capped, true);
+test('RMF ไม่เกิน 30% ของเงินได้', () => {
+  const r = calc({ '40(1)': 600000 }, { rmf: 200000 });
+  assert.strictEqual(line(r, 'rmf').claimed, 180000);
+  assert.strictEqual(line(r, 'rmf').capped, true);
 });
 
 test('กลุ่มเกษียณรวมไม่เกิน 500,000', () => {
-  const r = calc({ '40(1)': 3000000 }, { rmf: 500000, ssf: 200000 });
-  assert.strictEqual(line(r, 'rmf').claimed + line(r, 'ssf').claimed, 500000);
+  const r = calc({ '40(1)': 3000000 }, { rmf: 500000, pension_ins: 200000 });
+  assert.strictEqual(line(r, 'rmf').claimed + line(r, 'pension_ins').claimed, 500000);
 });
 
 test('PVD 15% คิดจากเงินเดือน ไม่ใช่รายได้รวม', () => {
@@ -179,21 +184,21 @@ test('Thai ESGX จาก LTF แยกจากเพดาน Thai ESG 300,000
 });
 
 test('ไม่มีรายได้ → ไม่มีค่าลดหย่อน ภาษี 0', () => {
-  const r = calc({}, { ssf: 100000 });
+  const r = calc({}, { rmf: 100000 });
   assert.strictEqual(r.deductions.total, 0);
   assert.strictEqual(r.tax, 0);
 });
 
-test('วางแผน: เงินเดือน 600k ซื้อ SSF เพิ่มได้ 180,000 ประหยัด 15,550', () => {
+test('วางแผน: เงินเดือน 600k ซื้อ RMF เพิ่มได้ 180,000 ประหยัด 15,550', () => {
   const p = Tax.plan(rules, { income: { '40(1)': 600000 }, ded: { social_security: 9000 } });
-  const s = p.suggestions.find(x => x.code === 'ssf');
+  const s = p.suggestions.find(x => x.code === 'rmf');
   assert.strictEqual(s.room, 180000);
   assert.strictEqual(s.saving, 15550);
 });
 
-test('วางแผน: กลุ่มเกษียณเต็มแล้ว → ไม่แนะนำ SSF/RMF', () => {
+test('วางแผน: กลุ่มเกษียณเต็มแล้ว → ไม่แนะนำ RMF/ประกันบำนาญ/กอช.', () => {
   const p = Tax.plan(rules, { income: { '40(1)': 3000000 }, ded: { rmf: 500000 } });
-  assert.ok(!p.suggestions.some(x => ['ssf', 'rmf', 'pension_ins', 'nsf'].includes(x.code)));
+  assert.ok(!p.suggestions.some(x => ['rmf', 'pension_ins', 'nsf'].includes(x.code)));
   assert.ok(p.suggestions.some(x => x.code === 'thai_esg'));
 });
 
