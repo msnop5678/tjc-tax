@@ -125,7 +125,7 @@ require APP_ROOT . '/src/views/layout_top.php';
     <fieldset class="card">
       <legend>ไฟล์ที่ขาย</legend>
       <?php if ($curFile): ?>
-        <p class="small">ไฟล์ปัจจุบัน: <a class="pill-link" href="<?= e(url('download.php?product=' . (int) $existing['id'])) ?>"><?= e($curFile['file_name']) ?></a> (<?= e(Uploads::humanSize((int) $curFile['size_bytes'])) ?>, เวอร์ชัน <?= (int) $curFile['version'] ?>)</p>
+        <p class="small">ไฟล์ปัจจุบัน: <a class="pill-link is-file" href="<?= e(url('download.php?product=' . (int) $existing['id'])) ?>" title="ดาวน์โหลดไฟล์"><?= e($curFile['file_name']) ?></a> (<?= e(Uploads::humanSize((int) $curFile['size_bytes'])) ?>, เวอร์ชัน <?= (int) $curFile['version'] ?>)</p>
         <p class="muted small">อัปโหลดไฟล์ใหม่ = ออกเวอร์ชันใหม่ ผู้ซื้อเดิมจะได้เวอร์ชันใหม่หลังผ่านการตรวจ ระหว่างนั้นยังดาวน์โหลดเวอร์ชันเดิมได้</p>
       <?php endif; ?>
       <label class="field"><span><?= $curFile ? 'อัปโหลดเวอร์ชันใหม่ (ไม่บังคับ)' : 'เลือกไฟล์' ?></span>

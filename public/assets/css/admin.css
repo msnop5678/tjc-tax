@@ -91,6 +91,7 @@
 .adm-review-title { font-size: 1.08rem; font-weight: 600; color: var(--heading); text-decoration: none; }
 .adm-review-title:hover { color: var(--primary); }
 .adm-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: .85rem; }
+.adm-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .adm-price { color: var(--primary-dark); font-weight: 600; }
 .adm-hash { overflow-wrap: anywhere; }
 .adm-review .badge { margin-bottom: 0; }
