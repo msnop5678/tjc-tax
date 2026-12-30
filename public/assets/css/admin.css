@@ -72,12 +72,16 @@
 .adm-info .field { max-width: 420px; }
 .adm-batch-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
 .adm-batch-form .field { flex: 1 1 280px; margin: 0; }
-.adm-subtabs { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 20px; background: var(--gray-card); border-radius: 6px; flex-wrap: wrap; }
-.adm-subtabs a { padding: 8px 16px; border-radius: 4px; color: #6d6d6d; text-decoration: none; font-size: .9rem; }
+/* แท็บ ตัวกรอง และช่วงเวลา: ปุ่มกว้างเท่ากันทุกปุ่ม ไม่ขึ้นกับความยาวตัวอักษร */
+.adm-subtabs { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(160px, 1fr); gap: 4px; padding: 4px; margin-bottom: 20px; background: var(--gray-card); border-radius: 6px; }
+.adm-subtabs:has(> :nth-child(4)) { grid-auto-columns: minmax(116px, 1fr); }
+.adm-subtabs:has(> :nth-child(6)) { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); width: 100%; }
+@media (min-width: 761px) and (max-width: 1270px) { .adm-subtabs:has(> :nth-child(6)) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.adm-subtabs a { padding: 8px 6px; text-align: center; border-radius: 4px; color: #6d6d6d; text-decoration: none; font-size: .9rem; }
 .adm-subtabs a:hover { color: var(--heading); }
 .adm-subtabs a.active { background: #fff; color: var(--primary-dark); font-weight: 600; box-shadow: 0 1px 4px rgba(7, 61, 112, .10); }
-.adm-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-.adm-filters .chip { text-decoration: none; }
+.adm-filters { display: grid; grid-auto-flow: column; grid-auto-columns: 104px; gap: 8px; margin-bottom: 16px; }
+.adm-filters .chip { padding-left: 4px; padding-right: 4px; text-align: center; text-decoration: none; }
 .adm-filters .chip:hover { border-color: var(--primary); }
 .adm-filters .chip.active { background: var(--btn); border-color: var(--btn); color: #fff; }
 .adm-filters .chip.is-alert:not(.active) { border-color: #f0cfc7; color: var(--pay); background: var(--pay-soft); }
@@ -97,7 +101,6 @@
   .adm-review .recent-ext { width: 44px; height: 44px; }
   .reject-form { min-width: 0; flex-wrap: wrap; }
   .reject-form input { min-width: 0; }
-  .adm-subtabs { display: flex; }
 }
 
 /* แอดมิน: ปรับเพิ่ม */
@@ -393,8 +396,8 @@ input.switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 
 
 /* ===== แดชบอร์ดหลังบ้าน: ช่วงเวลา / KPI / กราฟยอดขาย ===== */
 .adm-head:has(.period-tabs) { align-items: center; }
-.period-tabs { display: inline-flex; gap: 4px; padding: 4px; background: #e8f0f7; border-radius: 12px; margin-left: auto; }
-.period-tabs a { padding: 6px 14px; border-radius: 9px; font-size: .88rem; color: var(--muted); text-decoration: none; }
+.period-tabs { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(76px, 1fr); gap: 4px; padding: 4px; background: #e8f0f7; border-radius: 12px; margin-left: auto; }
+.period-tabs a { padding: 6px 4px; text-align: center; border-radius: 9px; font-size: .88rem; color: var(--muted); text-decoration: none; }
 .period-tabs a.active { background: #fff; color: var(--heading); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
 .sales-chart { margin: 0 0 28px; padding: 18px 20px 12px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
 .sales-bars { display: flex; align-items: flex-end; gap: 6px; height: 180px; padding-bottom: 22px; }
@@ -408,7 +411,6 @@ input.switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 
 .sales-chart figcaption { margin-top: 6px; }
 @media (max-width: 760px) {
   .period-tabs { margin: 10px 0 0; width: 100%; }
-  .period-tabs a { flex: 1; text-align: center; }
   .sales-bars { height: 140px; gap: 2px; }
   .sales-bar em { font-size: .62rem; }
 }
@@ -467,7 +469,6 @@ input.switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 
 /* ===== ผู้ใช้ทั้งหมด (admin/users.php) และรายการแบบกรองทันที (.live-*, .list-table: ใช้กับ admin/products.php ด้วย) ===== */
 .users-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .users-bar .adm-subtabs, .users-bar .adm-search { margin: 0; }
-.adm-subtabs.live-tabs a { padding: 8px 12px; }
 .users-bar .adm-search { flex: 1 1 280px; max-width: 380px; }
 .users-bar .adm-search input { border-color: #c8dfef; border-radius: 8px; font-size: .9rem; }
 .users-n { margin-left: 2px; font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -569,10 +570,10 @@ input.switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 
   .adm-search:has(select) .btn { flex: 1 1 100%; min-height: 42px; }
 
   /* แท็บและชิปอยู่แถวเดียว ปัดซ้าย-ขวาได้ */
-  .adm-subtabs, .adm-filters { display: flex; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; margin-bottom: 14px; }
+  .adm-subtabs, .adm-filters { display: grid; grid-auto-columns: minmax(0, 1fr); max-width: 100%; overflow-x: auto; scrollbar-width: none; margin-bottom: 14px; }
+  .adm-subtabs:has(> :nth-child(4)) { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 124px; }
   .adm-subtabs::-webkit-scrollbar, .adm-filters::-webkit-scrollbar { display: none; }
-  .adm-subtabs a, .adm-filters .chip { flex: none; white-space: nowrap; }
-  .adm-subtabs a, .adm-subtabs.live-tabs a { padding: 9px 14px; }
+  .adm-subtabs a { padding: 9px 4px; }
   .users-bar .adm-subtabs { flex: 1 1 100%; }
 
   /* การ์ดรายการ: ชื่อรายการเป็นหัวการ์ด ที่เหลือหัวข้ออยู่ซ้าย ค่าอยู่ขวา */

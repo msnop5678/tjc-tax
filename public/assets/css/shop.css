@@ -49,9 +49,8 @@
   .shop-search { grid-template-columns: 1fr 1fr; }
   .shop-search .btn { grid-column: 1 / -1; }
   /* หมวดหมู่อยู่แถวเดียว เลื่อนได้ */
-  .shop-cats { flex-wrap: nowrap; overflow-x: auto; margin: 0 -20px 14px; padding: 4px 20px; scrollbar-width: none; }
+  .shop-cats { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 184px; overflow-x: auto; margin: 0 -20px 14px; padding: 4px 20px; scrollbar-width: none; }
   .shop-cats::-webkit-scrollbar { display: none; }
-  .shop-cats a { flex: none; white-space: nowrap; }
 }
 @media (min-width: 761px) { .shop-search .search-field:first-of-type { grid-column: auto; } }
 
