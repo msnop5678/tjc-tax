@@ -8,7 +8,7 @@
   <tr><td align="center">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e3e7ec;border-radius:12px;">
       <tr><td style="padding:20px 28px;border-bottom:1px solid #e3e7ec;">
-        <a href="<?= e(abs_url('')) ?>" style="text-decoration:none;color:#0f6b5c;font-weight:bold;font-size:18px;">฿ <?= e($GLOBALS['config']['app_name']) ?></a>
+        <a href="<?= e(abs_url('')) ?>" style="text-decoration:none;color:#056aa8;font-weight:bold;font-size:18px;"><img src="<?= e(abs_url('assets/img/logo-email.png')) ?>" width="28" height="28" alt="" style="vertical-align:middle;border:0;margin-right:8px;"><?= e($GLOBALS['config']['app_name']) ?></a>
       </td></tr>
       <tr><td style="padding:24px 28px;font-size:15px;line-height:1.7;">
 <?= $content ?>
