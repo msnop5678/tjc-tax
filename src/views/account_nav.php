@@ -41,6 +41,7 @@ if ($accSide === 'customer') {
         $accGroups['ร้านไฟล์'] += ['sales.php' => 'รายการขาย', 'payouts.php' => 'การโอนรายได้', 'seller.php' => 'บัญชีรับเงิน'];
     }
 }
+if ($accSide !== 'customer' && !$accHasOffice) $accGroups['บัญชีของฉัน']['consultations.php'] = 'นัดปรึกษาด่วน';   // จองในฐานะลูกค้าได้แม้ไม่มีสำนักงาน
 $accGroups['ตั้งค่าบัญชี'] = ['name.php' => 'โปรไฟล์', 'email.php' => Auth::hasEmail($me['email']) ? 'อีเมล' : 'เพิ่มอีเมล', 'password.php' => 'รหัสผ่าน', 'security.php' => 'ยืนยันตัวตน 2 ขั้น', 'data.php' => 'ข้อมูลส่วนตัว'];
 // สถานะสั้น ๆ ท้ายเมนูตั้งค่า (เห็นปัญหาได้โดยไม่ต้องเปิดหน้า)
 $accHints = [

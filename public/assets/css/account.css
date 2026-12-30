@@ -29,7 +29,12 @@
 .stat-row > .stat { margin: 0; }
 .stat-row:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 1180px) { .stat-row:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px) { .stat-row, .stat-row:has(> :nth-child(4)) { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .stat-row, .stat-row:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat-row > .stat { padding: 14px; }
+  .stat-row > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .stat-row .big-num { font-size: 1.25rem; }
+}
 .stat .big-num { font-size: 1.6rem; }
 
 /* cards / sections */
@@ -449,4 +454,14 @@ select.bank-select.is-enhanced { position: absolute; width: 1px; height: 1px; op
   .adm-cards .mp-table .mp-status { grid-column: 1; grid-row: 3; justify-self: start; align-self: center; }
   .adm-cards .mp-table td.actions { grid-column: 2 / -1; grid-row: 3; }
   .adm-cards .mp-table td.actions .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; min-width: 72px; }
+}
+
+.pay-table th.num { white-space: nowrap; }
+@media (min-width: 761px) and (max-width: 1200px) { table.pay-table th, table.pay-table td { padding-left: 10px; padding-right: 10px; } }
+/* รายการขาย / การโอนรายได้บนมือถือ: หัวข้ออยู่ซ้าย ค่าอยู่ขวา */
+@media (max-width: 760px) {
+  .adm-cards .pay-table td[data-label]:not(:first-child) { position: relative; min-height: 34px; padding: 7px 0 7px 112px !important; border-top: 1px solid #edf4fa !important; text-align: right !important; }
+  .adm-cards .pay-table td[data-label]:not(:first-child)::before { content: attr(data-label); position: absolute; left: 0; top: 8px; font-weight: 400; }
+  .adm-cards .pay-table td:last-child:not([data-label]) { text-align: right !important; }
+  .adm-cards .pay-table .badge { margin: 0; }
 }

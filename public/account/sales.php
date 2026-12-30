@@ -30,11 +30,11 @@ require APP_ROOT . '/src/views/layout_top.php';
     <div class="card empty"><p class="muted">ยังไม่มีรายการขาย</p></div>
   <?php else: ?>
     <div class="card table-wrap adm-cards">
-      <table class="data">
-        <thead><tr><th>วันที่</th><th>คำสั่งซื้อ</th><th>สินค้า</th><th class="num">ราคา</th><th class="num">ค่าธรรมเนียม</th><th class="num">สุทธิ</th></tr></thead>
+      <table class="data pay-table">
+        <thead><tr><th>สินค้า</th><th class="num">ราคา</th><th class="num">ค่าธรรมเนียม</th><th class="num">สุทธิ</th></tr></thead>
         <tbody>
           <?php foreach ($sales as $s): ?>
-            <tr><td><?= e(thai_date($s['paid_at'])) ?></td><td><?= e($s['order_no']) ?></td><td><?= e($s['title']) ?></td>
+            <tr><td><?= e($s['title']) ?><div class="muted small"><span class="nowrap"><?= e(thai_date($s['paid_at'])) ?></span> · <span class="nowrap"><?= e($s['order_no']) ?></span></div></td>
               <td class="num"><?= $m((int) $s['price_satang']) ?></td><td class="num"><?= $m((int) $s['commission_satang']) ?></td><td class="num"><?= $m((int) $s['seller_net_satang']) ?></td></tr>
           <?php endforeach; ?>
         </tbody>

@@ -165,7 +165,7 @@ require APP_ROOT . '/src/views/layout_top.php';
       <a class="ov-row" href="<?= e(url('account/password.php')) ?>">
         <span class="acc-sec-ico is-ok"><?= $svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', 18) ?></span>
         <span class="ov-main"><strong>รหัสผ่าน</strong><span>เปลี่ยนรหัสผ่านเป็นระยะ</span></span>
-        <span class="ov-go" aria-hidden="true">→</span>
+        <span class="ov-go"><?= $svg('<path d="M9 6l6 6-6 6"/>', 18) ?></span>
       </a>
     </section>
 

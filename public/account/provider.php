@@ -138,7 +138,7 @@ require APP_ROOT . '/src/views/layout_top.php';
 
       <div class="form-actions">
         <a class="btn btn-ghost" href="<?= e(url('account/')) ?>">ยกเลิก</a>
-        <button class="btn btn-primary btn-lg">บันทึก และไปต่อ →</button>
+        <button class="btn btn-primary btn-lg">บันทึก และไปต่อ</button>
       </div>
     </form>
 
