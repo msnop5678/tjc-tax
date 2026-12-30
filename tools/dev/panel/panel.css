@@ -10,7 +10,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--blue); outline-
 button:disabled { cursor: default; opacity: .55; }
 
 .fab, .panel { position: fixed; z-index: 2000; color: var(--ink); font: 14px/1.5 Poppins, Prompt, "Leelawadee UI", Tahoma, sans-serif; }
-.fab { right: 16px; bottom: 84px; display: flex; align-items: center; gap: 8px; max-width: 220px; height: 44px; padding: 0 16px 0 12px; border-radius: 999px; background: linear-gradient(135deg, #073d70, #087fc4); color: #fff; font-weight: 500; box-shadow: 0 8px 24px rgba(7, 61, 112, .35); transition: transform .15s; }
+.fab { right: 16px; bottom: 84px; display: flex; align-items: center; gap: 8px; max-width: 220px; height: 44px; padding: 0 16px 0 12px; border-radius: 999px; background: linear-gradient(135deg, #073d70, #087fc4); color: #fff; font-weight: 500; box-shadow: 0 8px 24px rgba(7, 61, 112, .35); transition: transform .15s; touch-action: none; user-select: none; }
 .fab:hover { transform: translateY(-2px); }
 .fab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .panel { width: 348px; max-width: calc(100vw - 16px); max-height: min(640px, calc(100vh - 16px)); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: 0 20px 56px rgba(7, 61, 112, .28); }
