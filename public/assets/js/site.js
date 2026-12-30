@@ -164,6 +164,7 @@ document.addEventListener('DOMContentLoaded', function () {
       else if (ev.key === 'Tab') { close(false); }
     });
     list.addEventListener('click', function (ev) {
+      ev.preventDefault();   // อยู่ใน <label>: ไม่งั้นเบราว์เซอร์กดช่องให้อีกครั้ง แล้วรายการเด้งขึ้นมาซ้ำ
       var li = ev.target.closest('li[role=option]');
       if (li) choose(items.indexOf(li));
     });
@@ -172,11 +173,10 @@ document.addEventListener('DOMContentLoaded', function () {
       if (li && items.indexOf(li) !== active) setActive(items.indexOf(li));
     });
     document.addEventListener('click', function (ev) { if (!wrap.contains(ev.target) && !list.hidden) close(false); });
-    // คลิกที่ชื่อช่อง (label) → เปิดรายการแทน select ที่ซ่อนอยู่
     sel.addEventListener('focus', function () { btn.focus(); });
 
     sel.classList.add('is-enhanced'); sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true');
-    sel.parentNode.insertBefore(wrap, sel.nextSibling);
+    sel.parentNode.insertBefore(wrap, sel);   // อยู่ก่อน select: คลิกชื่อช่อง (label) จึงเปิดรายการนี้ ไม่ใช่ของเบราว์เซอร์
     wrap.appendChild(btn); wrap.appendChild(list);
     sync();
   });
