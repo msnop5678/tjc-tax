@@ -9,6 +9,10 @@ $setCur = basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''));
     <a href="<?= e(url('account/' . $setFile)) ?>"<?= $setFile === $setCur ? ' class="active" aria-current="page"' : '' ?>><?= e($setLabel) ?></a>
   <?php endforeach; ?>
 </nav>
+<script<?= nonce_attr() ?>>(function () {   // มือถือ: เลื่อนให้เห็นแท็บที่เลือกอยู่
+  var box = document.currentScript.previousElementSibling, a = box.querySelector('.active');
+  if (a) box.scrollLeft += a.getBoundingClientRect().left - box.getBoundingClientRect().left - (box.clientWidth - a.offsetWidth) / 2;
+})();</script>
 <header class="set-head">
   <div class="set-crumb">ตั้งค่าบัญชี › <?= e($setTabs[$setCur] ?? $setTitle) ?></div>
   <h1><?= e($setTitle) ?></h1>
