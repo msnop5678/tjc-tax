@@ -57,7 +57,7 @@
 .search-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .search-field > span { font-size: .8rem; font-weight: 600; color: var(--muted); letter-spacing: .02em; }
 .dir-search input, .dir-search select { padding: 12px 14px; }
-.dir-search .btn { padding: 12px 32px; height: 48px; }
+.dir-search .btn { padding: 12px 32px; height: 52px; }
 .result-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; background: var(--primary-soft); padding: 14px 20px; margin-bottom: 24px; border-radius: 6px; }
 .result-bar strong { color: var(--primary-dark); }
 .filter-chips { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -166,7 +166,7 @@
   .dir-search { grid-template-columns: 1fr 1fr 1fr auto; }
   .dir-search .search-field:first-of-type { grid-column: 1 / -1; }
 }
-@media (max-width: 900px) { .dir-search { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 760px) { .dir-search { grid-template-columns: 1fr 1fr 1fr; } .dir-search .btn { grid-column: 1 / -1; } }
 @media (max-width: 560px) { .dir-search { grid-template-columns: 1fr; } }
 
 /* ตาราง: ช่องถูกกรอกทีละช่อง แล้วล้างเริ่มใหม่ */
