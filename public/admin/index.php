@@ -177,7 +177,7 @@ require APP_ROOT . '/src/views/layout_top.php';
         <a class="todo-card<?= $cnt ? ' is-due' . (in_array($k, ['orders', 'emails'], true) ? ' is-bad' : '') : '' ?>" href="<?= e($href) ?>">
           <span class="todo-ico"><?= $ico($k) ?></span>
           <span class="todo-label"><?= e($label) ?></span>
-          <strong class="todo-n"><?= $cnt ?: '✓' ?></strong>
+          <strong class="todo-n"><?= $cnt ?></strong>
         </a>
       <?php endforeach; ?>
     </div>
