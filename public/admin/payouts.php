@@ -106,7 +106,7 @@ require APP_ROOT . '/src/views/layout_top.php';
           <td><?php if (!$g['issues']): ?><span class="badge status-paid">พร้อมโอน</span>
             <?php else: ?><ul class="issue-list small"><?php foreach ($g['issues'] as $i): ?><li><?= e(Payouts::ISSUE_LABELS[$i]) ?></li><?php endforeach; ?></ul><?php endif; ?></td></tr>
       <?php endforeach; ?></tbody>
-      <tfoot><tr><th colspan="3">พร้อมโอน <?= count($ready) ?> ราย</th><th class="num"><?= $m($sum($ready, 'gross')) ?></th><th class="num"><?= $m($sum($ready, 'wht')) ?></th><th class="num"><?= $m($sum($ready, 'net')) ?></th><th></th></tr></tfoot>
+      <tfoot><tr><th colspan="3">พร้อมโอน <?= count($ready) ?> ราย</th><th class="num" data-label="รายได้"><?= $m($sum($ready, 'gross')) ?></th><th class="num" data-label="ภาษีหัก"><?= $m($sum($ready, 'wht')) ?></th><th class="num" data-label="โอนสุทธิ"><?= $m($sum($ready, 'net')) ?></th><th></th></tr></tfoot>
     </table></div>
     <?php if ($ready): ?>
       <form method="post" class="adm-info adm-batch-form"><?= csrf_field() ?>
@@ -143,7 +143,7 @@ require APP_ROOT . '/src/views/layout_top.php';
       <p class="muted">บันทึกผลครบทุกรายการแล้ว</p>
     <?php endif; ?>
   </div>
-  <div class="adm-table adm-cards table-wrap"><table class="data">
+  <div class="adm-table adm-cards table-wrap"><table class="data batch-table">
     <thead><tr><th>อ้างอิง</th><th>ผู้รับเงิน</th><th>บัญชี</th><th class="num">รายได้</th><th class="num">ภาษีหัก</th><th class="num">โอนสุทธิ</th><th>สถานะ / บันทึกผล</th></tr></thead>
     <tbody><?php foreach ($rows as $p): ?>
       <tr><td class="mono"><?= e(Payouts::ref($p)) ?><div class="muted small"><?= (int) $p['item_count'] ?> รายการ</div></td>
@@ -154,10 +154,10 @@ require APP_ROOT . '/src/views/layout_top.php';
           <?php if ($p['status'] === 'pending'): ?>
             <form method="post" class="payout-actions"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
               <input type="date" name="date" value="<?= date('Y-m-d') ?>" max="<?= date('Y-m-d') ?>" aria-label="วันที่โอน">
-              <input type="text" name="ref" placeholder="เลขอ้างอิงธนาคาร" maxlength="100">
+              <input type="text" name="ref" placeholder="เลขอ้างอิงธนาคาร" aria-label="เลขอ้างอิงธนาคาร" maxlength="100">
               <button class="btn btn-primary" name="action" value="mark_paid">โอนแล้ว</button></form>
             <form method="post" class="payout-actions"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
-              <input type="text" name="reason" placeholder="สาเหตุ เช่น เลขบัญชีผิด" maxlength="500">
+              <input type="text" name="reason" placeholder="สาเหตุ เช่น เลขบัญชีผิด" aria-label="สาเหตุที่โอนไม่สำเร็จ" maxlength="500">
               <button class="btn btn-ghost" name="action" value="mark_failed">โอนไม่สำเร็จ</button></form>
           <?php else: ?>
             <span class="badge status-<?= e($p['status']) ?>"><?= e(Payouts::STATUS_LABELS[$p['status']]) ?></span>
@@ -184,7 +184,7 @@ require APP_ROOT . '/src/views/layout_top.php';
             <td class="num"><?= e(rtrim(rtrim((string) $r['wht_rate'], '0'), '.')) ?>%</td><td class="num"><?= $m((int) $r['gross_satang']) ?></td><td class="num"><?= $m((int) $r['wht_satang']) ?></td>
             <td><a class="pill-link is-out" href="<?= e(url('account/wht-cert.php?id=' . (int) $r['id'])) ?>" target="_blank"><?= e($r['wht_doc_no']) ?></a></td></tr>
         <?php endforeach; ?></tbody>
-        <tfoot><tr><th colspan="5">รวม <?= count($rs) ?> ราย</th><th class="num"><?= $m(array_sum(array_column($rs, 'gross_satang'))) ?></th><th class="num"><?= $m(array_sum(array_column($rs, 'wht_satang'))) ?></th><th></th></tr></tfoot>
+        <tfoot><tr><th colspan="5">รวม <?= count($rs) ?> ราย</th><th class="num" data-label="เงินที่จ่าย"><?= $m(array_sum(array_column($rs, 'gross_satang'))) ?></th><th class="num" data-label="ภาษีที่หัก"><?= $m(array_sum(array_column($rs, 'wht_satang'))) ?></th><th></th></tr></tfoot>
       </table></div>
       <p><a class="btn btn-ghost" href="?view=wht&month=<?= e($month) ?>&export=<?= $k ?>">ดาวน์โหลด CSV</a></p>
     <?php endif; ?>
