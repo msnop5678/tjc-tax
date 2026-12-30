@@ -221,6 +221,7 @@ final class Shop
         $page = max(1, min($page, $pages));
         if ($status !== '') { $where .= ' AND p.status = ?'; $args[] = $status; }
         $st = self::pdo()->prepare("SELECT p.*, c.name AS category_name,
+                (SELECT url FROM product_images i WHERE i.product_id = p.id ORDER BY sort_order, id LIMIT 1) AS cover,
                 (SELECT COALESCE(SUM(oi.seller_net_satang), 0) FROM order_items oi JOIN orders o ON o.id = oi.order_id
                   WHERE oi.product_id = p.id AND o.status = 'paid') AS net_satang
             FROM products p LEFT JOIN categories c ON c.id = p.category_id

@@ -190,7 +190,6 @@ a.ov-card:hover { border-color: var(--primary); box-shadow: var(--shadow); }
 .pf-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 16px; margin-bottom: 16px; }
 .pf-filters[hidden] { display: none; }
 .pf-q { grid-column: span 2; display: flex; gap: 8px; }
-.pf-q:last-child { grid-column: 1 / -1; }   /* มีแค่ช่องค้นหา (account/products.php) */
 .pf-filters input:not([type=hidden]), .pf-filters select { width: 100%; min-width: 0; height: 42px; padding: 8px 12px; border: 1px solid #c8dfef; border-radius: 8px; font: inherit; font-size: .9rem; color: var(--heading); background-color: #fff; }
 .pf-filters input:focus, .pf-filters select:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
 .pf-date { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: .85rem; color: var(--muted); }

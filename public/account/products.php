@@ -46,31 +46,34 @@ require APP_ROOT . '/src/views/layout_top.php';
   <?php if (!$all): ?>
     <div class="card empty"><p>ยังไม่มีสินค้า</p><p class="muted small"><?= $isAdmin ? 'ลงขายไฟล์ของเว็บได้เลย สินค้าจะขึ้นในร้านทันที' : 'ไฟล์ Excel ที่คุณใช้ทำงานทุกวันอาจมีคนอยากซื้อ เริ่มจากไฟล์ที่ใช้บ่อยที่สุดก่อน' ?></p></div>
   <?php else: ?>
+    <div class="mp-bar">
     <nav class="tabs live-tabs" aria-label="กรองตามสถานะ">
       <a href="<?= e(url($link(['status' => '']))) ?>" <?= $status === '' ? 'class="active" aria-current="page"' : '' ?>>ทั้งหมด (<?= array_sum($counts) ?>)</a>
       <?php foreach (Shop::STATUS_LABELS as $k => $label): if (!isset($all[$k]) && $status !== $k) continue; ?>
         <a href="<?= e(url($link(['status' => $k]))) ?>" <?= $status === $k ? 'class="active" aria-current="page"' : '' ?>><?= e($label) ?> (<?= $counts[$k] ?? 0 ?>)</a>
       <?php endforeach; ?>
     </nav>
-    <form method="get" class="card pf-filters" id="live-search" action="<?= e(url('account/products.php')) ?>"<?= array_sum($all) <= 20 && $q === '' ? ' hidden' : '' ?>>
+    <form method="get" class="mp-search" id="live-search" action="<?= e(url('account/products.php')) ?>"<?= array_sum($all) <= 20 && $q === '' ? ' hidden' : '' ?>>
       <input type="hidden" name="status" value="<?= e($status) ?>">
-      <div class="pf-q"><input type="search" name="q" value="<?= e($q) ?>" maxlength="100" placeholder="ค้นหาชื่อสินค้า" aria-label="ค้นหาชื่อสินค้า"><button class="btn btn-primary btn-sm">ค้นหา</button></div>
+      <input type="search" name="q" value="<?= e($q) ?>" maxlength="100" placeholder="ค้นหาชื่อสินค้า" aria-label="ค้นหาชื่อสินค้า"><button class="btn btn-primary btn-sm">ค้นหา</button>
     </form>
-    <div class="live-info"><p class="muted small live-found" role="status">พบ <?= number_format($total) ?> รายการ<?= $pages > 1 ? ' · หน้า ' . $page . '/' . $pages : '' ?></p></div>
+    </div>
+    <div class="live-info"><p class="muted small live-found" role="status"><?php if ($q !== '' || $pages > 1): ?>พบ <?= number_format($total) ?> รายการ<?= $pages > 1 ? ' · หน้า ' . $page . '/' . $pages : '' ?><?php endif; ?></p></div>
     <div id="live-results" tabindex="-1">
     <?php if (!$products): ?><div class="card empty"><p>ไม่พบสินค้า<?= $q !== '' ? 'ที่ชื่อมีคำว่า “' . e($q) . '”' : 'ในสถานะนี้' ?></p></div><?php else: ?>
     <div class="card table-wrap adm-cards">
-      <table class="data">
-        <thead><tr><th>สินค้า</th><th>ราคา</th><th>สถานะ</th><th class="num nowrap">ขายแล้ว</th><th class="num nowrap">รายได้สุทธิ</th><th></th></tr></thead>
+      <table class="data mp-table">
+        <thead><tr><th>สินค้า</th><th>สถานะ</th><th class="num">ราคา</th><th class="num nowrap">ขายแล้ว</th><th class="num nowrap">รายได้สุทธิ</th><th></th></tr></thead>
         <tbody>
         <?php foreach ($products as $p): ?>
           <tr>
-            <td><a class="title-link" href="<?= e(url('product.php?slug=' . rawurlencode($p['slug']))) ?>"><?= e($p['title']) ?></a><div class="muted small"><?= e($p['category_name'] ?? '') ?> · <?= e(strtoupper($p['file_types'] ?: 'ยังไม่มีไฟล์')) ?></div>
-              <?php if (in_array($p['status'], ['rejected', 'suspended'], true) && $p['reject_reason']): ?><div class="error small">เหตุผล: <?= e($p['reject_reason']) ?></div><?php endif; ?></td>
-            <td><?= e(Shop::baht($p['price_satang'])) ?></td>
-            <td class="nowrap"><span class="badge status-<?= e($p['status']) ?>"><?= e(Shop::STATUS_LABELS[$p['status']]) ?></span></td>
-            <td class="num"><?= number_format((int) $p['sales_count']) ?></td>
-            <td class="num"><?= number_format((int) $p['net_satang'] / 100, 2) ?></td>
+            <td><div class="pf-item"><span class="pf-thumb" aria-hidden="true"><?php if ($p['cover'] && existing_images([['url' => $p['cover']]])): ?><img src="<?= e(url($p['cover'])) ?>" alt="" loading="lazy"><?php else: ?><?= e(strtoupper(trim(explode(',', $p['file_types'] ?: 'ไฟล์')[0]))) ?><?php endif; ?></span><div>
+              <a class="title-link pf-title" href="<?= e(url('product.php?slug=' . rawurlencode($p['slug']))) ?>"><?= e($p['title']) ?></a><div class="muted small"><?= e($p['category_name'] ?? '') ?> · <?= e(strtoupper($p['file_types'] ?: 'ยังไม่มีไฟล์')) ?></div>
+              <?php if (in_array($p['status'], ['rejected', 'suspended'], true) && $p['reject_reason']): ?><div class="error small">เหตุผล: <?= e($p['reject_reason']) ?></div><?php endif; ?></div></div></td>
+            <td class="mp-status"><span class="badge status-<?= e($p['status']) ?>"><?= e(Shop::STATUS_LABELS[$p['status']]) ?></span></td>
+            <td class="num" data-label="ราคา"><?= e(Shop::baht($p['price_satang'])) ?></td>
+            <td class="num<?= $p['sales_count'] ? '' : ' is-zero' ?>" data-label="ขายแล้ว"><?= number_format((int) $p['sales_count']) ?></td>
+            <td class="num<?= $p['net_satang'] ? '' : ' is-zero' ?>" data-label="รายได้สุทธิ">฿<?= number_format((int) $p['net_satang'] / 100, 2) ?></td>
             <td class="actions">
               <?php if ($p['status'] !== 'suspended'): ?><a class="btn btn-sm btn-outline" href="<?= e(url('account/product-edit.php?id=' . (int) $p['id'])) ?>">แก้ไข</a><?php endif; ?>
               <?php if (in_array($p['status'], ['approved', 'hidden'], true)): ?>
