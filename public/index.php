@@ -170,7 +170,7 @@ require APP_ROOT . '/src/views/layout_top.php';
         </span>
         <h3>คำนวณภาษี</h3>
         <span class="muted small">วางแผนลดหย่อนฟรี</span>
-        <span class="range-go">เริ่มเลย <span aria-hidden="true">→</span></span>
+        <span class="range-go">เริ่มเลย <span><?= arrow_icon() ?></span></span>
       </a>
       <a class="range-item rv" style="--i:2" href="<?= e(url('accountants.php')) ?>">
         <span class="range-art tone-2 tilt" aria-hidden="true">
@@ -184,7 +184,7 @@ require APP_ROOT . '/src/views/layout_top.php';
         </span>
         <h3>หานักบัญชี</h3>
         <span class="muted small">สำนักงานบัญชีทั่วประเทศ</span>
-        <span class="range-go">ค้นหา <span aria-hidden="true">→</span></span>
+        <span class="range-go">ค้นหา <span><?= arrow_icon() ?></span></span>
       </a>
       <a class="range-item rv" style="--i:3" href="<?= e(url('shop.php')) ?>">
         <span class="range-art tone-3 tilt" aria-hidden="true">
@@ -200,7 +200,7 @@ require APP_ROOT . '/src/views/layout_top.php';
         </span>
         <h3>ร้านไฟล์บัญชี</h3>
         <span class="muted small">Template Excel พร้อมใช้</span>
-        <span class="range-go">เลือกดูไฟล์ <span aria-hidden="true">→</span></span>
+        <span class="range-go">เลือกดูไฟล์ <span><?= arrow_icon() ?></span></span>
       </a>
     </div>
   </div>
@@ -240,7 +240,7 @@ require APP_ROOT . '/src/views/layout_top.php';
             <strong><?= e(str_limit($a['office_name'], 40)) ?></strong>
             <?php if ($a['rating_count'] > 0): ?><span class="small"><span class="stars">★</span> <?= number_format((float) $a['rating_avg'], 1) ?> (<?= (int) $a['rating_count'] ?>)</span><?php endif; ?>
           </span>
-          <span class="acc-tile-arrow" aria-hidden="true">→</span>
+          <span class="acc-tile-arrow"><?= arrow_icon() ?></span>
         </a>
       <?php endforeach; ?>
     </div>

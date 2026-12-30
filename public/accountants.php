@@ -134,7 +134,7 @@ require APP_ROOT . '/src/views/layout_top.php';
               <?php foreach (array_slice($a['service_names'], 0, 3) as $n): ?><span class="tag"><?= e($n) ?></span><?php endforeach; ?>
               <?php if (count($a['service_names']) > 3): ?><span class="tag muted">+<?= count($a['service_names']) - 3 ?></span><?php endif; ?>
             </div>
-            <span class="acc-more">ดูรายละเอียดและติดต่อ <span aria-hidden="true">→</span></span>
+            <span class="acc-more">ดูรายละเอียดและติดต่อ <span><?= arrow_icon() ?></span></span>
           </div>
         </a>
       <?php endforeach; ?>
