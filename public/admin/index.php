@@ -286,7 +286,7 @@ require APP_ROOT . '/src/views/layout_top.php';
           <div class="admin-actions">
             <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $p['id'] ?>"><input type="hidden" name="file" value="<?= (int) ($f['id'] ?? 0) ?>"><button class="btn btn-primary" name="action" value="approve">อนุมัติ</button></form>
             <form method="post" class="reject-form"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
-              <input type="text" name="reason" placeholder="เหตุผลที่ไม่อนุมัติ (ผู้ขายจะเห็น)" maxlength="500" required>
+              <input type="text" name="reason" placeholder="เหตุผลที่ไม่อนุมัติ (ผู้ขายจะเห็น)" aria-label="เหตุผลที่ไม่อนุมัติ" maxlength="500" required>
               <button class="btn btn-ghost set-danger-link" name="action" value="reject">ไม่อนุมัติ</button></form>
           </div>
         </div>
@@ -407,7 +407,7 @@ require APP_ROOT . '/src/views/layout_top.php';
             <?php if ($r['last_error']): ?><div class="error small"><?= e($r['last_error']) ?></div><?php endif; ?></td>
           <td><span class="badge status-<?= e(['sent' => 'paid', 'queued' => 'pending', 'sending' => 'pending', 'failed' => 'failed'][$r['status']]) ?>"><?= e(['sent' => 'ส่งแล้ว', 'queued' => 'รอส่ง', 'sending' => 'กำลังส่ง', 'failed' => 'ล้มเหลว'][$r['status']]) ?></span>
             <?php if ($r['attempts'] > 1): ?><div class="muted small">ลอง <?= (int) $r['attempts'] ?> ครั้ง</div><?php endif; ?></td>
-          <td class="small"><?= e(date('d/m H:i', strtotime($r['sent_at'] ?? $r['created_at']))) ?></td>
+          <td class="small nowrap"><?= e(date('d/m H:i', strtotime($r['sent_at'] ?? $r['created_at']))) ?></td>
           <td class="actions"><a data-swap class="btn btn-sm btn-ghost" href="?tab=emails<?= $mf ? '&status=' . $mf : '' ?>&view=<?= (int) $r['id'] ?>">ดู</a>
             <?php if ($r['status'] === 'failed'): ?>
               <form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="tab" value="emails"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">

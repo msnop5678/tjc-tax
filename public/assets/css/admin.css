@@ -26,7 +26,9 @@
 
 /* tables / admin */
 .payout-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.payout-actions input[type=text] { padding: 6px 8px; font-size: 13px; max-width: 150px; }
+.payout-actions + .payout-actions { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }   /* แยก "โอนไม่สำเร็จ" ออกจาก "โอนแล้ว" กันกดผิด */
+.payout-actions input[type=text] { padding: 6px 8px; font: inherit; font-size: 13px; max-width: 150px; border: 1px solid #c8dfef; border-radius: 6px; }
+.payout-actions input[type=text]:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
 .payout-actions .date-pick { width: 150px; padding: 6px 34px 6px 10px; font-size: 13px; }
 .issue-list { margin: 0; padding-left: 18px; color: var(--pay); }
 .admin-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
@@ -49,7 +51,7 @@
 .adm-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin: 8px 0 16px; }
 .adm-head h2 { font-size: 1.35rem; margin: 0 0 4px; position: relative; padding-left: 14px; }
 .adm-head h2::before { content: ""; position: absolute; left: 0; top: .2em; bottom: .2em; width: 4px; border-radius: 2px; background: var(--primary); }
-.adm-head p { margin: 0; color: #6d6d6d; font-size: .9rem; max-width: 760px; }
+.adm-head p { overflow-wrap: anywhere; margin: 0; color: #6d6d6d; font-size: .9rem; max-width: 760px; }
 .adm-head form { margin: 0; }
 .adm-table { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 28px; }
 .adm-table table.data { width: 100%; border-collapse: collapse; }
@@ -103,7 +105,13 @@
 .adm-table .mono { font-size: .86rem; }
 .adm-head .btn { padding: 10px 20px; width: auto; }
 .adm-info .date-pick { max-width: 240px; }
-.adm-table table.data { min-width: 760px; }
+.adm-table table.data { min-width: 680px; }
+@media (max-width: 1200px) { .adm-table table.data th, .adm-table table.data td { padding-left: 10px; padding-right: 10px; } }
+@media (min-width: 761px) and (max-width: 1100px) {
+  .adm-table table.batch-table th, .adm-table table.batch-table td { padding-left: 6px; padding-right: 6px; }
+  .payout-actions input[type=text], .payout-actions .date-pick { width: 130px; }
+}
+.mail-table td:nth-child(2) { min-width: 150px; overflow-wrap: anywhere; }
 .adm-table .mono, .adm-table .btn-sm, .adm-table td.num { white-space: nowrap; }
 @media (max-width: 560px) {
   .adm-review .admin-actions { flex-direction: column; align-items: stretch; }
@@ -255,6 +263,7 @@ table.data td.nowrap { white-space: nowrap; }
 .ord-receipt { margin-top: 6px; }
 .msg-head { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
 .msg-head .badge { margin: 0 6px 0 0; }
+.msg-head .pill-link { overflow-wrap: anywhere; }
 .msg-body { overflow-wrap: anywhere; margin: 12px 0; padding-left: 12px; border-left: 3px solid var(--primary-soft); }
 
 /* ยืนยันตัวตน 2 ขั้น */
@@ -289,6 +298,7 @@ table.data td.nowrap { white-space: nowrap; }
   .adm-welcome-mark { width: 48px; height: 48px; border-radius: 13px; }
   .todo-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
   .ov-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ov-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }   /* จำนวนการ์ดขึ้นกับสิทธิ์: ใบสุดท้ายไม่เหลือใบเดียวครึ่งแถว */
   .ov-card { padding: 14px; }
   .ov-card strong { font-size: 1.35rem; }
   .ov-sub { font-size: .74rem; }
@@ -480,6 +490,7 @@ input.switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 
   .adm-table table.list-table th, .adm-table table.list-table td { padding-left: 10px; padding-right: 10px; }
 }
 @media (min-width: 761px) { .users-who { min-width: 230px; } .users-table th:nth-child(3) { width: 28%; } }
+@media (min-width: 761px) and (max-width: 1100px) { .users-table .set-avatar-sm { display: none; } .users-table .users-who { min-width: 160px; } }
 @media (max-width: 760px) { .users-bar .adm-search { max-width: none; } }
 
 /* สำนักงานบัญชี (admin/?tab=accountants) */
@@ -577,7 +588,6 @@ input.switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 
   .adm-table.adm-cards select, .adm-table.adm-cards td .btn { min-height: 40px; }
   .adm-table.adm-cards td .btn { display: inline-flex; align-items: center; justify-content: center; }
   .adm-table.adm-cards .side-select, .adm-table.adm-cards .adm-select { width: 100%; }
-  .payout-actions + .payout-actions { margin-top: 10px; }
   .payout-actions input[type=text], .payout-actions .date-pick { flex: 1 1 100%; max-width: none; min-height: 40px; }
   .payout-actions .btn { width: 100%; }
 
@@ -608,10 +618,19 @@ input.switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 
   .team-actions #team-cancel { order: 0; }
   .team-actions .btn-primary { order: 1; }
 
+  /* แถวรวมท้ายตาราง: การ์ดเดียว หัวข้ออยู่ซ้าย ยอดอยู่ขวา */
+  .adm-table.adm-cards tfoot, .adm-table.adm-cards tfoot th { display: block; }
+  .adm-table.adm-cards tfoot tr { padding: 6px 14px; background: #f3f9fe; }
+  .adm-table.adm-cards tfoot th { padding: 7px 0; border: 0; background: none; font-size: .9rem; }
+  .adm-table.adm-cards tfoot th[data-label] { display: flex; justify-content: space-between; gap: 12px; }
+  .adm-table.adm-cards tfoot th[data-label]::before { content: attr(data-label); color: var(--muted); font-weight: 400; }
+  .adm-table.adm-cards tfoot th:empty { display: none; }
+
   /* อีเมล: เรื่องเป็นหัวการ์ดแทนเลขที่ */
   .mail-table tr { display: flex !important; flex-direction: column; }
   .mail-table td:first-child { display: none !important; }
   .adm-table.adm-cards .mail-table td:nth-child(3) { order: -1; padding: 13px 0 11px !important; border: 0 !important; font-size: .98rem; font-weight: 600; }
+  .adm-table.adm-cards table.mail-table td[data-label]:nth-child(3) { padding-left: 0 !important; }
   .mail-table td:nth-child(3)::before { display: none; }
   .mail-table td:nth-child(3) div { font-weight: 400; }
 
