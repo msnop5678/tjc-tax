@@ -219,7 +219,7 @@
    * Tax planning: for each plannable deduction, how much more can be claimed
    * (respecting item and group caps) and how much tax that saves.
    */
-  var PLANNABLE = ['ssf', 'rmf', 'thai_esg', 'pension_ins', 'life_ins', 'health_ins', 'nsf'];
+  var PLANNABLE = ['rmf', 'thai_esg', 'pension_ins', 'life_ins', 'health_ins', 'nsf'];
 
   function plan(rules, input) {
     var base = calculate(rules, input);
