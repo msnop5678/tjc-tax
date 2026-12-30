@@ -94,6 +94,7 @@
 .profile-info .badge.live { background: var(--refund-soft); border-color: #c7e2db; color: var(--refund); }
 .profile-actions { display: flex; flex-direction: column; gap: 10px; }
 .profile-actions .btn-outline { padding: 12px 24px; }
+.profile-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .profile-layout { margin-top: 32px; gap: 32px; }
 .profile-side { top: 96px; }
 .service-prices { list-style: none; margin: 0; padding: 0; }
@@ -113,11 +114,14 @@
   .dir-search { grid-template-columns: 1fr 1fr; }
   .dir-search .search-field:first-of-type { grid-column: 1 / -1; }
   .profile-head { grid-template-columns: auto 1fr; }
-  .profile-actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; }
+  .profile-actions { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+  .profile-actions .btn { padding-left: 12px; padding-right: 12px; }
+  .profile-actions:has(> :nth-child(4)) { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }   /* เจ้าของสำนักงานเห็น 4 ปุ่ม */
 }
 @media (max-width: 560px) {
   .dir-search { grid-template-columns: 1fr; }
-  .profile-head { grid-template-columns: 1fr; text-align: left; }
+  .profile-head { grid-template-columns: minmax(0, 1fr); text-align: left; }
+  .profile-actions, .profile-actions:has(> :nth-child(4)) { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); }
   .profile-head .acc-avatar.xl { width: 80px; height: 80px; font-size: 2.2rem; }
 }
 .prod-badge.acc-pick { background: var(--primary); }
@@ -199,6 +203,7 @@
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .9), transparent); animation: hc-sweep 6s ease-in-out 2s infinite; }
 .acc-card .acc-pick { z-index: 1; animation: da-pick 2.6s ease-in-out infinite; }
 @keyframes da-pick { 0%, 100% { transform: rotate(0); } 8% { transform: rotate(-6deg) scale(1.08); } 16% { transform: rotate(5deg); } 24% { transform: rotate(0); } }
+.arrow-ico { vertical-align: -3px; }
 .acc-card .acc-more span { display: inline-block; transition: transform .25s; }
 .acc-card:hover .acc-more span { transform: translateX(6px); }
 .acc-card .tag, .acc-card .pos-mini, .acc-card .work-badge { transition: transform .2s; }

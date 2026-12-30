@@ -27,7 +27,7 @@ if ($cover && !existing_images([['url' => $cover]])) $cover = existing_images(Sh
     </div>
     <div class="shop-card-foot">
       <span class="price <?= $isFree ? 'free' : '' ?>"><?= e(Shop::baht($p['price_satang'])) ?></span>
-      <span class="acc-more">ดูรายละเอียด <span aria-hidden="true">→</span></span>
+      <span class="acc-more">ดูรายละเอียด <span><?= arrow_icon() ?></span></span>
     </div>
   </div>
 </a>

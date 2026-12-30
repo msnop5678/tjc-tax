@@ -8,7 +8,7 @@ $activeNav = 'consultations';
 require APP_ROOT . '/src/views/layout_top.php';
 ?>
 <section class="consult-hero"><div class="container">
-  <span class="eyebrow">MICRO-CONSULTATION</span><h1>มีเรื่องภาษีด่วน<br><em>ถามผู้เชี่ยวชาญได้เลย</em></h1>
+  <span class="eyebrow">ปรึกษาด่วนรายครั้ง</span><h1>มีเรื่องภาษีด่วน<br><em>ถามผู้เชี่ยวชาญได้เลย</em></h1>
   <p>วิดีโอคอลสั้น กระชับ จ่ายเฉพาะครั้งที่ต้องการ เหมาะสำหรับเคสที่อยากได้คำตอบก่อนตัดสินใจ</p>
   <div class="consult-steps"><span>1 เลือกผู้เชี่ยวชาญ</span><span>2 เลือกเวลาที่สะดวก</span><span>3 รับคำตอบในวิดีโอคอล</span></div>
 </div></section>
