@@ -532,6 +532,7 @@ input.switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 
 }
 
 /* กล่องสุดท้ายของหน้าสูงอย่างน้อยเท่าเมนูซ้าย (เนื้อหายาวกว่าก็ยาวตามเนื้อหา)
+   ใช้กับตารางและกล่องว่าง ส่วนการ์ดรายการ (.adm-review, .msg-card) สูงตามเนื้อหา
    เว้นหน้าภาพรวมและหน้ารายละเอียด: ยาวกว่าเมนูอยู่แล้ว */
 @media (min-width: 901px) {
   .adm-side ~ .acc-main:not(:has(.uv-grid, .adm-welcome)) { align-self: stretch; }
@@ -539,8 +540,8 @@ input.switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 
   .adm-side ~ .acc-main:not(:has(.adm-welcome)) > .container { width: 100%; }
   .adm-side ~ .acc-main .adm-subtabs { align-self: flex-start; }
   .adm-side ~ .acc-main:not(:has(.uv-grid, .adm-welcome)) :is(.adm-head, .adm-head + .alert, .container > p:first-child) { margin-top: 0; }
-  .adm-side ~ .acc-main:not(:has(.uv-grid)) > :nth-last-child(1 of .container, #live-results, .adm-table, .adm-empty, .msg-card, .card:not(.set-card)),
-  .adm-side ~ .acc-main > .container > :nth-last-child(1 of #live-results, .adm-table, .adm-empty, .adm-review, .team-grid, .card:not(.set-card)),
+  .adm-side ~ .acc-main:not(:has(.uv-grid)) > :nth-last-child(1 of .container, #live-results, .adm-table, .adm-empty, .card:not(.set-card, .msg-card)),
+  .adm-side ~ .acc-main > .container > :nth-last-child(1 of #live-results, .adm-table, .adm-empty, .team-grid, .card:not(.set-card, .msg-card)),
   .adm-side ~ .acc-main #live-results > :is(.adm-table, .adm-empty, .card) { flex: 1 0 auto; margin-bottom: 0; }
   .adm-side ~ .acc-main .team-grid { align-items: stretch; }
   .team-edit:has(> .adm-empty) { display: flex; flex-direction: column; }
