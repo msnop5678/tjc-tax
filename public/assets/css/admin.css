@@ -115,7 +115,9 @@
 .role-chip.role-admin { background: #073d70; color: #b6efff; }
 
 /* เนื้อหาด้านขวา: hero เป็นกล่องมุมมน ไม่เต็มจอ */
-.acc-main .dash-stats { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin: -36px 20px 28px; }
+/* การ์ดตัวเลขมี 4 ใบเสมอ: 4 หรือ 2+2 ไม่ให้เป็น 3+1 */
+.acc-main .dash-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: -36px 20px 28px; }
+@media (max-width: 760px), (min-width: 901px) and (max-width: 1000px) { .acc-main .dash-stats { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 900px) {
   .adm-side { background: #073d70; border-color: #073d70; }
   .adm-side .side-menu-btn { color: #fff; }
@@ -125,14 +127,14 @@
   .acc-main .dash-stats { margin: -36px 12px 24px; }
 }
 @media (max-width: 560px) {
-  .acc-main .dash-stats { grid-template-columns: 1fr 1fr; gap: 12px; margin: -36px 0 24px; }
+  .acc-main .dash-stats { gap: 12px; margin: -36px 0 24px; }
 }
 
 /* ===== แอดมิน: เมนูด้านซ้าย ===== */
 .adm-side .acc-side-user { background: linear-gradient(180deg, #e8f0f7, #f3f9fe); }
 .adm-acct { margin: 4px 0 0 34px; }
-@media (min-width: 561px) and (max-width: 1100px) {
-  .acc-main .dash-stats { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+@media (min-width: 561px) and (max-width: 1200px) {
+  .acc-main .dash-stats { gap: 12px; }
 }
 
 /* ===== แอดมิน: ตำแหน่งงานบัญชี ===== */
@@ -275,6 +277,8 @@ table.data td.nowrap { white-space: nowrap; }
 .todo-card.is-due.is-bad .todo-ico { background: var(--pay); }
 .todo-card.is-due.is-bad .todo-n { color: var(--pay); }
 .ov-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-bottom: 28px; }
+/* การ์ด 4 หรือ 8 ใบ (จำนวนขึ้นกับสิทธิ์): จอที่วางได้แค่ 3 ใบต่อแถว ให้เป็นแถวละ 2 */
+@media (max-width: 1279px) { .ov-grid:has(> :nth-child(4n):last-child) { grid-template-columns: 1fr 1fr; } }
 .ov-card { position: relative; padding: 18px 18px 16px; border-radius: 14px; }
 .ov-card:hover { border-color: var(--primary); box-shadow: 0 8px 22px rgba(7, 61, 112, .08); }
 .ov-ico { display: grid; place-items: center; width: 38px; height: 38px; margin-bottom: 6px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); }
