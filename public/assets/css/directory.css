@@ -140,9 +140,11 @@
 
 /* ===== ทำเนียบ: ตัวกรองรูปแบบงาน / ตำแหน่ง ===== */
 .dir-search { grid-template-columns: 1.6fr 1fr 1fr 1.2fr auto; }
-.work-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
-.work-tabs a { padding: 7px 16px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; color: var(--heading); font-size: .9rem; text-decoration: none; }
+/* ปุ่มกว้างเท่ากันทุกปุ่ม ไม่ขึ้นกับความยาวตัวอักษร */
+.work-tabs { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 8px; margin: 0 0 14px; }
+.work-tabs a { padding: 7px 2px; text-align: center; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; color: var(--heading); font-size: .85rem; text-decoration: none; }
 .work-tabs a:hover { border-color: var(--primary); }
+@media (max-width: 760px) { .work-tabs:not(.shop-cats) { grid-template-columns: repeat(3, minmax(0, 1fr)); } .work-tabs:not(.shop-cats) a { display: grid; place-content: center; border-radius: 14px; } }
 .work-tabs a.active { background: var(--btn); border-color: var(--btn); color: #fff; font-weight: 600; }
 .acc-work { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 2px; }
 .acc-work .work-badge { font-size: .75rem; padding: 2px 8px; }

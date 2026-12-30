@@ -291,9 +291,9 @@ select.bank-select.is-enhanced { position: absolute; width: 1px; height: 1px; op
   .set-row { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
-  .set-tabs { display: flex; gap: 8px; overflow-x: auto; margin: -4px -16px 16px; padding: 4px 16px 10px; scrollbar-width: none; }
+  .set-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 108px; gap: 8px; overflow-x: auto; margin: -4px -16px 16px; padding: 4px 16px 10px; scrollbar-width: none; }
   .set-tabs::-webkit-scrollbar { display: none; }
-  .set-tabs a { flex: none; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line); background: #fff; color: var(--text); text-decoration: none; font-size: .85rem; }
+  .set-tabs a { padding: 8px 4px; text-align: center; border-radius: 99px; border: 1px solid var(--line); background: #fff; color: var(--text); text-decoration: none; font-size: .85rem; }
   .set-tabs a.active { background: #056aa8; border-color: #056aa8; color: #fff; font-weight: 600; }
   .set-head h1 { font-size: 1.35rem; }
   .set-card { padding: 18px; }
