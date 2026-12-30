@@ -82,9 +82,9 @@ require APP_ROOT . '/src/views/layout_top.php';
         <button class="btn btn-primary" name="method" value="promptpay">จำลอง: จ่ายด้วย PromptPay</button>
         <button class="btn btn-ghost" name="method" value="card">จำลอง: จ่ายด้วยบัตร</button>
       </form>
-    <?php elseif ($omise && !$omise->isConfigured()): ?>
+    <?php elseif (!$omise || !$omise->isConfigured()): ?>
       <div class="alert alert-error">ระบบชำระเงินยังไม่พร้อมใช้งาน กรุณาลองใหม่ภายหลัง</div>
-    <?php elseif ($omise): ?>
+    <?php else: ?>
       <?php if ($omise->isTestMode()): ?><div class="alert alert-warn small">โหมดทดสอบของ Opn — ไม่มีการตัดเงินจริง</div><?php endif; ?>
       <div class="pay-methods">
         <div class="card pay-box" id="promptpay"><h2 class="h3">PromptPay QR</h2>
@@ -123,8 +123,6 @@ require APP_ROOT . '/src/views/layout_top.php';
         } else btn.textContent = 'โหลดระบบชำระด้วยบัตรไม่สำเร็จ กรุณารีเฟรช';
       })();
       </script>
-    <?php else: ?>
-      <div class="alert alert-error">ยังไม่ได้ตั้งค่าผู้ให้บริการรับชำระเงิน "<?= e($provider) ?>"</div>
     <?php endif; ?>
   </div>
 </div></section>

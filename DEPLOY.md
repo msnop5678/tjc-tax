@@ -68,7 +68,7 @@ migration ส่วนใหญ่ใช้ `IF NOT EXISTS` จึงรัน�
 | `db.*` (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`) | การเชื่อมต่อฐานข้อมูล |
 | `debug` (`APP_DEBUG`) | **ระบบจริงต้องเป็น `false`** ถ้าเป็น `false` ผู้ใช้จะเห็นหน้า 500 แทนรายละเอียด error ส่วนรายละเอียดจะถูกบันทึกลง error log |
 | `force_https` (`FORCE_HTTPS`) | `true` หลังติดตั้ง SSL แล้ว (บังคับ https และส่ง HSTS) |
-| `payment.*` (`PAYMENT_PROVIDER=omise`, `OMISE_PUBLIC_KEY`, `OMISE_SECRET_KEY`) | Opn Payments เริ่มจากคีย์ `_test_` ก่อน แล้วค่อยเปลี่ยนเป็นคีย์จริง |
+| `payment.*` (`PAYMENT_PROVIDER=omise`, `OMISE_PUBLIC_KEY`, `OMISE_SECRET_KEY`) | Opn Payments เริ่มจากคีย์ `_test_` ก่อน แล้วค่อยเปลี่ยนเป็นคีย์จริง ถ้าไม่ตั้งค่าและ `debug = false` หน้าชำระเงินจะไม่รับเงิน (โหมดจำลองใช้ได้เฉพาะ `debug = true`) |
 | `mail.*` (`MAIL_DRIVER=smtp`, `SMTP_*`, `MAIL_FROM`) | ส่งอีเมลจริง ถ้าเป็น `log` จะไม่ส่งออก แค่บันทึกไว้ดู |
 | `company.*` (`COMPANY_NAME`, `COMPANY_TAX_ID`, `COMPANY_ADDRESS`, `COMPANY_EMAIL`, `COMPANY_VAT`) | หัวใบเสร็จ หัว 50 ทวิ และหน้านโยบาย `vat_registered=true` เมื่อจด VAT แล้ว (ใบเสร็จจะกลายเป็นใบกำกับภาษี) |
 | `payout.*` | อัตราหัก ณ ที่จ่าย (`wht_rate`) และจำนวนวันกันเงินก่อนโอน (`hold_days`) **ต้องให้ผู้ทำบัญชียืนยันอัตรา** |

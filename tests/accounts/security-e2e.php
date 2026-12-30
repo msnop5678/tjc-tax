@@ -17,7 +17,7 @@ $logDir = sys_get_temp_dir() . "/alerts-$stamp";
 @mkdir($logDir);
 $alertTo = "alert$stamp@example.com";
 
-$env = ['APP_DEBUG' => '0', 'APP_TEST_HOOKS' => '1', 'ALERT_EMAIL' => $alertTo, 'ALERT_LOG_DIR' => $logDir, 'SITE_URL' => 'http://127.0.0.1:8090',
+$env = ['APP_DEBUG' => '0', 'PAYMENT_PROVIDER' => 'mock', 'APP_TEST_HOOKS' => '1', 'ALERT_EMAIL' => $alertTo, 'ALERT_LOG_DIR' => $logDir, 'SITE_URL' => 'http://127.0.0.1:8090',
         ...test_server_env(8090)];
 $proc = proc_open([PHP_BINARY, '-S', '127.0.0.1:8090', __DIR__ . '/../app-router.php'], [1 => ['file', 'NUL', 'w'], 2 => ['file', 'NUL', 'w']], $pp, dirname(__DIR__, 2), $env);
 for ($i = 0; $i < 50; $i++) { if (@file_get_contents(BASE . 'health.php') !== false) break; usleep(100000); }
@@ -204,6 +204,21 @@ try {
     $h = (new Client())->get('health.php');
     check('อีเมลค้างคิว (cron ไม่ทำงาน) → 503 FAIL: mail_queue', $h->status === 503 && str_contains($h->body, 'mail_queue'), $h->status . ' ' . $h->body);
 
+    echo "ลืมตั้งค่ารับชำระเงินบนเว็บจริง: ห้ามจ่ายแบบจำลอง\n";
+    [$pay, $payId] = $register('sec_pay');
+    $product = $pdo->query("SELECT * FROM products WHERE status = 'approved' AND price_satang > 0 ORDER BY id LIMIT 1")->fetch();
+    $order = Shop::createOrder($payId, [$product], ['name' => '', 'tax_id' => '', 'address' => '']);
+    $pdo->exec("INSERT INTO consultation_bookings (offer_id, customer_id, scheduled_at, duration_minutes, price_satang, topic, question, status)
+        SELECT id, $payId, NOW() + INTERVAL 30 DAY, duration_minutes, price_satang, 'ทดสอบ', 'ทดสอบ', 'payment_pending' FROM consultation_offers ORDER BY id LIMIT 1");
+    $bookingId = (int) $pdo->lastInsertId();
+    foreach (['คำสั่งซื้อ' => ['pay.php?order=' . $order['order_no'], "SELECT status FROM orders WHERE id = {$order['id']}", 'pending'],
+              'ค่าปรึกษา' => ["consultation-pay.php?booking=$bookingId", "SELECT status FROM consultation_bookings WHERE id = $bookingId", 'payment_pending']] as $what => [$url, $sql, $unpaid]) {
+        $pay->get($url);
+        check("$what: ไม่มีปุ่มจำลอง บอกว่ายังไม่พร้อมรับชำระ", $pay->status === 200 && !str_contains($pay->body, 'mock_pay') && str_contains($pay->body, 'ระบบชำระเงินยังไม่พร้อมใช้งาน'));
+        $pay->post($url, ['action' => 'mock_pay', 'method' => 'card']);
+        check("$what: ส่งคำสั่งจำลองเองก็ไม่ถือว่าจ่ายแล้ว", $pdo->query($sql)->fetchColumn() === $unpaid);
+    }
+
     echo "คุกกี้หลัง proxy / Content-Security-Policy\n";
     $raw = function (string $path, array $headers = []): array {
         $ch = curl_init(BASE . $path);
@@ -245,6 +260,7 @@ try {
     proc_close($proc);
     $pdo->exec("DELETE FROM login_attempts WHERE login LIKE '2fa#%' OR login LIKE 'sec\\_%'");
     $pdo->exec("DELETE FROM admin_audit_log WHERE id > $auditMark");
+    if (!empty($payId)) $pdo->exec("DELETE FROM consultation_bookings WHERE customer_id = $payId");
     dev_delete_users($testUsers);
     outbox_cleanup($mark);
     array_map('unlink', glob("$logDir/*") ?: []);
