@@ -148,37 +148,61 @@
         var now = JSON.stringify(s);
         try { sessionStorage.setItem(KEY, now); } catch (e) { /* จำไม่ได้: หน้าถัดไปรอโหลด */ }
         state = s; state.csrf = csrf;
-        if (now !== shown) { shown = now; render(); if (!panel.hidden) place(); }   // เหมือนเดิมก็ไม่วาดซ้ำ
+        if (now !== shown) { shown = now; render(); place(); }   // เหมือนเดิมก็ไม่วาดซ้ำ
       })
       .catch(function () { state = null; shown = ''; say('อ่านสถานะไม่ได้ ตรวจว่า MySQL เปิดอยู่'); });
   }
-  function place() {   // อยู่ในจอเสมอ แม้ย่อหน้าต่าง
-    var w = panel.offsetWidth, h = panel.offsetHeight;
-    var x = saved.x === undefined ? document.documentElement.clientWidth - w - 16 : saved.x, y = saved.y === undefined ? innerHeight - h - 16 : saved.y;
-    panel.style.left = Math.max(8, Math.min(x, document.documentElement.clientWidth - w - 8)) + 'px';
-    panel.style.top = Math.max(8, Math.min(y, innerHeight - h - 8)) + 'px';
+  function place() {   // แผงกับปุ่มใช้มุมขวาบนเดียวกัน (saved.at) และอยู่ในจอเสมอ แม้ย่อหน้าต่าง
+    var n = panel.hidden ? fab : panel, w = document.documentElement.clientWidth, at = saved.at;
+    if (!at && n === fab) return;   // ยังไม่เคยลาก: ปุ่มอยู่มุมจอตาม CSS
+    at = at || { x: w - 16, y: innerHeight - n.offsetHeight - 16 };
+    n.style.left = Math.max(8, Math.min(at.x, w - 8) - n.offsetWidth) + 'px';
+    n.style.top = Math.max(8, Math.min(at.y, innerHeight - n.offsetHeight - 8)) + 'px';
+    n.style.right = n.style.bottom = 'auto';
   }
   function toggle(open) {
     saved.open = open; save();
     fab.hidden = open; panel.hidden = !open;
-    if (open) place();
+    place();
   }
 
-  fab.onclick = function () { toggle(true); load(); };
+  var moved = false;
+  fab.onclick = function () { if (!moved) { toggle(true); load(); } };
   root.querySelector('.min').onclick = function () { toggle(false); fab.focus(); };
   root.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { saved.tab = b.dataset.tab; save(); say(''); if (state) { render(); place(); } load(); }; });
-  var head = root.querySelector('header'), grab = null;
-  head.addEventListener('pointerdown', function (ev) {
-    if (ev.target.closest('button')) return;
-    var r = panel.getBoundingClientRect();
-    grab = { x: ev.clientX - r.left, y: ev.clientY - r.top };
-    head.setPointerCapture(ev.pointerId);
-  });
-  head.addEventListener('pointermove', function (ev) { if (grab) { saved.x = ev.clientX - grab.x; saved.y = ev.clientY - grab.y; place(); } });
-  head.addEventListener('pointerup', function () { grab = null; save(); });
-  window.addEventListener('resize', function () { if (!panel.hidden) place(); });
+  function draggable(handle, box) {
+    var grab = null;
+    handle.addEventListener('mousedown', function (ev) { ev.preventDefault(); });   // ไม่งั้นเบราว์เซอร์ไปลากลิงก์ที่อยู่ข้างใต้แทน
+    handle.addEventListener('pointerdown', function (ev) {
+      if (ev.button || (handle !== box && ev.target.closest('button'))) return;
+      moved = false;
+      grab = { x: ev.clientX, y: ev.clientY, right: box.offsetLeft + box.offsetWidth, top: box.offsetTop };
+      handle.setPointerCapture(ev.pointerId);
+    });
+    handle.addEventListener('pointermove', function (ev) {
+      if (!grab) return;
+      var dx = ev.clientX - grab.x, dy = ev.clientY - grab.y;
+      if (!moved && Math.abs(dx) + Math.abs(dy) < 5) return;   // มือสั่นตอนกด ไม่นับเป็นลาก
+      moved = true;
+      saved.at = { x: grab.right + dx, y: grab.top + dy };
+      place();
+    });
+    function drop() {
+      if (!grab) return;
+      grab = null;
+      if (!moved) return;
+      saved.at = { x: box.offsetLeft + box.offsetWidth, y: box.offsetTop }; save();
+      setTimeout(function () { moved = false; });   // หลัง click ที่ตามมาจากการปล่อยเมาส์
+    }
+    handle.addEventListener('pointerup', drop);
+    handle.addEventListener('pointercancel', drop);
+  }
+  draggable(root.querySelector('header'), panel);
+  draggable(fab, fab);
+  window.addEventListener('resize', place);
 
   document.body.append(host);
   if (state) { shown = JSON.stringify(state); render(); if (saved.open) toggle(true); }
+  place();
   var ready = load().then(function () { if (saved.open && panel.hidden) toggle(true); });
 })();
