@@ -74,7 +74,7 @@ $config = [
         'max_order_total'  => 150000,  // บาท: Opn รับชำระสูงสุด 150,000 บาทต่อรายการ
     ],
     'payment' => [
-        // mock  = จำลอง สำหรับทดสอบในเครื่อง (ห้ามใช้บน production)
+        // mock  = จำลอง สำหรับทดสอบในเครื่อง (ถ้า debug = false จะปิดรับชำระเงินแทน)
         // omise = Opn Payments (PromptPay + บัตร) ใช้คีย์ทดสอบ (pkey_test_/skey_test_) หรือคีย์จริง
         'provider' => getenv('PAYMENT_PROVIDER') ?: 'mock',
         'omise' => [

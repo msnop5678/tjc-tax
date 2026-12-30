@@ -18,9 +18,11 @@ final class Payments
     /** พักการจ่ายกี่วินาทีเมื่อไม่รู้ผลบัตร: ต้องนานกว่ารอบ cron (5 นาที) บวก 2 นาทีที่ reconcile รอ */
     private const CARD_HOLD = 600;
 
+    /** โหมดจำลองใช้ได้เฉพาะตอนพัฒนา: บนเว็บจริง (debug = false) คืน 'off' ไม่อย่างนั้นใครก็กดรับไฟล์ที่ขายได้ฟรี */
     public static function provider(): string
     {
-        return $GLOBALS['config']['payment']['provider'];
+        $c = $GLOBALS['config'];
+        return $c['payment']['provider'] === 'mock' && !$c['debug'] ? 'off' : $c['payment']['provider'];
     }
 
     public static function client(): OmiseClient

@@ -127,10 +127,10 @@ require APP_ROOT . '/src/views/layout_top.php';
       </form>
     </div>
 
-  <?php elseif ($omise && !$omise->isConfigured()): ?>
+  <?php elseif (!$omise || !$omise->isConfigured()): ?>
     <div class="alert alert-error">ระบบชำระเงินยังไม่พร้อมใช้งาน กรุณาลองใหม่ภายหลัง</div>
 
-  <?php elseif ($omise): ?>
+  <?php else: ?>
     <?php if ($omise->isTestMode()): ?>
       <div class="alert alert-warn small"><strong>โหมดทดสอบของ Opn:</strong> ไม่มีการตัดเงินจริง · บัตรทดสอบ 4242 4242 4242 4242 วันหมดอายุใดก็ได้ในอนาคต CVV ใดก็ได้</div>
     <?php endif; ?>
@@ -217,8 +217,6 @@ require APP_ROOT . '/src/views/layout_top.php';
       }
     })();
     </script>
-  <?php else: ?>
-    <div class="alert alert-error">ยังไม่ได้ตั้งค่าผู้ให้บริการรับชำระเงิน "<?= e($provider) ?>"</div>
   <?php endif; ?>
 
   <?php if ($order['status'] === 'pending' && !$onHold): ?>
