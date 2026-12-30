@@ -110,7 +110,7 @@ require APP_ROOT . '/src/views/layout_top.php';
   <?php else: ?>
     <div class="acc-grid">
       <?php foreach ($result['rows'] as $ai => $a): $tone = 1 + (crc32($a['slug']) % 3); ?>
-        <a class="acc-card rv tilt-card <?= $a['plan'] === 'premium' ? 'is-featured' : '' ?>" style="--i:<?= $ai % 3 ?>" href="<?= e(url('accountant.php?slug=' . rawurlencode($a['slug']) . ($fromTax ? '&from=tax' : ''))) ?>">
+        <a class="acc-card office-card rv tilt-card <?= $a['plan'] === 'premium' ? 'is-featured' : '' ?>" style="--i:<?= $ai % 3 ?>" href="<?= e(url('accountant.php?slug=' . rawurlencode($a['slug']) . ($fromTax ? '&from=tax' : ''))) ?>">
           <div class="acc-cover tone-<?= $tone ?>">
             <span class="acc-avatar xl" aria-hidden="true"><?= e(mb_substr($a['office_name'], 0, 1)) ?></span>
             <?php if ($a['plan'] === 'premium'): ?><span class="prod-badge new acc-pick">แนะนำ</span><?php endif; ?>
@@ -128,11 +128,11 @@ require APP_ROOT . '/src/views/layout_top.php';
                 <?php if ($a['is_verified'] && $a['license_ta']): ?><span class="badge">TA</span><?php endif; ?>
               </span>
             </div>
-            <?php if ($a['work_type']): ?><div class="acc-work"><span class="work-badge work-<?= e($a['work_type']) ?>"><?= e(Providers::workLabel($a['work_type'])) ?></span><?php foreach (array_slice($a['position_names'], 0, 2) as $pn): ?><span class="pos-mini"><?= e($pn) ?></span><?php endforeach; ?><?php if (count($a['position_names']) > 2): ?><span class="pos-mini">+<?= count($a['position_names']) - 2 ?></span><?php endif; ?></div><?php endif; ?>
+            <?php if ($a['work_type']): ?><div class="acc-work"><span class="work-badge work-<?= e($a['work_type']) ?>"><?= e(Providers::workLabel($a['work_type'])) ?></span><?php foreach (array_slice($a['position_names'], 0, 1) as $pn): ?><span class="pos-mini"><?= e($pn) ?></span><?php endforeach; ?><?php if (count($a['position_names']) > 1): ?><span class="pos-mini is-more">+<?= count($a['position_names']) - 1 ?></span><?php endif; ?></div><?php endif; ?>
             <?php if ($a['description']): ?><p class="muted small acc-desc"><?= e(str_limit($a['description'], 110)) ?></p><?php endif; ?>
             <div class="tags">
-              <?php foreach (array_slice($a['service_names'], 0, 3) as $n): ?><span class="tag"><?= e($n) ?></span><?php endforeach; ?>
-              <?php if (count($a['service_names']) > 3): ?><span class="tag muted">+<?= count($a['service_names']) - 3 ?></span><?php endif; ?>
+              <?php foreach (array_slice($a['service_names'], 0, 2) as $n): ?><span class="tag"><?= e($n) ?></span><?php endforeach; ?>
+              <?php if (count($a['service_names']) > 2): ?><span class="tag is-more muted">+<?= count($a['service_names']) - 2 ?></span><?php endif; ?>
             </div>
             <span class="acc-more">ดูรายละเอียดและติดต่อ <span><?= arrow_icon() ?></span></span>
           </div>
